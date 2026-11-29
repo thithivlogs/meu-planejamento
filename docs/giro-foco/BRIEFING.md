@@ -106,6 +106,7 @@ Arquivos: `docs/giro-foco/codigo-atual/Codigo-apps-script.gs` (Apps Script) e `a
   (`1Ct7gS41…`), abas `FDS_Envio`, `FDS_Envio_Anterior`, `FDS_Hierarquia`, `FDS_Pontos_Canal`, `FDS_SKUs`, `FDS_Vendas`,
   `FDS_Historico`, `FDS_Config`, `FDS_Resumo` e `Planos_Acao` (copiadas da planilha do FDS, que fica só como backup).
   No código só mudaram `fdsSS_` (planilha ativa) e `fdsAba_` (mapa `FDS_ABAS`, nome antigo → aba nova).
+- **Publicado (29/11):** a implantação `/exec` está na **3.1.0** (confirmado: ping 3.1.0, escolha de painel ligada, ponte FDS respondendo; `testarFds` ok no projeto do usuário).
 - Servidor: `Codigo.gs` inclui o `Fds.gs` original no fim (cópia em `giro-foco/fds/Fds-original.gs`).
   Ligação do login: `validarSessao_(token)` (usa `validarToken` do Giro) → `fdsSessao_` do FDS funciona sem alteração.
   `fdsModulo()` entrega `giro-foco/fds/FdsImagens.html` + `FdsApp.html` (arquivo do projeto ou GitHub + cache).
