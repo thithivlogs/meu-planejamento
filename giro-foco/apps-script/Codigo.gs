@@ -19,7 +19,7 @@
 
 // ============================== CONFIGURAÇÕES ==============================
 
-var VERSAO_API = '3.0.0';
+var VERSAO_API = '3.1.0';
 var ARQUIVO_DO_SITE = 'Site';             // (opcional) arquivo HTML com o site dentro do Apps Script; tem prioridade
 // De onde o site é baixado quando não existe o arquivo "Site". Atualizações do site chegam sozinhas (em até 10 min).
 var URL_BASE_GITHUB = 'https://raw.githubusercontent.com/thithivlogs/meu-planejamento/claude/giro-foto-site-improvements-dnxhu6/';
@@ -1013,8 +1013,10 @@ function copiar(o) { return JSON.parse(JSON.stringify(o)); }
 
 
 // =============================================================================================
-// FDS EM FOCO — módulo do servidor (cópia do Fds.gs do projeto FDS, sem alterações).
-// Usa o login do Giro por validarSessao_ (definida acima). Dados na planilha "FDS em Foco - Base".
+// FDS EM FOCO — módulo do servidor (cópia do Fds.gs do projeto FDS).
+// Usa o login do Giro por validarSessao_ (definida acima).
+// Os dados do FDS ficam NESTA MESMA planilha, nas abas com prefixo FDS_ (só duas linhas mudaram do original:
+// fdsSS_ usa a planilha ativa e fdsAba_ traduz o nome da aba pelo mapa FDS_ABAS).
 // =============================================================================================
 
 /**
@@ -1056,10 +1058,16 @@ function fdsNormalizaSessao_(s) {
 /* ------------------------------------------------------------------ */
 /* LEITURA                                                             */
 /* ------------------------------------------------------------------ */
-function fdsSS_() { return SpreadsheetApp.openById(FDS_PLANILHA_ID); }
+// Nome que o módulo usa -> nome da aba nesta planilha (uma planilha só para Giro e FDS).
+var FDS_ABAS = {
+  Envio: 'FDS_Envio', Envio_Anterior: 'FDS_Envio_Anterior', Hierarquia: 'FDS_Hierarquia', Pontos_Canal: 'FDS_Pontos_Canal',
+  SKUs: 'FDS_SKUs', Vendas_FDS: 'FDS_Vendas', Historico_FDS: 'FDS_Historico', Planos_Acao: 'Planos_Acao', Config: 'FDS_Config'
+};
+function fdsSS_() { return SpreadsheetApp.getActiveSpreadsheet(); }
 function fdsAba_(nome) {
-  var sh = fdsSS_().getSheetByName(nome);
-  if (!sh) throw new Error('A aba "' + nome + '" não existe na planilha FDS em Foco - Base.');
+  var real = FDS_ABAS[nome] || nome;
+  var sh = fdsSS_().getSheetByName(real);
+  if (!sh) throw new Error('A aba "' + real + '" não existe nesta planilha.');
   return sh;
 }
 function fdsLinhas_(nome, colunas) {

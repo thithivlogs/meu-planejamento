@@ -66,4 +66,13 @@ function fdsFicticio() {
   };
 }
 
-module.exports = { SENHA_ADMIN_TESTE, clientesFicticios, estadoAntigo, fdsFicticio };
+/** Abas do FDS com os nomes que têm na planilha única do Giro (prefixo FDS_). */
+const NOMES_FDS = { Envio: 'FDS_Envio', Envio_Anterior: 'FDS_Envio_Anterior', Hierarquia: 'FDS_Hierarquia', Pontos_Canal: 'FDS_Pontos_Canal',
+  SKUs: 'FDS_SKUs', Vendas_FDS: 'FDS_Vendas', Historico_FDS: 'FDS_Historico', Planos_Acao: 'Planos_Acao', Config: 'FDS_Config', Resumo: 'FDS_Resumo' };
+function comNomesDaPlanilha(fds) {
+  const o = {};
+  for (const [nome, linhas] of Object.entries(fds)) o[NOMES_FDS[nome] || nome] = linhas;
+  return o;
+}
+
+module.exports = { SENHA_ADMIN_TESTE, clientesFicticios, estadoAntigo, fdsFicticio, comNomesDaPlanilha, NOMES_FDS };

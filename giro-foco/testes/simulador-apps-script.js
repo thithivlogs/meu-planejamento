@@ -81,7 +81,7 @@ class Intervalo {
   setFontWeight() { return this; }
 }
 
-function criarAmbiente({ propriedades = {}, arquivosHtml = {}, internet = {}, planilhasExternas = {} } = {}) {
+function criarAmbiente({ propriedades = {}, arquivosHtml = {}, internet = {}, planilhasExternas = {}, abasIniciais = {} } = {}) {
   const downloads = [];
   const abas = {};
   const props = Object.assign({}, propriedades);
@@ -93,6 +93,14 @@ function criarAmbiente({ propriedades = {}, arquivosHtml = {}, internet = {}, pl
     getSheetByName: n => abas[n] || null,
     insertSheet: n => (abas[n] = new Aba(n)),
   };
+  // Abas que já existem na planilha ativa (ex.: as do FDS em Foco, com prefixo FDS_).
+  for (const [nome, linhas] of Object.entries(abasIniciais)) {
+    const aba = new Aba(nome);
+    aba.maxLinhas = Math.max(1000, linhas.length + 500);
+    aba.maxColunas = Math.max(26, ...linhas.map(l => l.length));
+    linhas.forEach((l, i) => { aba.celulas[i] = l.slice(); });
+    abas[nome] = aba;
+  }
   // Outras planilhas abertas por ID (ex.: "FDS em Foco - Base"), já com os dados de cada aba.
   const externas = {};
   for (const [id, conteudo] of Object.entries(planilhasExternas)) {

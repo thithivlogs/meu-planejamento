@@ -37,18 +37,20 @@ chamado **`Site`** e cole o código do site nele; ele tem prioridade sobre o dow
 (Contas pessoais do Google mostram uma faixa cinza no topo: "Este aplicativo foi criado por um usuário do
 Google Apps Script". É normal e não atrapalha.)
 
-### Ligar o FDS em Foco (versão 3.0.0) — mesmo link, mesmo login
+### Ligar o FDS em Foco (versão 3.1.0) — mesmo link, mesmo login, **mesma planilha**
 
-O `Codigo.gs` 3.0 já traz o módulo do servidor do FDS (cópia do `Fds.gs`). A tela do FDS (`FdsApp.html` e
-`FdsImagens.html`) vem do GitHub sozinha, só quando alguém abre o painel de FDS.
+Desde a 3.1.0 o FDS usa a **mesma planilha do Giro** ("Giro foco oficial nuvem"), nas abas com prefixo `FDS_`
+(`FDS_Envio`, `FDS_Envio_Anterior`, `FDS_Hierarquia`, `FDS_Pontos_Canal`, `FDS_SKUs`, `FDS_Vendas`, `FDS_Historico`,
+`FDS_Config`, `FDS_Resumo`) e `Planos_Acao`. A planilha antiga "FDS em Foco - Base" não é mais usada (pode ficar como backup).
+A tela do FDS (`FdsApp.html` e `FdsImagens.html`) vem do GitHub sozinha, só quando alguém abre o painel de FDS.
 
-1. Apps Script da planilha do Giro → `Código.gs` → Ctrl+A → cole o código novo (versão 3.0.0) → Salvar.
-   Se você já tinha criado os arquivos `Fds.gs`, `FdsApp.html` e `FdsImagens.html` no projeto, pode apagá-los
-   (o `Fds.gs` é igual ao que está dentro do `Código.gs`; os `.html` do projeto têm prioridade sobre o GitHub).
-2. Na caixa de funções escolha **`testarFds`** → **Executar** → autorize (permissão nova: abrir a planilha
-   "FDS em Foco - Base"). O registro deve mostrar "FDS ok: base de 19/11/2026, 3284 linhas…".
-3. **Implantar → Gerenciar implantações → lápis → Versão: Nova versão → Implantar.** O link não muda.
-4. Depois do login aparece a escolha **Giro de refrigeração** ou **Oportunidades de FDS**; no Giro, o link
+1. Abra a planilha **Giro foco oficial nuvem** → **Extensões → Apps Script** → arquivo `Código.gs`.
+2. Clique dentro do código → **Ctrl+A** → **Delete**. Abra o link "raw" do [`apps-script/Codigo.gs`](apps-script/Codigo.gs),
+   **Ctrl+A → Ctrl+C**, volte e **Ctrl+V** → **Salvar**. Confira no topo: `VERSAO_API = '3.1.0'`.
+   Se existirem no projeto arquivos `Fds.gs`, `FdsApp.html` ou `FdsImagens.html`, apague-os (o `Fds.gs` está dentro do `Código.gs`).
+3. Na caixa de funções escolha **`testarFds`** → **Executar**. O registro deve mostrar "FDS ok: base de …, 3284 linhas…".
+4. **Implantar → Gerenciar implantações → lápis → Versão: Nova versão → Implantar.** O link não muda.
+5. Depois do login aparece a escolha **Giro de refrigeração** ou **Oportunidades de FDS**; no Giro, o link
    "Trocar painel" (segunda linha do cabeçalho) volta para a escolha.
 
 ### Atualizar o Apps Script sem mudar a URL
@@ -111,6 +113,7 @@ A aba antiga `Nuvem_Giro` e o estado antigo não são apagados — continuam com
 | `Historico` | Um ponto por dia do mês (gráfico de evolução). |
 | `Alertas` | Últimos 80 avisos (vendas informadas, saídas confirmadas). |
 | `Log` | Tudo o que foi feito: quem, quando, o quê. |
+| `FDS_*` e `Planos_Acao` | FDS em Foco: base do dia (`FDS_Envio`), anterior, hierarquia, pontos, SKUs, vendas marcadas, histórico, config, resumo e planos de ação. |
 
 Regras de senha (escolhidas pelo administrador no site, separadas para vendedor e supervisor):
 

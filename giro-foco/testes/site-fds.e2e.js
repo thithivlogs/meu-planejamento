@@ -7,22 +7,21 @@ const fs = require('fs');
 const path = require('path');
 const { chromium } = require('playwright');
 const { criarAmbiente } = require('./simulador-apps-script');
-const { estadoAntigo, clientesFicticios, fdsFicticio, SENHA_ADMIN_TESTE } = require('./dados-ficticios');
+const { estadoAntigo, clientesFicticios, fdsFicticio, SENHA_ADMIN_TESTE, comNomesDaPlanilha, NOMES_FDS } = require('./dados-ficticios');
 
 const RAIZ = path.join(__dirname, '..');
-const FDS_ID = '1ECrAbmrHTidZSfJEKO6MXkCuLUEi5Ooy0F6wU060Alc';
 const URL_NUVEM = 'https://nuvem.teste/macros/s/teste/exec';
 const REAL = process.env.GIRO_FDS_REAL ? JSON.parse(fs.readFileSync(process.env.GIRO_FDS_REAL, 'utf8')) : null;
 
 const amb = criarAmbiente({
   propriedades: { GIRO_CDA_CLOUD_STATE: JSON.stringify(estadoAntigo(clientesFicticios())) },
-  planilhasExternas: { [FDS_ID]: REAL || fdsFicticio() },
+  abasIniciais: comNomesDaPlanilha(REAL || fdsFicticio()),   // planilha única: abas do FDS com prefixo FDS_
   arquivosHtml: { FdsApp: fs.readFileSync(path.join(RAIZ, 'fds', 'FdsApp.html'), 'utf8'), FdsImagens: fs.readFileSync(path.join(RAIZ, 'fds', 'FdsImagens.html'), 'utf8') },
 });
 amb.ctx.migrarDadosAntigos();
 // A página como o Apps Script 3.0 entrega: com a escolha de painel ligada.
 const SITE = fs.readFileSync(path.join(RAIZ, 'site', 'index.html'), 'utf8').replace('window.GIRO_FDS_ATIVO || false', 'true');
-const linhas = nome => { const a = amb.externas[FDS_ID].abas[nome]; return a.getRange(1, 1, a.getLastRow(), 11).getValues(); };
+const linhas = nome => { const a = amb.abas[NOMES_FDS[nome] || nome]; return a.getRange(1, 1, a.getLastRow(), 11).getValues(); };
 
 async function aparelho(navegador) {
   const ctx = await navegador.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });

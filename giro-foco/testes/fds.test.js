@@ -7,13 +7,12 @@ const fs = require('fs');
 const { criarAmbiente } = require('./simulador-apps-script');
 const { SENHA_ADMIN_TESTE, clientesFicticios, estadoAntigo } = require('./dados-ficticios');
 
-const FDS_ID = '1ECrAbmrHTidZSfJEKO6MXkCuLUEi5Ooy0F6wU060Alc';
-const { fdsFicticio } = require('./dados-ficticios');
+const { fdsFicticio, comNomesDaPlanilha, NOMES_FDS } = require('./dados-ficticios');
 
 function ambiente(fds = fdsFicticio(), extras = {}) {
   const amb = criarAmbiente(Object.assign({
     propriedades: { GIRO_CDA_CLOUD_STATE: JSON.stringify(estadoAntigo(clientesFicticios())) },
-    planilhasExternas: { [FDS_ID]: fds },
+    abasIniciais: comNomesDaPlanilha(fds),
   }, extras));
   amb.ctx.migrarDadosAntigos();
   return amb;
@@ -26,7 +25,7 @@ function entrar(amb, perfil, codigo, senha) {
 // Objetos criados no simulador vêm de outro "realm" do Node: compara pelo conteúdo.
 const js = x => JSON.parse(JSON.stringify(x));
 const txt = linha => linha.map(v => (v instanceof Object && !Array.isArray(v) ? v : String(v)));
-const aba = (amb, nome) => amb.externas[FDS_ID].abas[nome].getRange(1, 1, amb.externas[FDS_ID].abas[nome].getLastRow(), 11).getValues();
+const aba = (amb, nome) => { const a = amb.abas[NOMES_FDS[nome] || nome]; return a.getRange(1, 1, a.getLastRow(), 11).getValues(); };
 
 test('o mesmo token do Giro abre o FDS, e cada perfil vê só o seu pedaço', () => {
   const amb = ambiente();

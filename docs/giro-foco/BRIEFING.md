@@ -102,7 +102,11 @@ Arquivos: `docs/giro-foco/codigo-atual/Codigo-apps-script.gs` (Apps Script) e `a
 ### 2.3 FDS em Foco no mesmo site (29/11/2026)
 
 - Roteiro original: `docs/giro-foco/HANDOFF-FDS.md`. Planilha do FDS: `1ECrAbmrHTidZSfJEKO6MXkCuLUEi5Ooy0F6wU060Alc`.
-- Servidor: `Codigo.gs` **3.0.0** inclui o `Fds.gs` original no fim (cópia em `giro-foco/fds/Fds-original.gs`).
+- **Uma planilha só (pedido do usuário, 29/11):** desde a **3.1.0** os dados do FDS ficam na planilha do Giro
+  (`1Ct7gS41…`), abas `FDS_Envio`, `FDS_Envio_Anterior`, `FDS_Hierarquia`, `FDS_Pontos_Canal`, `FDS_SKUs`, `FDS_Vendas`,
+  `FDS_Historico`, `FDS_Config`, `FDS_Resumo` e `Planos_Acao` (copiadas da planilha do FDS, que fica só como backup).
+  No código só mudaram `fdsSS_` (planilha ativa) e `fdsAba_` (mapa `FDS_ABAS`, nome antigo → aba nova).
+- Servidor: `Codigo.gs` inclui o `Fds.gs` original no fim (cópia em `giro-foco/fds/Fds-original.gs`).
   Ligação do login: `validarSessao_(token)` (usa `validarToken` do Giro) → `fdsSessao_` do FDS funciona sem alteração.
   `fdsModulo()` entrega `giro-foco/fds/FdsImagens.html` + `FdsApp.html` (arquivo do projeto ou GitHub + cache).
   Ponte `acao: 'fds'` (POST) para as funções públicas do FDS fora do HtmlService (testes). `testarFds()` autoriza.
