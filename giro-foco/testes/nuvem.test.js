@@ -308,6 +308,8 @@ test('o link /exec abre o site em tela cheia, já ligado na própria nuvem', () 
   const p = amb.pagina();
   assert.ok(p.html.includes("window.GIRO_URL_NUVEM || 'https://script.google.com/macros/s/TESTE/exec'"));
   assert.equal(p.meta.viewport, 'width=device-width, initial-scale=1, viewport-fit=cover');
+  assert.ok(p.html.includes('const FDS_ATIVO = Boolean(true);'), 'servidor 3.0 liga a escolha de painel');
+  assert.ok(site.includes('window.GIRO_FDS_ATIVO || false'), 'o arquivo do site sozinho fica com o FDS desligado');
   assert.equal(p.modo, 'ALLOWALL');
   assert.match(p.titulo, /Giro Foco/);
   assert.equal(amb.get({ acao: 'ping' }).ok, true);

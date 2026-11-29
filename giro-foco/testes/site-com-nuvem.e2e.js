@@ -1,6 +1,7 @@
 // Teste de ponta a ponta: o SITE (giro-foco/site/index.html) ligado à NUVEM de verdade
 // (giro-foco/apps-script/Codigo.gs rodando no simulador). Usa dados fictícios.
 // Rodar:  node giro-foco/testes/site-com-nuvem.e2e.js      (precisa do pacote "playwright")
+// Com a escolha de painel ligada (servidor 3.0+):  GIRO_E2E_FDS=1 node giro-foco/testes/site-com-nuvem.e2e.js
 'use strict';
 const assert = require('node:assert/strict');
 const fs = require('fs');
@@ -11,13 +12,21 @@ const { estadoAntigo, clientesFicticios, SENHA_ADMIN_TESTE } = require('./dados-
 
 const SITE = fs.readFileSync(path.join(__dirname, '..', 'site', 'index.html'), 'utf8');
 const URL_NUVEM = 'https://nuvem.teste/macros/s/teste/exec';
+const COM_FDS = process.env.GIRO_E2E_FDS === '1';
+
+/** Com a escolha de painel ligada, depois do login a pessoa toca em "Giro de refrigeração". */
+async function abrirGiro(p) {
+  if (!COM_FDS) return;
+  await p.waitForSelector('#telaEscolha:not([hidden])', { timeout: 10000 });
+  await p.click('[data-painel="giro"]');
+}
 
 const amb = criarAmbiente({ propriedades: { GIRO_CDA_CLOUD_STATE: JSON.stringify(estadoAntigo(clientesFicticios())) } });
 amb.ctx.migrarDadosAntigos();
 
 async function novoAparelho(navegador, nome, { semInternet } = {}) {
   const ctx = await navegador.newContext({ viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true });
-  await ctx.addInitScript(url => { window.GIRO_URL_NUVEM = url; }, URL_NUVEM);
+  await ctx.addInitScript(([url, fds]) => { window.GIRO_URL_NUVEM = url; if (fds) window.GIRO_FDS_ATIVO = true; }, [URL_NUVEM, COM_FDS]);
   const rede = { fora: Boolean(semInternet) };
   const respostas = [];
   await ctx.route('**/*', async route => {
@@ -44,6 +53,7 @@ async function entrar(p, perfil, codigo, senha) {
   if (perfil !== 'ADMIN') await p.fill('#entCodigo', codigo);
   await p.fill('#entSenha', senha);
   await p.click('#btnEntrar');
+  await abrirGiro(p);
   await p.waitForSelector('.cli', { timeout: 10000 });
 }
 
@@ -98,6 +108,7 @@ async function informarPrimeiraVenda(p, caixas, embalagem) {
     await C.pagina.waitForFunction(() => document.querySelector('#pilulaSinc').dataset.estado === 'pendente');
     assert.equal(amb.ctx.lerClientes().find(c => c.idCliente === idC).vendaInformada, false);
     await C.pagina.reload();                       // até recarregando a página a venda continua guardada
+    await abrirGiro(C.pagina);
     await C.pagina.waitForSelector('.cli');
     C.rede.fora = false;
     await C.pagina.click('#pilulaSinc');
@@ -128,6 +139,7 @@ async function informarPrimeiraVenda(p, caixas, embalagem) {
     await D.pagina.fill('#entCodigo', '15631'); await D.pagina.fill('#entSenha', '15631'); await D.pagina.click('#btnEntrar');
     await D.pagina.waitForFunction(() => !document.querySelector('#entErro').classList.contains('oculto'));
     await D.pagina.fill('#entSenha', '1563101'); await D.pagina.click('#btnEntrar');
+    await abrirGiro(D.pagina);
     await D.pagina.waitForSelector('.cli');
     ok('admin trocou para "número + 01": 15631 foi recusada e 1563101 entrou');
 
@@ -170,7 +182,7 @@ async function informarPrimeiraVenda(p, caixas, embalagem) {
     const erros = [A, B, C, S, ADM, D].flatMap(a => a.erros);
     assert.deepEqual(erros, []);
     ok('nenhum erro de JavaScript no site');
-    console.log(passos.join('\n') + '\n\nTodos os testes de ponta a ponta passaram.');
+    console.log(passos.join('\n') + '\n\nTodos os testes de ponta a ponta passaram' + (COM_FDS ? ' (com a escolha de painel ligada).' : '.'));
   } catch (e) {
     console.log(passos.join('\n'));
     console.error('\n✗ FALHOU:', e.message);

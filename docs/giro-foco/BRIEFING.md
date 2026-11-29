@@ -99,6 +99,25 @@ Arquivos: `docs/giro-foco/codigo-atual/Codigo-apps-script.gs` (Apps Script) e `a
   embalagem escolhida, lembrado no aparelho) e escolha da embalagem ao informar a venda; admin edita a lista.
 - O Apps Script aumenta as abas quando precisa (`garantirTamanho`): aba nova do Google nasce com 1000×26.
 
+### 2.3 FDS em Foco no mesmo site (29/11/2026)
+
+- Roteiro original: `docs/giro-foco/HANDOFF-FDS.md`. Planilha do FDS: `1ECrAbmrHTidZSfJEKO6MXkCuLUEi5Ooy0F6wU060Alc`.
+- Servidor: `Codigo.gs` **3.0.0** inclui o `Fds.gs` original no fim (cópia em `giro-foco/fds/Fds-original.gs`).
+  Ligação do login: `validarSessao_(token)` (usa `validarToken` do Giro) → `fdsSessao_` do FDS funciona sem alteração.
+  `fdsModulo()` entrega `giro-foco/fds/FdsImagens.html` + `FdsApp.html` (arquivo do projeto ou GitHub + cache).
+  Ponte `acao: 'fds'` (POST) para as funções públicas do FDS fora do HtmlService (testes). `testarFds()` autoriza.
+  Login aceita setor/mesa que só existe na Hierarquia do FDS.
+- Site: `paginaDoSite` troca `window.GIRO_FDS_ATIVO || false` por `true` → depois do login aparece a **escolha de
+  painel** (último usado destacado, `giro_painel`); Giro sem mudanças além do link **"Trocar painel"** na 2ª linha do
+  topo. Com o servidor 2.3.0 a escolha fica desligada (site igual ao de antes). O FDS carrega sob demanda em
+  `#fds-root` (depois do `#app`); cliques/digitação dentro do `#fds-root` não chegam aos handlers do Giro
+  (ids `app` e `busca` coincidem). Ajuste de CSS no celular: `#fds-root main * { min-width: 0 }` (a página ia a 470 px).
+- Testes: `node --test giro-foco/testes/*.test.js` (inclui `fds.test.js`), `node giro-foco/testes/site-fds.e2e.js`,
+  `GIRO_E2E_FDS=1 node giro-foco/testes/site-com-nuvem.e2e.js` (Giro igual com a escolha ligada).
+  Com cópia local da planilha real: 15627 Jefferson, quinta 11 clientes / 435 pts; 31476 com 6 setores.
+- Pendente/opcional: botão "Plano de ação" dentro do Giro (tarefa 6 do roteiro); publicar a base do FDS pelo .xlsx
+  depende do XLSX do cdnjs (testado só no servidor aqui, a rede do ambiente bloqueia o CDN).
+
 ### 2.2 Formato da base colada pelo admin (planilha da empresa, copiada do Excel)
 
 23 colunas separadas por tabulação, com cabeçalho:

@@ -75,11 +75,13 @@ class Intervalo {
     this._cada((r, c) => { this.aba.formatos[r] = this.aba.formatos[r] || []; this.aba.formatos[r][c] = fmt; });
     return this;
   }
+  setValue(v) { return this.setValues([[v]]); }
+  getValue() { return this.getValues()[0][0]; }
   clearContent() { this._cada((r, c) => { if (this.aba.celulas[r]) this.aba.celulas[r][c] = ''; }); return this; }
   setFontWeight() { return this; }
 }
 
-function criarAmbiente({ propriedades = {}, arquivosHtml = {}, internet = {} } = {}) {
+function criarAmbiente({ propriedades = {}, arquivosHtml = {}, internet = {}, planilhasExternas = {} } = {}) {
   const downloads = [];
   const abas = {};
   const props = Object.assign({}, propriedades);
@@ -91,9 +93,26 @@ function criarAmbiente({ propriedades = {}, arquivosHtml = {}, internet = {} } =
     getSheetByName: n => abas[n] || null,
     insertSheet: n => (abas[n] = new Aba(n)),
   };
+  // Outras planilhas abertas por ID (ex.: "FDS em Foco - Base"), já com os dados de cada aba.
+  const externas = {};
+  for (const [id, conteudo] of Object.entries(planilhasExternas)) {
+    const suas = {};
+    for (const [nome, linhas] of Object.entries(conteudo)) {
+      const aba = new Aba(nome);
+      aba.maxLinhas = Math.max(1000, linhas.length + 500);
+      aba.maxColunas = Math.max(26, ...linhas.map(l => l.length));
+      linhas.forEach((l, i) => { aba.celulas[i] = l.slice(); });
+      suas[nome] = aba;
+    }
+    externas[id] = { abas: suas, getSheetByName: n => suas[n] || null, insertSheet: n => (suas[n] = new Aba(n)) };
+  }
 
   const globais = {
-    SpreadsheetApp: { getActiveSpreadsheet: () => planilha },
+    SpreadsheetApp: {
+      getActiveSpreadsheet: () => planilha,
+      openById: id => { if (!externas[id]) throw new Error('Planilha ' + id + ' não encontrada'); return externas[id]; },
+      flush: () => {},
+    },
     PropertiesService: { getScriptProperties: () => ({
       getProperty: k => (k in props ? props[k] : null),
       setProperty: (k, v) => { props[k] = String(v); },
@@ -164,7 +183,7 @@ function criarAmbiente({ propriedades = {}, arquivosHtml = {}, internet = {} } =
   function pagina(parametros = {}) { return contexto.doGet({ parameter: parametros }); }
 
   return {
-    ctx: contexto, abas, props, cache, post, get, pagina, downloads,
+    ctx: contexto, abas, props, cache, post, get, pagina, downloads, externas,
     avancarRelogio: ms => { agoraFalso = (agoraFalso !== null ? agoraFalso : RealDate.now()) + ms; },
   };
 }

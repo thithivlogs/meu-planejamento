@@ -37,6 +37,20 @@ chamado **`Site`** e cole o código do site nele; ele tem prioridade sobre o dow
 (Contas pessoais do Google mostram uma faixa cinza no topo: "Este aplicativo foi criado por um usuário do
 Google Apps Script". É normal e não atrapalha.)
 
+### Ligar o FDS em Foco (versão 3.0.0) — mesmo link, mesmo login
+
+O `Codigo.gs` 3.0 já traz o módulo do servidor do FDS (cópia do `Fds.gs`). A tela do FDS (`FdsApp.html` e
+`FdsImagens.html`) vem do GitHub sozinha, só quando alguém abre o painel de FDS.
+
+1. Apps Script da planilha do Giro → `Código.gs` → Ctrl+A → cole o código novo (versão 3.0.0) → Salvar.
+   Se você já tinha criado os arquivos `Fds.gs`, `FdsApp.html` e `FdsImagens.html` no projeto, pode apagá-los
+   (o `Fds.gs` é igual ao que está dentro do `Código.gs`; os `.html` do projeto têm prioridade sobre o GitHub).
+2. Na caixa de funções escolha **`testarFds`** → **Executar** → autorize (permissão nova: abrir a planilha
+   "FDS em Foco - Base"). O registro deve mostrar "FDS ok: base de 19/11/2026, 3284 linhas…".
+3. **Implantar → Gerenciar implantações → lápis → Versão: Nova versão → Implantar.** O link não muda.
+4. Depois do login aparece a escolha **Giro de refrigeração** ou **Oportunidades de FDS**; no Giro, o link
+   "Trocar painel" (segunda linha do cabeçalho) volta para a escolha.
+
 ### Atualizar o Apps Script sem mudar a URL
 
 Cole o código novo em `Código.gs`, salve e vá em **Implantar → Gerenciar implantações → lápis (editar) →
