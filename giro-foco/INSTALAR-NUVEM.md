@@ -53,6 +53,12 @@ A tela do FDS (`FdsApp.html` e `FdsImagens.html`) vem do GitHub sozinha, só qua
 5. Depois do login aparece a escolha **Giro de refrigeração** ou **Oportunidades de FDS**; no Giro, o link
    "Trocar painel" (segunda linha do cabeçalho) volta para a escolha.
 
+### Versão 3.2.0 — nome Rota em Foco e "atualizado em" na escolha do painel
+
+O visual novo do site e do FDS vem do GitHub sozinho (até 10 min de cache). Só a linha "FDS atualizado em…" e o
+título da aba precisam do código novo: cole o `Codigo.gs` (confira `VERSAO_API = '3.2.0'`), salve e publique uma
+**Nova versão** em Gerenciar implantações (lápis). Não precisa rodar nada nem autorizar de novo.
+
 ### Atualizar o Apps Script sem mudar a URL
 
 Cole o código novo em `Código.gs`, salve e vá em **Implantar → Gerenciar implantações → lápis (editar) →

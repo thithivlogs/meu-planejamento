@@ -123,6 +123,22 @@ Arquivos: `docs/giro-foco/codigo-atual/Codigo-apps-script.gs` (Apps Script) e `a
 - Pendente/opcional: botão "Plano de ação" dentro do Giro (tarefa 6 do roteiro); publicar a base do FDS pelo .xlsx
   depende do XLSX do cdnjs (testado só no servidor aqui, a rede do ambiente bloqueia o CDN).
 
+### 2.4 Nome novo e revisão de design (29/11/2026)
+
+- **Nome do projeto:** **Rota em Foco** · "Parceria Trade + Time Comercial" · **CDA Belém** (não mais "Giro Foco"/"CDA Benevides").
+  Fica numa constante só no site: `MARCA` (perto de CONFIGURAÇÃO em `giro-foco/site/index.html`); o título da aba vem do
+  `setTitle` em `paginaDoSite` (Codigo.gs). Os painéis continuam "Giro de refrigeração" e "Oportunidades de FDS".
+- **Logo Heineken em vetor, sem fundo** (traçada do PNG do FDS): no site é o `<symbol id="logo-heineken">` (texto em
+  `currentColor`, estrela vermelha); no FDS é `window.FDS_LOGO_SVG` em `FdsImagens.html` (verde no claro, branca no escuro).
+  Logo própria enviada pelo admin do FDS continua valendo (agora funciona de verdade: antes o `applyLogo` a ignorava).
+- **Tela de escolha:** "Refrigeração atualizada hoje às 08:12" / "FDS atualizado ontem às 17:40" em cada cartão
+  (bolinha verde = base de hoje, amarela = ainda não chegou a de hoje). Ação nova `atualizacoes` (servidor **3.2.0**);
+  o Giro grava `baseAtualizadaEm` na Config ao importar; o FDS usa `FDS_Config.dataBase` + coluna G de `FDS_Historico`.
+- **Giro (revisão):** topo com logo (≥720 px) e título-botão "Giro de refrigeração ⇄" que volta à escolha (antes era um
+  link sublinhado "Trocar painel" que cortava o nome no celular); Evolução com o número neutro e a variação colorida
+  (▲/▼, antes "Giro zero 28%" aparecia em verde); etiqueta do cliente "▲ Era giro zero no dia 1" (verde/vermelho);
+  filtros de expurgo inteiros no celular; aba e título "Amarelos" iguais; curva com 1 ponto vira aviso; plural corrigido.
+
 ### 2.2 Formato da base colada pelo admin (planilha da empresa, copiada do Excel)
 
 23 colunas separadas por tabulação, com cabeçalho:

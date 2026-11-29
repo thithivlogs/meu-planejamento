@@ -311,7 +311,7 @@ test('o link /exec abre o site em tela cheia, já ligado na própria nuvem', () 
   assert.ok(p.html.includes('const FDS_ATIVO = Boolean(true);'), 'servidor 3.0 liga a escolha de painel');
   assert.ok(site.includes('window.GIRO_FDS_ATIVO || false'), 'o arquivo do site sozinho fica com o FDS desligado');
   assert.equal(p.modo, 'ALLOWALL');
-  assert.match(p.titulo, /Giro Foco/);
+  assert.match(p.titulo, /Rota em Foco/);
   assert.equal(amb.get({ acao: 'ping' }).ok, true);
   // Sem o arquivo "Site" e sem internet: mostra um aviso em vez de quebrar
   assert.match(criarAmbiente().pagina().html, /Não consegui carregar o site/);

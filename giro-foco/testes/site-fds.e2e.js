@@ -61,6 +61,11 @@ async function abrirFds(p) {
     assert.equal(await V.p.isVisible('#app'), false, 'o Giro só aparece depois da escolha');
     assert.equal(await V.p.$$eval('#telaEscolha .painel-opcao', l => l.length), 2);
     ok('depois do login aparece a escolha: Giro de refrigeração ou Oportunidades de FDS');
+    await V.p.waitForSelector('[data-atual="fds"]:not([hidden])', { timeout: 10000 });
+    assert.match(await V.p.textContent('[data-atual="fds"]'), /^FDS atualizado (hoje|ontem|em \d{2}\/\d{2})/);
+    assert.match(await V.p.textContent('[data-atual="giro"]'), /^Refrigeração atualizada /);
+    assert.match(await V.p.textContent('#telaEscolha'), /Rota em Foco[\s\S]*Parceria Trade \+ Time Comercial · CDA Belém/);
+    ok('a escolha mostra "Refrigeração atualizada …" e "FDS atualizado …", com o nome Rota em Foco');
 
     await abrirFds(V.p);
     if (REAL) {

@@ -4,9 +4,9 @@
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#06331c">
-<title>Giro Foco · CDA Benevides</title>
+<title>Rota em Foco · CDA Belém</title>
 <!--
-  GIRO FOCO — site (versão 2)
+  ROTA EM FOCO — site (Giro de refrigeração + FDS em Foco)
   ============================================================================
   Arquivo único: cole tudo no bloco "Incorporar → Código" do Google Sites.
   Para ligar na planilha, preencha URL_NUVEM logo abaixo (procure por "CONFIGURAÇÃO").
@@ -152,9 +152,12 @@ select.entrada { appearance: none; padding-right: 40px; background-image: url("d
   color: #fff; padding: max(28px, env(safe-area-inset-top)) 20px max(24px, env(safe-area-inset-bottom));
 }
 .marca { display: flex; align-items: center; gap: 12px; max-width: 440px; width: 100%; margin: 0 auto; }
-.marca .estrela { width: 40px; height: 40px; filter: drop-shadow(0 4px 10px rgba(227,6,19,.45)); }
-.marca b { display: block; font-size: 22px; letter-spacing: -.02em; line-height: 1.1; }
-.marca small { display: block; font-size: 13px; color: #bfe3cc; letter-spacing: .02em; }
+/* Logo Heineken em vetor, sem fundo: o texto usa a cor do texto em volta (branco no verde); a estrela fica vermelha */
+.logo-hnk { display: block; flex: none; width: 121px; height: 29px; color: #fff; }
+.marca-sep { width: 1px; height: 22px; background: rgba(255,255,255,.28); flex: none; }
+.marca-nome { font-size: 16px; font-weight: 700; letter-spacing: -.01em; color: #fff; }
+.entrar h1.nome-projeto { font-size: 40px; line-height: 1.02; letter-spacing: -.035em; font-weight: 800; margin-bottom: 10px; }
+.entrar p.assinatura { font-size: 15px; font-weight: 550; color: #bfe3cc; margin-bottom: 26px; }
 .entrar-corpo { width: 100%; max-width: 440px; margin: 0 auto; align-self: center; padding: 24px 0; }
 .entrar h1 { font-size: 30px; line-height: 1.12; letter-spacing: -.025em; margin: 0 0 8px; font-weight: 750; }
 .entrar p.sub { margin: 0 0 22px; color: #cfe8d8; font-size: 16px; }
@@ -166,7 +169,10 @@ select.entrada { appearance: none; padding-right: 40px; background-image: url("d
 .lembrar input { width: 20px; height: 20px; accent-color: var(--verde-600); }
 
 /* ============================== ESCOLHA DO PAINEL (Giro ou FDS) ============================== */
-.escolha .entrar-corpo { max-width: 760px; }
+.escolha { grid-template-rows: auto 1fr auto; }
+.escolha .entrar-corpo, .escolha .marca { max-width: 760px; }
+.escolha .logo-hnk { width: 92px; height: 22px; }
+.rodape-marca { margin: 0; text-align: center; font-size: 13px; color: #9fc9b0; letter-spacing: .01em; }
 .paineis { display: grid; gap: 16px; padding-top: 6px; }
 @media (min-width: 720px) { .paineis { grid-template-columns: 1fr 1fr; } }
 .painel-opcao {
@@ -187,15 +193,29 @@ select.entrada { appearance: none; padding-right: 40px; background-image: url("d
 .painel-opcao[data-ultimo="true"] .painel-icone { background: #e1f2e7; color: #006633; }
 .painel-opcao[data-ultimo="true"] .painel-desc { color: #5f6f66; }
 .painel-opcao[data-ultimo="true"] .painel-ultimo { display: inline-block; }
+/* "Refrigeração atualizada hoje às 08:12": bolinha verde = base de hoje; amarela = ainda não chegou a de hoje */
+.painel-opcao .painel-atual { display: flex; align-items: flex-start; gap: 7px; line-height: 1.35; margin-top: 10px; font-size: 13px; font-weight: 650; color: #e1f2e7; }
+.painel-opcao .painel-atual i { width: 8px; height: 8px; border-radius: 50%; background: #5fd18e; flex: none; margin-top: 5px; box-shadow: 0 0 0 3px rgba(95,209,142,.18); }
+.painel-opcao .painel-atual[data-velho="true"] i { background: #ffd54a; box-shadow: 0 0 0 3px rgba(255,213,74,.18); }
+.painel-opcao[data-ultimo="true"] .painel-atual { color: #3d4d44; }
+.painel-opcao[data-ultimo="true"] .painel-atual i { background: #008240; box-shadow: 0 0 0 3px rgba(0,130,64,.14); }
+.painel-opcao[data-ultimo="true"] .painel-atual[data-velho="true"] i { background: #d99a00; box-shadow: 0 0 0 3px rgba(217,154,0,.16); }
 .escolha-rodape { display: flex; justify-content: center; margin-top: 18px; }
 .escolha-rodape .btn-txt { color: #cfe8d8; }
-.escolha-rodape .btn-txt:hover { background: rgba(255,255,255,.08); }
-.topo-txt .topo-linha2 { display: flex; align-items: baseline; gap: 5px; min-width: 0; }
-.topo-txt .topo-linha2 > span { flex: 1; min-width: 0; }
-.trocar-painel { flex: none; padding: 0; border: 0; background: none; color: #fff; font-size: 13px; font-weight: 650;
-  text-decoration: underline; text-underline-offset: 3px; }
-.trocar-painel:not([hidden]) + span::before { content: "· "; }
-.trocar-painel:hover { color: #fff; }
+@media (hover: hover) { .escolha-rodape .btn-txt:hover { background: rgba(255,255,255,.08); } }
+/* Título do topo: com o FDS ligado vira um botão (título + quem entrou) que volta para a escolha do painel */
+.topo-painel { display: block; text-align: left; border: 0; background: transparent; color: inherit; padding: 4px 8px; margin: -4px 0 -4px -8px;
+  border-radius: 12px; min-height: 44px; transition: background-color .15s; }
+.topo-painel:hover { background: rgba(255,255,255,.08); }
+.topo-painel:active { background: rgba(255,255,255,.14); }
+.topo-painel .troca { display: inline-grid; place-items: center; width: 22px; height: 22px; margin-left: 7px; border-radius: 7px;
+  background: rgba(255,255,255,.16); vertical-align: -4px; }
+.topo-painel .troca svg.ic { width: 14px; height: 14px; stroke-width: 2.2; }
+.topo-txt .curto { display: none; }
+@media (max-width: 429px) { .topo-txt .longo { display: none; } .topo-txt .curto { display: inline; } }
+.topo-logo { display: none; width: 92px; height: 22px; }
+.topo-sep { display: none; width: 1px; height: 28px; background: rgba(255,255,255,.22); flex: none; margin: 0 4px; }
+@media (min-width: 720px) { .topo-logo, .topo-sep { display: block; } }
 #fds-root:empty, .fds-carregando { min-height: 100dvh; }
 /* No celular, blocos em grade do FDS com tabelas largas esticavam a página para 470 px (o Chrome afasta a página).
    Deixar os itens encolherem mantém a tela em 390 px; as tabelas continuam rolando dentro da própria caixa. */
@@ -210,10 +230,9 @@ select.entrada { appearance: none; padding-right: 40px; background-image: url("d
   padding: max(10px, env(safe-area-inset-top)) 14px 10px; background: var(--verde-900); color: #fff;
   box-shadow: 0 6px 18px -10px rgba(4,38,26,.6);
 }
-.topo .estrela { width: 28px; height: 28px; flex: none; }
 .topo-txt { min-width: 0; flex: 1; }
-.topo-txt b { display: block; font-size: 17px; letter-spacing: -.01em; line-height: 1.15; white-space: nowrap; }
-.topo-txt span { display: block; font-size: 13px; color: #bfe3cc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topo-txt b { display: block; font-size: 17px; letter-spacing: -.01em; line-height: 1.15; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.topo-txt .topo-quem { display: block; font-size: 13px; color: #bfe3cc; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: 1px; }
 .pilula-sinc {
   display: inline-flex; align-items: center; gap: 6px; min-height: 36px; padding: 0 12px; border-radius: 999px; border: 0;
   background: rgba(255,255,255,.1); color: #e1f2e7; font-size: 13px; font-weight: 600; white-space: nowrap;
@@ -311,6 +330,14 @@ main { padding: 16px 14px calc(var(--nav-alt) + 28px + env(safe-area-inset-botto
 .chip[aria-pressed="true"] { background: var(--verde-800); border-color: var(--verde-800); color: #fff; }
 .chip select { border: 0; background: transparent; font-weight: 650; color: inherit; padding: 0 2px; }
 .contagem { font-size: 14px; color: var(--tinta-3); }
+.seg-expurgos { flex: none; }
+/* No celular os três botões de expurgo cabem inteiros numa linha (antes "Só expurgos" ficava cortado) */
+@media (max-width: 599px) {
+  .linha-filtros { flex-wrap: wrap; overflow: visible; }
+  .linha-filtros .seg-expurgos { flex: 1 1 100%; }
+  .linha-filtros .seg-expurgos button { flex: 1 1 0; padding: 0 4px; font-size: 14px; }
+  .linha-filtros > .chip { flex: 1 1 auto; justify-content: space-between; }
+}
 
 /* ============================== CLIENTES ============================== */
 .lista { display: grid; gap: 10px; }
@@ -333,6 +360,8 @@ main { padding: 16px 14px calc(var(--nav-alt) + 28px + env(safe-area-inset-botto
 .etq svg.ic { width: 14px; height: 14px; }
 .etq.ok { background: var(--efic-fundo); color: var(--efic-texto); border-color: var(--verde-200); }
 .etq.exp { background: var(--etq-exp); color: var(--etq-exp-texto); }
+.etq.subiu { background: var(--efic-fundo); color: var(--efic-texto); border-color: transparent; }
+.etq.caiu { background: var(--zero-fundo); color: var(--zero-texto); border-color: transparent; }
 .medidor { display: grid; gap: 6px; }
 .medidor-num { display: flex; justify-content: space-between; gap: 8px; font-size: 14px; color: var(--tinta-2); }
 .medidor-num b { color: var(--tinta); font-size: 15px; }
@@ -398,6 +427,10 @@ dialog.folha.fechando::backdrop { opacity: 0; transition: opacity .2s; }
 .numero small { display: block; font-size: 12.5px; color: var(--tinta-3); }
 .numero.bom b { color: var(--efic-texto); }
 .numero.ruim b { color: var(--zero-texto); }
+/* A cor fica na variação (subiu/desceu), não no número: "Giro zero 28%" em verde confundia */
+.numero small.delta { font-weight: 650; }
+.numero small.delta.bom { color: var(--efic-texto); }
+.numero small.delta.ruim { color: var(--zero-texto); }
 .grafico { width: 100%; height: auto; display: block; overflow: visible; }
 .grafico text { font-family: var(--fonte); font-size: 12px; fill: var(--tinta-3); }
 .grafico .linha-g { fill: none; stroke-width: 3; stroke-linecap: round; stroke-linejoin: round; }
@@ -500,7 +533,6 @@ body.apresentacao .pilha { height: 18px; }
 <!-- Ícones (desenhados com o mesmo traço) -->
 <svg width="0" height="0" style="position:absolute" aria-hidden="true">
   <defs>
-    <symbol id="i-estrela" viewBox="0 0 24 24"><path d="M12 1.8l2.95 6.6 7.2.7-5.43 4.8 1.6 7.07L12 17.3 5.68 20.97l1.6-7.07L1.85 9.1l7.2-.7L12 1.8z" fill="#e30613" stroke="#ff4d58" stroke-width=".6"/></symbol>
     <symbol id="i-carteira" viewBox="0 0 24 24"><path d="M4 7h16v12H4z"/><path d="M8 7V5h8v2"/><path d="M4 12h16"/></symbol>
     <symbol id="i-amarelo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
     <symbol id="i-evolucao" viewBox="0 0 24 24"><path d="M4 19h16"/><path d="M5 15l4-4 3 3 6-7"/><path d="M14 7h4v4"/></symbol>
@@ -516,6 +548,9 @@ body.apresentacao .pilha { height: 18px; }
     <symbol id="i-alerta" viewBox="0 0 24 24"><path d="M12 3 2.5 20h19z"/><path d="M12 10v4M12 17h.01"/></symbol>
     <symbol id="i-sino" viewBox="0 0 24 24"><path d="M6 16V11a6 6 0 0 1 12 0v5l1.5 2h-15z"/><path d="M10 20a2 2 0 0 0 4 0"/></symbol>
     <symbol id="i-seta" viewBox="0 0 24 24"><path d="m9 6 6 6-6 6"/></symbol>
+    <symbol id="i-troca" viewBox="0 0 24 24"><path d="M4 8h15m-4-4 4 4-4 4M20 16H5m4-4-4 4 4 4"/></symbol>
+    <!-- Logo Heineken (vetor, sem fundo). Texto = currentColor; estrela = vermelho da marca. -->
+    <symbol id="logo-heineken" viewBox="0.0 3.0 227.5 54.5"><path fill="currentColor" stroke="none" fill-rule="evenodd" d="M24.38 56.25C24.06 56.11 23.83 55.89 23.83 55.72C23.83 55.55 23.81 49.78 23.79 42.90L23.75 30.38L23.12 29.69C22.77 29.30 22.50 28.83 22.50 28.60C22.50 27.81 22.73 27.77 27.20 27.76L31.36 27.75L31.69 28.15C31.99 28.53 32.01 28.82 32.00 32.90C31.99 35.29 31.99 37.44 31.99 37.67C32.02 38.52 32.10 38.55 34.94 38.53C37.23 38.51 37.61 38.47 37.79 38.22C37.95 38.01 38.00 36.71 38.00 33.07C38.00 28.75 38.03 28.18 38.28 27.98C38.49 27.80 39.33 27.75 42.08 27.75C44.83 27.75 45.68 27.80 45.89 27.98C46.14 28.19 46.17 29.37 46.17 42.01C46.17 57.03 46.22 56.19 45.27 56.43C45.06 56.48 43.45 56.50 41.68 56.47C38.73 56.42 38.45 56.39 38.24 56.09C38.04 55.83 38.00 54.74 38.00 50.16C38.00 45.84 37.95 44.50 37.79 44.37C37.50 44.13 32.38 44.05 32.15 44.28C32.04 44.40 31.97 46.44 31.95 50.16L31.92 55.86L31.52 56.18C31.17 56.47 30.84 56.50 28.02 56.49C25.73 56.49 24.78 56.43 24.38 56.25ZM55.64 56.34C54.87 56.11 54.26 55.66 53.83 55.03L53.42 54.42L53.37 41.40L53.33 28.39L53.68 28.07C54.02 27.76 54.41 27.75 62.33 27.71C71.45 27.66 71.72 27.68 72.15 28.57C72.29 28.88 72.40 29.71 72.42 30.74C72.45 32.35 72.33 32.94 71.93 33.21C71.83 33.27 69.53 33.33 66.82 33.33C63.22 33.33 61.85 33.39 61.70 33.53C61.57 33.67 61.50 34.43 61.50 35.85C61.50 37.56 61.55 38.03 61.76 38.24C62.08 38.55 61.66 38.53 66.01 38.50C70.57 38.47 70.24 38.22 70.19 41.78C70.17 43.23 70.11 43.70 69.90 43.90C69.68 44.13 69.07 44.17 65.77 44.17C62.98 44.17 61.84 44.22 61.70 44.37C61.56 44.51 61.50 45.39 61.50 47.25C61.50 51.02 61.02 50.72 66.98 50.69C72.81 50.67 72.42 50.49 72.40 53.21C72.38 55.43 72.19 55.96 71.33 56.27C70.66 56.51 56.41 56.57 55.64 56.34ZM79.81 56.16C79.42 55.96 79.14 55.65 79.02 55.31C78.89 54.94 78.83 50.82 78.83 41.59C78.83 30.46 78.87 28.35 79.07 28.07C79.29 27.77 79.53 27.75 82.88 27.75C85.66 27.75 86.51 27.80 86.72 27.98C86.98 28.19 87.00 29.38 87.00 42.10L87.00 55.99L86.51 56.25C86.12 56.45 85.41 56.50 83.22 56.49C80.78 56.49 80.34 56.44 79.81 56.16ZM94.71 56.17L94.17 55.84L94.17 42.11L94.17 28.38L94.52 28.07C94.83 27.78 95.14 27.75 97.39 27.76C100.17 27.77 100.36 27.83 101.60 28.89C102.19 29.40 103.23 30.84 104.58 33.00C104.78 33.32 105.24 34.05 105.60 34.63C105.96 35.20 106.46 35.94 106.71 36.28C106.96 36.61 107.17 36.95 107.17 37.03C107.17 37.11 107.57 37.77 108.07 38.50C108.57 39.23 109.10 40.07 109.24 40.37C109.61 41.12 110.45 42.11 110.59 41.96C110.66 41.90 110.70 38.77 110.68 35.01L110.65 28.19L111.06 27.92C111.69 27.50 116.18 27.61 116.62 28.05C116.90 28.33 116.92 29.13 116.97 41.30C117.00 49.81 116.96 54.45 116.85 54.84C116.75 55.16 116.44 55.65 116.16 55.92L115.64 56.42L112.97 56.42C110.42 56.42 110.29 56.40 110.03 56.05C109.56 55.43 109.01 54.62 108.47 53.75C108.19 53.29 107.69 52.50 107.37 52.00C107.04 51.50 106.62 50.82 106.42 50.50C105.97 49.78 105.21 48.59 103.80 46.42C102.23 44.00 102.10 43.79 101.90 43.33C101.65 42.77 100.85 41.83 100.61 41.83C100.47 41.83 100.43 43.58 100.47 48.74L100.53 55.66L100.10 56.08C99.69 56.49 99.62 56.50 97.47 56.50C95.55 56.50 95.18 56.45 94.71 56.17ZM126.08 56.25C125.72 56.12 125.10 55.68 124.71 55.27L124.00 54.52L124.00 41.44L124.00 28.36L124.45 28.01C124.89 27.66 124.97 27.66 133.40 27.70C141.38 27.75 141.95 27.77 142.37 28.06C142.98 28.47 143.14 29.21 143.09 31.23C143.05 32.61 143.00 32.92 142.74 33.11C142.50 33.28 141.36 33.33 137.49 33.33C133.64 33.33 132.50 33.38 132.36 33.55C132.14 33.82 132.13 37.80 132.36 38.21C132.50 38.47 132.86 38.50 136.30 38.50C141.21 38.51 140.92 38.33 140.92 41.34C140.92 44.36 141.22 44.17 136.35 44.17C133.63 44.17 132.51 44.22 132.37 44.37C132.23 44.51 132.17 45.39 132.17 47.26C132.17 49.65 132.20 50.01 132.48 50.35L132.79 50.73L137.53 50.69C143.38 50.63 143.03 50.49 143.10 52.93C143.15 55.23 143.01 55.72 142.11 56.15C141.42 56.49 141.16 56.50 134.07 56.49C128.20 56.49 126.62 56.44 126.08 56.25ZM150.00 56.19C149.68 56.02 149.32 55.70 149.21 55.48C149.05 55.18 149.00 51.98 149.00 41.63L149.00 28.18L149.38 27.96C149.65 27.81 150.70 27.75 153.22 27.75C156.50 27.75 156.71 27.77 156.94 28.08C157.15 28.36 157.18 29.14 157.16 32.67C157.15 35.00 157.14 37.01 157.15 37.12C157.18 37.54 157.65 37.32 158.19 36.62C159.10 35.46 163.95 29.91 164.77 29.09C166.07 27.79 166.18 27.76 169.66 27.72C171.37 27.71 172.87 27.76 173.04 27.85C173.50 28.10 173.39 28.74 172.77 29.36C172.47 29.66 171.45 30.82 170.51 31.92C169.56 33.02 168.71 33.99 168.60 34.08C168.00 34.59 164.00 39.41 164.00 39.62C164.00 39.85 165.23 41.82 166.69 43.94C166.95 44.33 167.17 44.67 167.17 44.72C167.17 44.79 167.90 45.95 168.67 47.08C169.67 48.56 170.17 49.33 170.17 49.41C170.17 49.45 170.38 49.81 170.65 50.20C170.91 50.60 171.58 51.63 172.14 52.50C172.70 53.37 173.38 54.37 173.66 54.73C174.24 55.47 174.29 55.83 173.86 56.22C173.60 56.46 173.10 56.50 170.40 56.50C166.10 56.50 165.60 56.37 164.20 54.88C163.62 54.27 163.02 53.54 162.88 53.26C162.64 52.79 162.22 52.13 159.92 48.58C158.96 47.12 158.15 45.75 157.96 45.29C157.83 44.96 157.38 44.73 157.21 44.90C157.15 44.96 157.12 47.44 157.15 50.41C157.19 55.69 157.19 55.81 156.85 56.15C156.52 56.48 156.32 56.50 153.54 56.50C150.97 56.50 150.50 56.46 150.00 56.19ZM179.72 56.23C179.33 56.09 178.75 55.68 178.43 55.32L177.83 54.67L177.81 41.79C177.79 34.71 177.79 28.77 177.81 28.58C177.89 27.74 177.75 27.75 186.63 27.70C192.19 27.67 195.12 27.71 195.53 27.83C196.57 28.13 196.83 28.78 196.83 30.97C196.83 32.69 196.81 32.83 196.46 33.08C196.14 33.31 195.41 33.34 191.19 33.32C188.50 33.31 186.23 33.37 186.15 33.45C185.88 33.72 185.88 37.89 186.15 38.31C186.27 38.50 187.02 38.54 190.11 38.51L193.92 38.48L194.31 38.89C194.68 39.28 194.69 39.39 194.64 41.50C194.59 43.44 194.55 43.72 194.26 43.93C194.00 44.12 193.14 44.17 190.05 44.17C185.45 44.17 185.87 43.87 185.95 47.00C185.98 48.15 186.00 49.31 186.00 49.59C186.00 49.87 186.10 50.24 186.22 50.41C186.43 50.69 186.78 50.71 191.07 50.70C195.55 50.68 196.41 50.76 196.70 51.22C196.94 51.59 196.85 54.98 196.59 55.49C196.07 56.49 195.94 56.50 187.81 56.49C181.72 56.48 180.29 56.43 179.72 56.23ZM203.20 56.24L202.83 55.98L202.83 42.08L202.83 28.17L203.25 27.90C203.61 27.67 204.02 27.64 205.96 27.71C207.22 27.75 208.47 27.88 208.74 27.99C209.62 28.34 210.64 29.32 211.49 30.63C211.94 31.34 212.47 32.14 212.66 32.42C212.86 32.69 213.25 33.29 213.53 33.75C214.11 34.69 214.67 35.57 216.10 37.75C217.33 39.63 217.59 40.08 217.99 40.93C218.31 41.63 218.74 41.96 218.93 41.65C218.99 41.56 219.02 38.54 219.02 34.95C219.01 31.36 219.05 28.33 219.12 28.23C219.45 27.76 220.06 27.67 222.91 27.67C225.61 27.67 225.86 27.69 226.17 28.00C226.35 28.18 226.50 28.41 226.50 28.51C226.50 28.79 226.16 29.38 225.72 29.85L225.32 30.29L225.32 42.52C225.32 51.64 225.27 54.89 225.12 55.32C224.77 56.29 224.12 56.50 221.50 56.50C218.96 56.50 218.43 56.32 217.90 55.30C217.74 55.00 217.49 54.56 217.34 54.33C217.18 54.10 216.77 53.47 216.42 52.92C216.07 52.37 215.59 51.63 215.35 51.27C214.91 50.61 214.81 50.44 214.25 49.52C213.90 48.95 212.36 46.53 211.41 45.08C211.11 44.62 210.59 43.74 210.25 43.12C209.83 42.35 209.54 42.00 209.32 42.00C209.02 42.00 209.01 42.26 209.02 48.95L209.03 55.91L208.66 56.20C208.35 56.46 207.95 56.50 205.94 56.50C204.07 56.50 203.50 56.45 203.20 56.24Z"/><path fill="#e30613" stroke="none" d="M7.87 38.13C7.76 38.02 7.67 37.78 7.66 37.59C7.66 37.27 8.83 33.46 9.51 31.58C10.26 29.49 11.19 26.52 11.29 25.90C11.36 25.43 11.27 25.30 10.44 24.65C9.94 24.25 9.25 23.73 8.92 23.50C8.59 23.27 7.82 22.71 7.20 22.25C6.59 21.79 5.90 21.28 5.67 21.12C5.44 20.97 4.84 20.54 4.33 20.17C3.83 19.80 2.91 19.16 2.30 18.73C1.11 17.92 0.87 17.55 1.16 17.01C1.33 16.69 1.53 16.68 7.77 16.63C15.17 16.58 14.40 16.78 15.06 14.68C16.76 9.28 18.22 4.86 18.42 4.55C18.95 3.74 19.86 3.99 20.09 5.01C20.14 5.27 20.85 7.49 21.65 9.95C22.46 12.41 23.21 14.78 23.33 15.21C23.74 16.72 23.49 16.67 30.59 16.67C37.27 16.67 37.26 16.66 37.14 17.53C37.10 17.79 36.67 18.20 35.83 18.79C35.15 19.27 34.30 19.87 33.96 20.13C33.62 20.38 32.76 21.00 32.05 21.50L30.75 22.42L27.42 22.47C25.37 22.50 23.91 22.46 23.63 22.35C23.37 22.25 23.02 21.93 22.83 21.63C22.51 21.09 22.38 20.75 21.66 18.38C21.05 16.38 20.57 16.37 20.08 18.33C19.63 20.11 18.99 21.79 18.63 22.12C18.34 22.38 17.95 22.42 15.48 22.43C13.93 22.44 12.62 22.49 12.57 22.55C12.33 22.78 12.95 23.39 14.29 24.26C15.09 24.79 16.07 25.47 16.46 25.79C17.07 26.30 17.17 26.46 17.17 27.03C17.17 27.40 16.94 28.26 16.67 28.94C16.39 29.63 16.17 30.30 16.17 30.43C16.17 30.56 15.89 31.39 15.56 32.26C14.97 33.80 14.91 33.88 13.87 34.63C13.28 35.06 12.01 36.00 11.05 36.71C8.70 38.45 8.34 38.61 7.87 38.13Z"/></symbol>
     <symbol id="i-alvo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><circle cx="12" cy="12" r="4.5"/><circle cx="12" cy="12" r=".9" fill="currentColor"/></symbol>
     <symbol id="i-lua" viewBox="0 0 24 24"><path d="M20 14.5A8 8 0 1 1 9.5 4a6.5 6.5 0 0 0 10.5 10.5z"/></symbol>
     <symbol id="i-sol" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4"/><path d="M12 2.5v2M12 19.5v2M4.6 4.6l1.4 1.4M18 18l1.4 1.4M2.5 12h2M19.5 12h2M4.6 19.4 6 18M18 6l1.4-1.4"/></symbol>
@@ -525,12 +560,11 @@ body.apresentacao .pilha { height: 18px; }
 <!-- ============================== TELA DE ENTRADA ============================== -->
 <section class="entrar" id="telaEntrar" hidden>
   <div class="marca">
-    <svg class="estrela"><use href="#i-estrela"/></svg>
-    <div><b>Giro Foco</b><small>The Heineken Company · CDA Benevides</small></div>
+    <svg class="logo-hnk" role="img" aria-label="Heineken"><use href="#logo-heineken"/></svg>
   </div>
   <div class="entrar-corpo">
-    <h1>Bom trabalho hoje.</h1>
-    <p class="sub">Escolha seu perfil e entre com o número e a senha.</p>
+    <h1 class="nome-projeto" data-marca="nome">Rota em Foco</h1>
+    <p class="sub assinatura"><span data-marca="parceria">Parceria Trade + Time Comercial</span> · <span data-marca="unidade">CDA Belém</span></p>
     <form class="cartao-entrar" id="formEntrar" novalidate>
       <div class="segmentado" role="group" aria-label="Perfil">
         <button type="button" data-perfil="VENDEDOR" aria-pressed="true">Vendedor</button>
@@ -556,8 +590,14 @@ body.apresentacao .pilha { height: 18px; }
 <!-- ============================== APLICATIVO ============================== -->
 <div class="app" id="app" hidden>
   <header class="topo">
-    <svg class="estrela"><use href="#i-estrela"/></svg>
-    <div class="topo-txt"><b>Giro Foco</b><span class="topo-linha2"><button class="trocar-painel" id="btnTrocarPainel" type="button" hidden>Trocar painel</button><span id="topoQuem"></span></span></div>
+    <svg class="logo-hnk topo-logo" role="img" aria-label="Heineken"><use href="#logo-heineken"/></svg>
+    <span class="topo-sep" aria-hidden="true"></span>
+    <!-- Com o FDS ligado o título é um botão que volta para a escolha do painel; sem o FDS, só texto. -->
+    <button class="topo-txt topo-painel" id="btnTrocarPainel" type="button" hidden>
+      <b><span class="sr">Trocar painel. Aberto agora: </span><span class="longo">Giro de refrigeração</span><span class="curto">Refrigeração</span><span class="troca" aria-hidden="true"><svg class="ic"><use href="#i-troca"/></svg></span></b>
+      <span class="topo-quem"></span>
+    </button>
+    <div class="topo-txt" id="topoFixo"><b><span class="longo">Giro de refrigeração</span><span class="curto">Refrigeração</span></b><span class="topo-quem"></span></div>
     <button class="pilula-sinc" id="pilulaSinc" data-estado="ok" title="Toque para atualizar agora"><i></i><span id="sincTxt">Atualizado</span></button>
     <button class="btn-icone" id="btnTema" aria-label="Modo escuro" title="Modo escuro"><svg class="ic"><use href="#i-lua"/></svg></button>
     <button class="btn-icone" id="btnSair" aria-label="Sair"><svg class="ic"><use href="#i-sair"/></svg></button>
@@ -572,8 +612,9 @@ body.apresentacao .pilha { height: 18px; }
 <!-- ============================== ESCOLHA DO PAINEL ============================== -->
 <section class="entrar escolha" id="telaEscolha" hidden>
   <div class="marca">
-    <svg class="estrela"><use href="#i-estrela"/></svg>
-    <div><b>Giro Foco</b><small>The Heineken Company · CDA Benevides</small></div>
+    <svg class="logo-hnk" role="img" aria-label="Heineken"><use href="#logo-heineken"/></svg>
+    <span class="marca-sep" aria-hidden="true"></span>
+    <b class="marca-nome" data-marca="nome">Rota em Foco</b>
   </div>
   <div class="entrar-corpo">
     <h1 id="escolhaOla">Olá!</h1>
@@ -581,19 +622,22 @@ body.apresentacao .pilha { height: 18px; }
     <div class="paineis">
       <button class="painel-opcao" type="button" data-painel="giro">
         <span class="painel-icone"><svg class="ic" aria-hidden="true"><use href="#i-carteira"/></svg></span>
-        <span><b>Giro de refrigeração</b><span class="painel-desc">Carteira, vendas informadas e evolução do giro</span></span>
+        <span><b>Giro de refrigeração</b><span class="painel-desc">Carteira, vendas informadas e evolução do giro</span>
+          <span class="painel-atual" data-atual="giro" hidden><i aria-hidden="true"></i><span></span></span></span>
         <svg class="ic" aria-hidden="true"><use href="#i-seta"/></svg>
         <span class="painel-ultimo">Último aberto</span>
       </button>
       <button class="painel-opcao" type="button" data-painel="fds">
         <span class="painel-icone"><svg class="ic" aria-hidden="true"><use href="#i-alvo"/></svg></span>
-        <span><b>Oportunidades de FDS</b><span class="painel-desc">Clientes do dia, SKUs que faltam ativar e pontos</span></span>
+        <span><b>Oportunidades de FDS</b><span class="painel-desc">Clientes do dia, SKUs que faltam ativar e pontos</span>
+          <span class="painel-atual" data-atual="fds" hidden><i aria-hidden="true"></i><span></span></span></span>
         <svg class="ic" aria-hidden="true"><use href="#i-seta"/></svg>
         <span class="painel-ultimo">Último aberto</span>
       </button>
     </div>
     <div class="escolha-rodape"><button class="btn btn-txt" type="button" id="btnSairEscolha">Sair</button></div>
   </div>
+  <p class="rodape-marca"><span data-marca="parceria">Parceria Trade + Time Comercial</span> · <span data-marca="unidade">CDA Belém</span></p>
 </section>
 
 <!-- Módulo FDS em Foco (carregado só quando alguém escolhe o painel de FDS). Fica DEPOIS do #app do Giro. -->
@@ -653,7 +697,9 @@ const MODO_DEMO = !URL_NUVEM;
 // O servidor 3.0+ (com o FDS em Foco) troca o "false" abaixo por "true" ao entregar a página.
 // Desligado, o site funciona exatamente como antes (sem a tela de escolha).
 const FDS_ATIVO = Boolean(window.GIRO_FDS_ATIVO || false);
-const DEMO_ZERADO = Boolean(window.GIRO_DEMO_ZERADO);  // true = demonstração começa sem clientes (para testar a colagem)
+const DEMO_ZERADO = Boolean(window.GIRO_DEMO_ZERADO);
+// Nome do projeto e assinatura (tela de entrada, escolha do painel e aba do navegador). Mude só aqui.
+const MARCA = { nome: 'Rota em Foco', parceria: 'Parceria Trade + Time Comercial', unidade: 'CDA Belém' };  // true = demonstração começa sem clientes (para testar a colagem)
 const STATUS = ['GIRO ZERO', 'BAIXO DESEMPENHO', 'GIRO EFICIENTE'];
 const NOME_STATUS = { 'GIRO ZERO': 'Giro zero', 'BAIXO DESEMPENHO': 'Baixo desempenho', 'GIRO EFICIENTE': 'Giro eficiente' };
 const COR_STATUS = { 'GIRO ZERO': 'var(--zero)', 'BAIXO DESEMPENHO': 'var(--baixo)', 'GIRO EFICIENTE': 'var(--efic)' };
@@ -683,6 +729,9 @@ function dataCurta(iso) {
   if (d.toDateString() === ontem.toDateString()) return 'ontem às ' + hora;
   return d.toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit' }) + ' às ' + hora;
 }
+
+document.querySelectorAll('[data-marca]').forEach(el => { el.textContent = MARCA[el.dataset.marca]; });
+document.title = MARCA.nome + ' · ' + MARCA.unidade;
 
 /* ============================== TEMA (claro / escuro) ============================== */
 function aplicarTema(tema) {
@@ -985,11 +1034,13 @@ function abrirApp() {
   $('#telaEntrar').hidden = true;
   $('#app').hidden = FDS_ATIVO;           // com o FDS ligado, primeiro vem a escolha do painel
   $('#btnTrocarPainel').hidden = !FDS_ATIVO;
+  $('#topoFixo').hidden = FDS_ATIVO;
   $('#faixaDemo').classList.toggle('oculto', !MODO_DEMO);
   if (DEMO_ZERADO) $('#faixaDemo').textContent = 'Teste zerado · o que você colar fica só neste navegador, nada vai para a nuvem';
   const s = estado.sessao;
-  $('#topoQuem').textContent = s.perfil === 'ADMIN' ? 'Administrador · todas as mesas'
+  const quem = s.perfil === 'ADMIN' ? 'Administrador · todas as mesas'
     : (s.perfil === 'VENDEDOR' ? 'Setor ' : 'Mesa ') + s.codigo + (s.nome ? ' · ' + s.nome : '');
+  $$('.topo-quem').forEach(el => { el.textContent = quem; });
   Object.assign(estado.ui, { status: null, setor: '', mesa: '', busca: '', pagina: 1 });
   estado.aba = 'carteira';
   estado.animarBarra = true;
@@ -1023,6 +1074,43 @@ function mostrarEscolha() {
   $$('#telaEscolha .painel-opcao').forEach(b => { b.dataset.ultimo = String(b.dataset.painel === ultimo); });
   $('#telaEscolha').hidden = false;
   window.scrollTo(0, 0);
+  mostrarAtualizacoes();
+}
+
+/* "Refrigeração atualizada hoje às 08:12" e "FDS atualizado ontem às 17:40" nos cartões da escolha.
+   Vem da ação "atualizacoes" do Apps Script (3.2.0+); a última resposta fica guardada para aparecer na hora. */
+function quandoFoi(q) {
+  if (!q || !q.data) return null;
+  const [d, m, a] = String(q.data).split('/').map(Number);
+  if (!d || !m || !a) return null;
+  const dia = new Date(a, m - 1, d), hoje = new Date();
+  hoje.setHours(0, 0, 0, 0);
+  const dif = Math.round((hoje - dia) / 86400000);
+  const dd = String(d).padStart(2, '0') + '/' + String(m).padStart(2, '0') + (a !== hoje.getFullYear() ? '/' + a : '');
+  const quando = dif === 0 ? 'hoje' : dif === 1 ? 'ontem' : 'em ' + dd;
+  return { texto: quando + (q.hora ? ' às ' + q.hora : ''), velho: dif !== 0 };
+}
+function giroDoRotulo() {   // servidor antigo: tira a data/hora do rótulo "Hoje (18/11/2026) às 08:12 (...)"
+  const c = (estado.dados && estado.dados.config) || {};
+  const m = String(c.lastUpdateLabel || '').match(/(\d{2}\/\d{2}\/\d{4})\)?\s*às\s*(\d{1,2}:\d{2})/);
+  return m ? { data: m[1], hora: m[2] } : (c.lastUpdateDateISO ? { data: c.lastUpdateDateISO, hora: '' } : null);
+}
+function desenharAtualizacoes(at) {
+  [['giro', 'Refrigeração atualizada '], ['fds', 'FDS atualizado ']].forEach(([k, rotulo]) => {
+    const el = $(`#telaEscolha [data-atual="${k}"]`);
+    const q = quandoFoi(at && at[k]);
+    el.hidden = !q;
+    if (q) { el.lastElementChild.textContent = rotulo + q.texto; el.dataset.velho = String(q.velho); }
+  });
+}
+async function mostrarAtualizacoes() {
+  desenharAtualizacoes(ler('giro_atualizacoes', null) || { giro: giroDoRotulo() });
+  try {
+    const r = await chamar('atualizacoes');
+    const at = { giro: r.giro || null, fds: r.fds || null };
+    gravar('giro_atualizacoes', at);
+    if (!$('#telaEscolha').hidden) desenharAtualizacoes(at);
+  } catch (e) { /* servidor antigo ou sem internet: fica o que já está na tela */ }
 }
 function abrirPainel(painel) {
   gravar('giro_painel', painel);
@@ -1159,7 +1247,7 @@ function seletoresEscopo() {
 
 function filtrosExpurgo() {
   const u = estado.ui;
-  return `<div class="segmentado" role="group" aria-label="Expurgos" style="flex:none">
+  return `<div class="segmentado seg-expurgos" role="group" aria-label="Expurgos">
     ${[['fora', 'Sem expurgos'], ['dentro', 'Com expurgos'], ['so', 'Só expurgos']].map(([v, n]) =>
       `<button type="button" data-expurgos="${v}" aria-pressed="${u.expurgos === v}">${n}</button>`).join('')}
   </div>`;
@@ -1224,7 +1312,13 @@ function cartaoCliente(c) {
   if (c.categoria) etiquetas.push(`<span class="etq">${esc(c.categoria)}</span>`);
   if (Number(c.ativos) > 1) etiquetas.push(`<span class="etq">${c.ativos} ativos</span>`);
   if (c.monthStartStatus && c.monthStartStatus !== c.statusGiro) {
-    etiquetas.push(`<span class="etq">Início do mês: ${esc(NOME_STATUS[c.monthStartStatus] || c.monthStartStatus)}</span>`);
+    // Mostra para onde o cliente foi desde o dia 1: ▲ verde = melhorou, ▼ vermelho = piorou.
+    const antes = STATUS.indexOf(c.monthStartStatus), agora = STATUS.indexOf(c.statusGiro);
+    const nomeAntes = esc(NOME_STATUS[c.monthStartStatus] || c.monthStartStatus);
+    if (antes < 0 || agora < 0) etiquetas.push(`<span class="etq">No dia 1: ${nomeAntes}</span>`);
+    else etiquetas.push(agora > antes
+      ? `<span class="etq subiu" title="Melhorou desde o início do mês">▲ Era ${nomeAntes.toLowerCase()} no dia 1</span>`
+      : `<span class="etq caiu" title="Piorou desde o início do mês">▼ Era ${nomeAntes.toLowerCase()} no dia 1</span>`);
   }
   const pend = estado.pendentes.some(p => p.dados.idCliente === c.idCliente);
   const quem = s.perfil === 'VENDEDOR' ? '' : ` · Setor ${esc(c.setorId)}`;
@@ -1291,8 +1385,8 @@ function vistaAmarelos() {
   const admin = estado.sessao.perfil === 'ADMIN';
   const alertas = (estado.dados.alertas || []).slice(0, 12);
   return `<div class="vista">
-    <div class="cab-vista"><div><h2>Vendas informadas</h2>
-      <p>${lista.length} cliente${lista.length === 1 ? '' : 's'} aguardando faturamento · ${nf(hl, 2)} HL informados</p></div>
+    <div class="cab-vista"><div><h2>Amarelos</h2>
+      <p>Vendas informadas aguardando faturamento: ${plural(lista.length, 'cliente')}, ${nf(hl, 2)} HL</p></div>
       ${admin && lista.length ? `<button class="btn btn-pri" data-confirmar-amarelos>${icone('check')}Confirmar saída de todos</button>` : ''}
     </div>
     ${estado.sessao.perfil !== 'VENDEDOR' ? `<div class="linha-filtros">${seletoresEscopo()}</div>` : ''}
@@ -1306,6 +1400,7 @@ function vistaAmarelos() {
 /* ============================== VISTA: EVOLUÇÃO ============================== */
 function graficoLinhas(hist) {
   if (!hist.length) return '<div class="vazio"><b>Sem histórico ainda</b>Cada atualização da base marca um ponto do mês neste gráfico.</div>';
+  if (hist.length === 1) return `<div class="vazio"><b>Só uma atualização neste mês (${esc(hist[0].dateLabel)})</b>A curva aparece a partir da segunda atualização da base.</div>`;
   const estreito = window.innerWidth < 600;
   const W = estreito ? 360 : 640, H = estreito ? 200 : 240, m = { e: 36, d: 16, t: 14, b: 28 };
   const series = [['eficPct', 'var(--efic)', 'Eficiente'], ['baixoPct', 'var(--baixo)', 'Baixo desempenho'], ['zeroPct', 'var(--zero)', 'Giro zero']];
@@ -1352,19 +1447,20 @@ function vistaEvolucao() {
     const proj = Math.max(0, b + porDia * resta);
     ritmo = `<div class="ritmo">No ritmo atual (${porDia <= 0 ? '−' : '+'}${nf(Math.abs(porDia), 2)} ponto por atualização), o giro zero da operação fecha o mês perto de <b>${nf(proj, 1)}%</b>. Faltam ${resta} dias.</div>`;
   }
-  const seta = (ag, ini, bomSubir) => {
+  // Variação desde o dia 1: ▲/▼ e a cor dizem se foi bom (verde) ou ruim (vermelho); o número fica neutro.
+  const variacao = (ag, ini, bomSubir) => {
     const dif = ag - ini;
-    if (Math.abs(dif) < 0.05) return 'igual ao início do mês';
-    return (dif > 0 ? '+' : '−') + nf(Math.abs(dif), 1) + ' ponto' + (Math.abs(dif) >= 2 ? 's' : '') + ' desde o início do mês';
+    if (Math.abs(dif) < 0.05) return '<small class="delta">igual ao início do mês</small>';
+    const bom = (dif > 0) === bomSubir;
+    return `<small class="delta ${bom ? 'bom' : 'ruim'}">${dif > 0 ? '▲' : '▼'} ${nf(Math.abs(dif), 1)} ponto${Math.abs(dif) >= 2 ? 's' : ''} desde o início do mês</small>`;
   };
-  const classe = (ag, ini, bomSubir) => ((ag - ini) * (bomSubir ? 1 : -1)) >= 0 ? 'bom' : 'ruim';
   return `<div class="vista">
     <div class="cab-vista"><div><h2>Evolução do mês</h2><p>Comparando o status de hoje com o início do mês</p></div>
       ${estado.sessao.perfil !== 'VENDEDOR' ? `<button class="btn btn-sec" data-apresentar>${icone('tela')}Modo apresentação</button>` : ''}</div>
     ${estado.sessao.perfil !== 'VENDEDOR' ? `<div class="linha-filtros">${filtrosExpurgo()}${seletoresEscopo()}</div>` : `<div class="linha-filtros">${filtrosExpurgo()}</div>`}
     <div class="numeros">
-      <div class="numero ${classe(zAg, zIni, false)}"><span>Giro zero agora</span><b>${nf(zAg, 1)}%</b><small>${seta(zAg, zIni)}</small></div>
-      <div class="numero ${classe(eAg, eIni, true)}"><span>Giro eficiente agora</span><b>${nf(eAg, 1)}%</b><small>${seta(eAg, eIni)}</small></div>
+      <div class="numero"><span>Giro zero agora</span><b>${nf(zAg, 1)}%</b>${variacao(zAg, zIni, false)}</div>
+      <div class="numero"><span>Giro eficiente agora</span><b>${nf(eAg, 1)}%</b>${variacao(eAg, eIni, true)}</div>
       <div class="numero bom"><span>Saíram do zero</span><b>${t.saiuZero}</b><small>de ${t.comecouZero} que começaram em zero</small></div>
       <div class="numero ${t.regrediu ? 'ruim' : ''}"><span>Pioraram no mês</span><b>${t.regrediu}</b><small>caíram de status desde o dia 1</small></div>
     </div>
@@ -1372,7 +1468,7 @@ function vistaEvolucao() {
       <section class="painel"><h3>Curva diária</h3><p class="nota">Toda a operação, um ponto por atualização da base</p>${graficoLinhas(hist)}${ritmo}</section>
       <section class="painel"><h3>Início do mês × hoje</h3><p class="nota">Mesma carteira, como estava no dia 1 e como está agora</p>
         ${barraGiroMini(inicio, 'Início do mês')}${barraGiroMini(lista, 'Hoje')}
-        <p class="nota" style="margin:12px 0 0">${t.paraEfic} cliente${t.paraEfic === 1 ? '' : 's'} chegaram ao giro eficiente neste mês.</p>
+        <p class="nota" style="margin:12px 0 0">${t.paraEfic === 1 ? '1 cliente chegou' : t.paraEfic + ' clientes chegaram'} ao giro eficiente neste mês.</p>
       </section>
     </div>
   </div>`;
@@ -1415,7 +1511,7 @@ function vistaEquipe() {
   const lista = recorte();
   const u = estado.ui;
   const ordem = `<div class="segmentado" role="group" aria-label="Ordenar ranking" style="max-width:420px">
-    <button type="button" data-ordem-equipe="zero" aria-pressed="${u.ordemEquipe === 'zero'}">Quem cobrar primeiro</button>
+    <button type="button" data-ordem-equipe="zero" aria-pressed="${u.ordemEquipe === 'zero'}">Cobrar primeiro</button>
     <button type="button" data-ordem-equipe="efic" aria-pressed="${u.ordemEquipe === 'efic'}">Mais eficientes</button></div>`;
   return `<div class="vista">
     <div class="cab-vista"><div><h2>Equipe</h2><p>${s.perfil === 'ADMIN' ? 'Todas as mesas e setores' : 'Setores da mesa ' + esc(s.codigo)} · toque para abrir a carteira</p></div>

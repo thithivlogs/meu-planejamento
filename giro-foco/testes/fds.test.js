@@ -131,3 +131,21 @@ test('com a planilha real do FDS (opcional, só local)', { skip: !process.env.GI
   assert.equal(sup.ok, true, sup.erro);
   assert.equal(amb.ctx.fdsDados(sup.token).hier.length, 6);
 });
+
+test('atualizacoes: data e hora da última base do Giro e do FDS (tela de escolha do painel)', () => {
+  const amb = ambiente();
+  const adm = entrar(amb, 'ADMIN', '', SENHA_ADMIN_TESTE);
+  const vend = entrar(amb, 'VENDEDOR', '15623', '15623');
+  // base antiga: só a data no FDS (sem linha no histórico) e a hora tirada do rótulo antigo do Giro
+  let r = amb.post({ acao: 'atualizacoes', token: vend });
+  assert.equal(r.ok, true, r.erro);
+  assert.deepEqual(js(r.fds), { data: '19/11/2026', hora: '' });
+  // publicar as duas bases grava data e hora
+  amb.ctx.fdsPublicarBase(adm, [['15623', 'Vendedor 15623', '900001', 'BAR TESTE UM', 'Bar A/B', 'Quinta', '1', 'AMSRET', '30', '31470']], 'x.xlsx');
+  const linhas = clientesFicticios().slice(0, 2);
+  const imp = amb.post({ acao: 'importarBase', token: adm, linhas }); assert.equal(imp.ok, true, imp.erro);
+  r = amb.post({ acao: 'atualizacoes', token: vend });
+  assert.match(r.giro.data, /^\d{2}\/\d{2}\/\d{4}$/); assert.match(r.giro.hora, /^\d{2}:\d{2}$/);
+  assert.match(r.fds.data, /^\d{2}\/\d{2}\/\d{4}$/); assert.match(r.fds.hora, /^\d{2}:\d{2}$/);
+  assert.equal(amb.post({ acao: 'atualizacoes', token: 'falso' }).ok, false);
+});

@@ -19,7 +19,7 @@
 
 // ============================== CONFIGURAÇÕES ==============================
 
-var VERSAO_API = '3.1.0';
+var VERSAO_API = '3.2.0';
 var ARQUIVO_DO_SITE = 'Site';             // (opcional) arquivo HTML com o site dentro do Apps Script; tem prioridade
 // De onde o site é baixado quando não existe o arquivo "Site". Atualizações do site chegam sozinhas (em até 10 min).
 var URL_BASE_GITHUB = 'https://raw.githubusercontent.com/thithivlogs/meu-planejamento/claude/giro-foto-site-improvements-dnxhu6/';
@@ -33,7 +33,7 @@ var DIAS_VALIDADE_ACESSO = 30;          // por quantos dias o aparelho fica cone
 var MAX_TENTATIVAS_ERRADAS = 8;         // tentativas de senha errada antes de bloquear por 10 minutos
 var MAX_ALERTAS = 80;
 var MAX_DIAS_HISTORICO = 35;
-var FUSO = 'America/Belem';           // fuso de Benevides (PA)
+var FUSO = 'America/Belem';           // fuso de Belém (PA)
 
 var ABA = {
   clientes: 'Clientes',
@@ -135,7 +135,7 @@ function paginaDoSite() {
   // Liga a escolha de painel (Giro de refrigeração ou Oportunidades de FDS) depois do login.
   html = html.replace('window.GIRO_FDS_ATIVO || false', 'true');
   return HtmlService.createHtmlOutput(html)
-    .setTitle('Giro Foco · CDA Benevides')
+    .setTitle('Rota em Foco · CDA Belém')
     .addMetaTag('viewport', 'width=device-width, initial-scale=1, viewport-fit=cover')
     .setXFrameOptionsMode(HtmlService.XFrameOptionsMode.ALLOWALL);
 }
@@ -173,6 +173,7 @@ function erroUsuario(msg) {
 var ACOES = {
   entrar: { publica: true, fn: acaoEntrar },
   dados: { fn: acaoDados },
+  atualizacoes: { fn: acaoAtualizacoes },   // data e hora da última base do Giro e do FDS (tela de escolha)
   informarVenda: { escreve: true, fn: acaoInformarVenda },
   limparAmarelo: { escreve: true, fn: acaoLimparAmarelo },
   confirmarAmarelos: { admin: true, escreve: true, fn: acaoConfirmarAmarelos },
@@ -401,6 +402,33 @@ function podeVerCliente(sessao, c) {
 
 // ============================== LEITURA ==============================
 
+/**
+ * Quando cada painel recebeu a última base: { giro: {data:'18/11/2026', hora:'08:12'}, fds: {...} }.
+ * Giro: chave baseAtualizadaEm (desde a 3.2.0) ou, nas bases antigas, a hora escrita em lastUpdateLabel.
+ * FDS: data da aba FDS_Config e hora da linha desse dia em FDS_Historico (coluna G).
+ */
+function acaoAtualizacoes(corpo, sessao) {
+  var c = lerConfig(), giro = null, fds = null;
+  var m = String(c.baseAtualizadaEm || '').match(/^(\d{2}\/\d{2}\/\d{4}) (\d{2}:\d{2})$/);
+  if (m) giro = { data: m[1], hora: m[2] };
+  else {
+    var r = String(c.lastUpdateLabel || '').match(/(\d{2}\/\d{2}\/\d{4})\)?\s*às\s*(\d{1,2}:\d{2})/);
+    if (r) giro = { data: r[1], hora: r[2] };
+    else if (c.lastUpdateDateISO) giro = { data: String(c.lastUpdateDateISO), hora: '' };
+  }
+  try {
+    var data = fdsTxt_(fdsConfig_().dataBase);
+    if (data) {
+      var hora = '';
+      fdsLinhas_('Historico_FDS', 7).forEach(function (l) {
+        if (fdsTxt_(l[0]) === data && l[6] && typeof l[6].getTime === 'function') hora = Utilities.formatDate(l[6], FUSO, 'HH:mm');
+      });
+      fds = { data: data, hora: hora };
+    }
+  } catch (e) { fds = null; }   // planilha sem as abas do FDS
+  return { ok: true, giro: giro, fds: fds };
+}
+
 function acaoDados(corpo, sessao) {
   var config = lerConfig();
   if (corpo.desde && String(corpo.desde) === String(config.dataVersion)) {
@@ -588,6 +616,7 @@ function acaoImportarBase(corpo) {
   var horaBR = Utilities.formatDate(agora, FUSO, 'HH:mm');
   var carimbo = String(corpo.carimbo || '').trim();
   gravarConfig({
+    baseAtualizadaEm: dataBR + ' ' + horaBR,
     lastUpdateDateISO: dataBR,
     lastUpdateLabel: carimbo || ('Hoje (' + dataBR + ') às ' + horaBR + ' (' + validos + ' válidos • ' + (novos.length - validos) + ' expurgos)')
   });

@@ -43,7 +43,12 @@
 #fds-root .top{position:sticky;top:0;z-index:5;background:var(--bg);border-bottom:1px solid var(--line)}
 #fds-root .top-in{max-width:1120px;margin:0 auto;padding:10px 16px;display:flex;align-items:center;gap:12px}
 #fds-root .brandbox{display:flex;align-items:center;gap:10px;min-width:0}
-#fds-root .logo-slot{height:34px;display:flex;align-items:center;background:#F8F8F8;border-radius:8px;padding:3px 8px}
+/* logo sem fundo: o texto da marca usa a cor do tema (verde no claro, branco no escuro); a estrela fica vermelha */
+#fds-root .logo-slot{height:34px;display:flex;align-items:center;color:#00561c}
+#fds-root .logo-slot svg{height:24px;width:auto;display:block}
+#fds-root[data-theme="dark"] .logo-slot{color:#fff}
+@media (prefers-color-scheme: dark){#fds-root:not([data-theme="light"]) .logo-slot{color:#fff}}
+#fds-root .logo-slot.propria{background:#F8F8F8;border-radius:8px;padding:3px 8px}
 #fds-root .logo-slot img{height:28px;width:auto;display:block}
 #fds-root .logo-text{font-family:var(--display);font-weight:800;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--brand);border:1.5px solid var(--brand);border-radius:6px;padding:3px 7px;white-space:nowrap}
 #fds-root .appname{font-family:var(--display);font-weight:700;font-size:17px;white-space:nowrap}
@@ -407,7 +412,8 @@ function ligarTopo(){
   $("#outBtn").addEventListener("click",()=>{ if(OPTS.onVoltar) OPTS.onVoltar(); });
   applyLogo();
 }
-function applyLogo(){const d=window.FDS_LOGO;$("#logoSlot").innerHTML=d?'<img alt="HEINEKEN" src="'+d+'">':""}
+function applyLogo(){const el=$("#logoSlot"),propria=store.get("fds:logo");el.classList.toggle("propria",!!propria);
+  el.innerHTML=propria?'<img alt="Logo" src="'+propria+'">':(window.FDS_LOGO_SVG||"")}
 function topo(){
   $("#baseChip").textContent="Base de "+dataBR(M.base);
 }
