@@ -1,3 +1,4 @@
 .env
 .DS_Store
 giro-foco/apresentacao/telas-png/
+giro-foco/apresentacao/*.sem-som.mp4
