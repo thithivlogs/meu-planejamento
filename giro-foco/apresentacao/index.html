@@ -1,0 +1,633 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#04130c">
+<title>Rota em Foco · como usar</title>
+<!--
+  ROTA EM FOCO — apresentação animada (vídeo vertical 9:16, 1080 × 1920)
+  ============================================================================
+  • Abre sozinha e toca como um vídeo de ~45 s. Barra de baixo: tocar/pausar, capítulos, tela cheia.
+  • "Modo interativo": para em cada passo e mostra onde tocar no celular (toque no ponto que pisca).
+  • Teclas: espaço = tocar/pausar · ← → = capítulo · H = esconder os controles (para gravar a tela) · F = tela cheia.
+  • ?gravar=1 na URL: sem controles, para o script gravar-video.js transformar em MP4.
+  Prints do site com dados FICTÍCIOS (capturar-telas.js). Textos e tempos: lista CENAS lá embaixo.
+-->
+<style>
+@font-face { font-family: "Archivo"; font-weight: 400 900; font-stretch: 62% 125%; font-display: block;
+  src: url("fonte/archivo-latin.woff2") format("woff2"); }
+:root {
+  --escuro: #04130c; --escuro-2: #082a1a; --verde: #0a5a32; --verde-vivo: #00a651; --verde-claro: #6ee0a0;
+  --vermelho: #e30613; --amarelo: #ffd23f; --branco: #ffffff;
+  --mola: cubic-bezier(.34, 1.56, .64, 1); --saida: cubic-bezier(.16, 1, .3, 1);
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; background: #010604; overflow: hidden; }
+body { font-family: "Archivo", "Inter", system-ui, sans-serif; color: #fff; -webkit-font-smoothing: antialiased; -webkit-tap-highlight-color: transparent; }
+
+/* ---------- palco 1080 × 1920, escalado para caber na janela ---------- */
+#moldura { position: fixed; inset: 0; display: grid; place-items: center; }
+#palco { position: absolute; left: 50%; top: 50%; width: 1080px; height: 1920px; overflow: hidden; transform-origin: 0 0;
+  background: var(--escuro); border-radius: 0; }
+body:not(.gravando) #palco { box-shadow: 0 30px 120px rgba(0,0,0,.6); }
+
+/* fundos: cada troca de cor é uma camada nova que "abre" em círculo a partir do celular */
+.camada { position: absolute; inset: 0; }
+.camada.escuro { background: radial-gradient(90% 60% at 70% 62%, #0b3a23 0%, var(--escuro) 62%); }
+.camada.verde { background: radial-gradient(90% 65% at 70% 60%, #0f8a49 0%, #075a30 55%, #04381e 100%); }
+.camada.vermelho { background: radial-gradient(90% 65% at 70% 60%, #ff2a35 0%, #c8000c 60%, #8e0008 100%); }
+.grao { position: absolute; inset: 0; opacity: .07; mix-blend-mode: overlay; pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160'%3E%3Cfilter id='n'%3E%3CfeTurbulence baseFrequency='.9' numOctaves='2'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23n)'/%3E%3C/svg%3E"); }
+.particula { position: absolute; width: 10px; height: 10px; border-radius: 50%; background: #fff; filter: blur(1.5px); opacity: .0; }
+
+/* marca fixa no topo (como a legenda fixa do vídeo de referência) */
+.topo { position: absolute; left: 0; right: 0; top: 84px; display: flex; align-items: center; justify-content: center; gap: 22px; z-index: 20; }
+.topo svg { width: 176px; height: 42px; color: #fff; }
+.topo i { width: 2px; height: 40px; background: rgba(255,255,255,.35); }
+.topo b { font-size: 40px; font-weight: 750; letter-spacing: -.01em; }
+
+/* frases grandes, palavra por palavra */
+.frase { position: absolute; left: 76px; right: 76px; top: 250px; z-index: 12; font-weight: 880; font-size: 124px; line-height: .93;
+  letter-spacing: -.035em; font-stretch: 92%; text-shadow: 0 10px 40px rgba(0,0,0,.25); }
+.frase.dir { text-align: right; }
+.frase.centro { text-align: center; }
+.frase .w { display: inline-block; white-space: nowrap; }
+.frase .ln { display: block; }
+.frase .v { color: var(--verde-claro); }
+.frase .am { color: var(--amarelo); }
+.frase .bloco, .frase .bloco-v { display: inline-block; }
+.frase .bloco { background: var(--vermelho); color: #fff; padding: 0 .16em .04em; border-radius: .12em; transform: rotate(-2.5deg); }
+.frase .bloco-v { background: var(--verde-vivo); color: #fff; padding: 0 .16em .04em; border-radius: .12em; transform: rotate(2deg); }
+.frase small { display: block; font-size: 46px; font-weight: 600; letter-spacing: -.005em; line-height: 1.2; margin-top: 26px; color: rgba(255,255,255,.86); font-stretch: 100%; }
+
+/* ---------- celular 3D ---------- */
+.cena3d { position: absolute; inset: 0; perspective: 2200px; perspective-origin: 50% 40%; z-index: 10; pointer-events: none; }
+.inclina { position: absolute; left: 0; top: 0; width: 100%; height: 100%; transform-style: preserve-3d; transition: transform .5s var(--saida); }
+.celular { position: absolute; left: 0; top: 0; width: 536px; height: 1118px; transform-style: preserve-3d; }
+.corpo { position: absolute; inset: 0; border-radius: 82px; background: linear-gradient(145deg, #3a3f3c, #0d0f0e 40%, #262a28);
+  box-shadow: 0 0 0 3px #555b57 inset, 0 60px 120px -20px rgba(0,0,0,.65), 0 20px 40px -10px rgba(0,0,0,.5); }
+.corpo::before { content: ""; position: absolute; right: -7px; top: 250px; width: 7px; height: 120px; border-radius: 0 4px 4px 0; background: #2b2f2d; }
+.corpo::after { content: ""; position: absolute; left: -7px; top: 210px; width: 7px; height: 80px; border-radius: 4px 0 0 4px; background: #2b2f2d;
+  box-shadow: 0 110px 0 #2b2f2d; }
+.tela { position: absolute; left: 18px; top: 18px; width: 500px; height: 1082px; border-radius: 66px; overflow: hidden; overflow: clip; background: #0a2016;
+  pointer-events: auto; }
+.tela img.t { position: absolute; left: 0; top: 0; width: 100%; height: auto; display: block; opacity: 0; }
+.ilha { position: absolute; left: 50%; top: 34px; width: 150px; height: 44px; margin-left: -75px; border-radius: 30px; background: #000; z-index: 5; }
+.reflexo { position: absolute; inset: 18px; border-radius: 66px; pointer-events: none; z-index: 6;
+  background: linear-gradient(115deg, rgba(255,255,255,.16) 0%, rgba(255,255,255,0) 28%, rgba(255,255,255,0) 72%, rgba(255,255,255,.06) 100%); }
+.toque { position: absolute; width: 120px; height: 120px; margin: -60px 0 0 -60px; border-radius: 50%; z-index: 50; opacity: 0;
+  background: radial-gradient(circle, rgba(255,255,255,.95) 0 22%, rgba(255,255,255,.35) 23% 60%, rgba(255,255,255,0) 61%);
+  box-shadow: 0 0 0 4px rgba(255,255,255,.7); }
+
+/* ponto que pisca no modo interativo */
+.alvo { position: absolute; width: 150px; height: 150px; margin: -75px 0 0 -75px; border-radius: 50%; z-index: 60; display: none; cursor: pointer;
+  border: 0; padding: 0; background: transparent; }
+.alvo::before, .alvo::after { content: ""; position: absolute; inset: 40px; border-radius: 50%; background: var(--amarelo); box-shadow: 0 0 0 8px rgba(255,210,63,.35); }
+.alvo::after { inset: 20px; background: transparent; border: 5px solid var(--amarelo); box-shadow: none; animation: onda 1.3s ease-out infinite; }
+@keyframes onda { from { transform: scale(.55); opacity: 1; } to { transform: scale(1.35); opacity: 0; } }
+body.interativo .alvo.ativo { display: block; }
+
+/* ---------- adesivos que flutuam em volta do celular ---------- */
+.adesivo { position: absolute; z-index: 14; opacity: 0; pointer-events: none; }
+.adesivo .fl { display: block; }
+.chip { display: inline-flex; align-items: center; gap: 16px; padding: 22px 30px; border-radius: 28px; background: #fff; color: #0f1f17;
+  font-weight: 750; font-size: 40px; letter-spacing: -.01em; white-space: nowrap; box-shadow: 0 24px 60px -12px rgba(0,0,0,.45); }
+.chip.escuro { background: #10261b; color: #fff; box-shadow: 0 0 0 2px rgba(255,255,255,.12) inset, 0 24px 60px -12px rgba(0,0,0,.6); }
+.chip.verde { background: var(--verde-vivo); color: #fff; }
+.chip.vermelho { background: var(--vermelho); color: #fff; }
+.chip.amarelo { background: var(--amarelo); color: #3a2a00; }
+.chip i.bola { width: 22px; height: 22px; border-radius: 50%; background: var(--verde-vivo); box-shadow: 0 0 0 7px rgba(0,166,81,.2); flex: none; }
+.chip > span { display: block; }
+.chip small { display: block; font-size: 28px; font-weight: 600; opacity: .7; margin-top: 4px; }
+.chip .ic { width: 46px; height: 46px; flex: none; }
+.bloco3d { width: 150px; height: 112px; border-radius: 20px; display: grid; place-items: end start; padding: 16px; font-size: 30px; font-weight: 800; color: #fff;
+  box-shadow: 0 28px 40px -14px var(--s), inset 0 10px 0 rgba(255,255,255,.25); }
+.moeda { width: 190px; height: 190px; border-radius: 50%; display: grid; place-items: center; text-align: center; font-weight: 900; font-size: 64px; line-height: .9;
+  background: radial-gradient(circle at 35% 30%, #fff6c9, var(--amarelo) 45%, #e0a800); color: #4a3500; box-shadow: 0 24px 50px -10px rgba(0,0,0,.5), inset 0 -8px 0 rgba(0,0,0,.12); }
+.moeda small { display: block; font-size: 26px; font-weight: 700; }
+.garrafa { height: 300px; filter: drop-shadow(0 30px 30px rgba(0,0,0,.45)); }
+.selo { width: 240px; height: 240px; display: grid; place-items: center; text-align: center; color: #3a2a00; font-weight: 900; font-size: 50px; line-height: .95;
+  background: var(--amarelo); clip-path: polygon(50% 0, 61% 12%, 77% 6%, 80% 22%, 96% 26%, 89% 41%, 100% 54%, 86% 63%, 89% 80%, 72% 81%, 63% 96%, 50% 87%, 37% 96%, 28% 81%, 11% 80%, 14% 63%, 0 54%, 11% 41%, 4% 26%, 20% 22%, 23% 6%, 39% 12%); }
+.grafico { width: 380px; padding: 26px; border-radius: 30px; background: #fff; box-shadow: 0 24px 60px -12px rgba(0,0,0,.45); }
+.grafico svg { width: 100%; height: 170px; display: block; }
+
+/* final */
+.final { position: absolute; left: 0; right: 0; top: 560px; text-align: center; z-index: 16; opacity: 0; }
+.final svg { width: 400px; height: 96px; color: #fff; }
+.final h2 { margin: 50px 0 0; font-size: 168px; font-weight: 900; letter-spacing: -.045em; line-height: .9; font-stretch: 90%; }
+.final p { margin: 28px 0 0; font-size: 44px; font-weight: 600; color: rgba(255,255,255,.85); }
+.final .cta { display: inline-flex; align-items: center; gap: 18px; margin-top: 90px; padding: 34px 50px; border-radius: 999px; background: #fff; color: #063a20;
+  font-size: 46px; font-weight: 800; box-shadow: 0 30px 80px -20px rgba(0,0,0,.5); }
+.final .cta i { width: 26px; height: 26px; border-radius: 50%; background: var(--vermelho); }
+
+/* ---------- controles (fora do vídeo gravado) ---------- */
+.controles { position: fixed; left: 50%; bottom: max(14px, env(safe-area-inset-bottom)); transform: translateX(-50%); z-index: 50; width: min(760px, calc(100% - 20px));
+  display: grid; gap: 10px; padding: 14px 16px; border-radius: 22px; background: rgba(6,20,13,.82); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  box-shadow: 0 0 0 1px rgba(255,255,255,.08) inset, 0 20px 50px rgba(0,0,0,.5); font-family: "Inter", system-ui, sans-serif; transition: opacity .3s, transform .3s; }
+body.sem-controles .controles, body.gravando .controles { opacity: 0; pointer-events: none; transform: translate(-50%, 20px); }
+.controles { grid-template-columns: minmax(0, 1fr); }
+.linha { display: flex; align-items: center; gap: 10px; min-width: 0; flex-wrap: wrap; }
+.linha:first-child { flex-wrap: nowrap; }
+@media (max-width: 520px) { .controles { padding: 10px; gap: 8px; } .controles button { font-size: 14px; padding: 0 11px; } #bEsconder { display: none; } .tempo { min-width: 0; } .linha.caps { display: none; } }
+.controles button { min-height: 44px; min-width: 44px; border: 0; border-radius: 12px; background: rgba(255,255,255,.1); color: #fff; font: 600 15px/1 "Inter", system-ui, sans-serif;
+  padding: 0 14px; display: inline-flex; align-items: center; justify-content: center; gap: 8px; cursor: pointer; touch-action: manipulation; }
+.controles button:hover { background: rgba(255,255,255,.18); }
+.controles button[aria-pressed="true"] { background: var(--amarelo); color: #2a1f00; }
+.controles svg { width: 20px; height: 20px; fill: currentColor; }
+.barra { position: relative; flex: 1; height: 44px; cursor: pointer; touch-action: none; }
+.barra .trilho { position: absolute; left: 0; right: 0; top: 19px; height: 6px; border-radius: 3px; background: rgba(255,255,255,.18); }
+.barra .feito { position: absolute; left: 0; top: 19px; height: 6px; border-radius: 3px; background: var(--verde-claro); width: 0; }
+.barra .marca { position: absolute; top: 14px; width: 4px; height: 16px; margin-left: -2px; border-radius: 2px; background: rgba(255,255,255,.55); }
+.tempo { font: 600 14px/1 "Inter", system-ui, sans-serif; font-variant-numeric: tabular-nums; color: rgba(255,255,255,.75); min-width: 84px; text-align: right; }
+.capitulos { display: flex; gap: 6px; overflow-x: auto; scrollbar-width: none; }
+.capitulos::-webkit-scrollbar { display: none; }
+.capitulos button { flex: none; min-height: 36px; font-size: 14px; border-radius: 999px; padding: 0 12px; background: rgba(255,255,255,.07); }
+.capitulos button.atual { background: #fff; color: #06331c; }
+.dica-tour { position: fixed; left: 50%; top: 14px; transform: translateX(-50%); z-index: 50; padding: 12px 18px; border-radius: 999px; background: var(--amarelo); color: #2a1f00;
+  font: 700 16px/1.2 "Inter", system-ui, sans-serif; box-shadow: 0 10px 30px rgba(0,0,0,.4); display: none; text-align: center; max-width: calc(100% - 24px); }
+body.interativo.esperando .dica-tour { display: block; }
+.continuar { position: fixed; left: 50%; bottom: calc(var(--alt-controles, 170px) + 26px); transform: translateX(-50%); z-index: 55; display: none; border: 0; border-radius: 999px;
+  min-height: 56px; padding: 0 30px; background: var(--amarelo); color: #2a1f00; font: 800 20px/1 "Archivo", system-ui, sans-serif; box-shadow: 0 14px 40px rgba(0,0,0,.45); cursor: pointer; }
+/* tocando sem mexer na tela: os controles somem para não cobrir o vídeo; qualquer toque traz de volta */
+body.ocioso:not(.esperando) .controles { opacity: 0; pointer-events: none; transform: translate(-50%, 20px); }
+body.interativo.esperando .continuar { display: block; }
+.capa { position: fixed; inset: 0; z-index: 60; display: grid; place-items: center; background: rgba(1,6,4,.55); backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); }
+.capa > div { display: grid; gap: 14px; justify-items: center; text-align: center; padding: 24px; font-family: "Inter", system-ui, sans-serif; }
+.capa b { font: 800 30px/1.1 "Archivo", system-ui, sans-serif; }
+.capa p { margin: 0; color: rgba(255,255,255,.8); font-size: 16px; max-width: 340px; }
+.capa .botoes { display: flex; gap: 10px; flex-wrap: wrap; justify-content: center; }
+.capa button { min-height: 54px; padding: 0 24px; border-radius: 999px; border: 0; font: 700 17px/1 "Inter", system-ui, sans-serif; cursor: pointer; }
+.capa .pri { background: #fff; color: #06331c; }
+.capa .sec { background: rgba(255,255,255,.14); color: #fff; }
+body.gravando .capa, body.gravando .dica-tour { display: none !important; }
+@media (prefers-reduced-motion: reduce) { .inclina { transition: none; } .alvo::after { animation: none; } }
+</style>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs><symbol id="logo-heineken" viewBox="0.0 3.0 227.5 54.5"><path fill="currentColor" fill-rule="evenodd" d="M24.38 56.25C24.06 56.11 23.83 55.89 23.83 55.72C23.83 55.55 23.81 49.78 23.79 42.90L23.75 30.38L23.12 29.69C22.77 29.30 22.50 28.83 22.50 28.60C22.50 27.81 22.73 27.77 27.20 27.76L31.36 27.75L31.69 28.15C31.99 28.53 32.01 28.82 32.00 32.90C31.99 35.29 31.99 37.44 31.99 37.67C32.02 38.52 32.10 38.55 34.94 38.53C37.23 38.51 37.61 38.47 37.79 38.22C37.95 38.01 38.00 36.71 38.00 33.07C38.00 28.75 38.03 28.18 38.28 27.98C38.49 27.80 39.33 27.75 42.08 27.75C44.83 27.75 45.68 27.80 45.89 27.98C46.14 28.19 46.17 29.37 46.17 42.01C46.17 57.03 46.22 56.19 45.27 56.43C45.06 56.48 43.45 56.50 41.68 56.47C38.73 56.42 38.45 56.39 38.24 56.09C38.04 55.83 38.00 54.74 38.00 50.16C38.00 45.84 37.95 44.50 37.79 44.37C37.50 44.13 32.38 44.05 32.15 44.28C32.04 44.40 31.97 46.44 31.95 50.16L31.92 55.86L31.52 56.18C31.17 56.47 30.84 56.50 28.02 56.49C25.73 56.49 24.78 56.43 24.38 56.25ZM55.64 56.34C54.87 56.11 54.26 55.66 53.83 55.03L53.42 54.42L53.37 41.40L53.33 28.39L53.68 28.07C54.02 27.76 54.41 27.75 62.33 27.71C71.45 27.66 71.72 27.68 72.15 28.57C72.29 28.88 72.40 29.71 72.42 30.74C72.45 32.35 72.33 32.94 71.93 33.21C71.83 33.27 69.53 33.33 66.82 33.33C63.22 33.33 61.85 33.39 61.70 33.53C61.57 33.67 61.50 34.43 61.50 35.85C61.50 37.56 61.55 38.03 61.76 38.24C62.08 38.55 61.66 38.53 66.01 38.50C70.57 38.47 70.24 38.22 70.19 41.78C70.17 43.23 70.11 43.70 69.90 43.90C69.68 44.13 69.07 44.17 65.77 44.17C62.98 44.17 61.84 44.22 61.70 44.37C61.56 44.51 61.50 45.39 61.50 47.25C61.50 51.02 61.02 50.72 66.98 50.69C72.81 50.67 72.42 50.49 72.40 53.21C72.38 55.43 72.19 55.96 71.33 56.27C70.66 56.51 56.41 56.57 55.64 56.34ZM79.81 56.16C79.42 55.96 79.14 55.65 79.02 55.31C78.89 54.94 78.83 50.82 78.83 41.59C78.83 30.46 78.87 28.35 79.07 28.07C79.29 27.77 79.53 27.75 82.88 27.75C85.66 27.75 86.51 27.80 86.72 27.98C86.98 28.19 87.00 29.38 87.00 42.10L87.00 55.99L86.51 56.25C86.12 56.45 85.41 56.50 83.22 56.49C80.78 56.49 80.34 56.44 79.81 56.16ZM94.71 56.17L94.17 55.84L94.17 42.11L94.17 28.38L94.52 28.07C94.83 27.78 95.14 27.75 97.39 27.76C100.17 27.77 100.36 27.83 101.60 28.89C102.19 29.40 103.23 30.84 104.58 33.00C104.78 33.32 105.24 34.05 105.60 34.63C105.96 35.20 106.46 35.94 106.71 36.28C106.96 36.61 107.17 36.95 107.17 37.03C107.17 37.11 107.57 37.77 108.07 38.50C108.57 39.23 109.10 40.07 109.24 40.37C109.61 41.12 110.45 42.11 110.59 41.96C110.66 41.90 110.70 38.77 110.68 35.01L110.65 28.19L111.06 27.92C111.69 27.50 116.18 27.61 116.62 28.05C116.90 28.33 116.92 29.13 116.97 41.30C117.00 49.81 116.96 54.45 116.85 54.84C116.75 55.16 116.44 55.65 116.16 55.92L115.64 56.42L112.97 56.42C110.42 56.42 110.29 56.40 110.03 56.05C109.56 55.43 109.01 54.62 108.47 53.75C108.19 53.29 107.69 52.50 107.37 52.00C107.04 51.50 106.62 50.82 106.42 50.50C105.97 49.78 105.21 48.59 103.80 46.42C102.23 44.00 102.10 43.79 101.90 43.33C101.65 42.77 100.85 41.83 100.61 41.83C100.47 41.83 100.43 43.58 100.47 48.74L100.53 55.66L100.10 56.08C99.69 56.49 99.62 56.50 97.47 56.50C95.55 56.50 95.18 56.45 94.71 56.17ZM126.08 56.25C125.72 56.12 125.10 55.68 124.71 55.27L124.00 54.52L124.00 41.44L124.00 28.36L124.45 28.01C124.89 27.66 124.97 27.66 133.40 27.70C141.38 27.75 141.95 27.77 142.37 28.06C142.98 28.47 143.14 29.21 143.09 31.23C143.05 32.61 143.00 32.92 142.74 33.11C142.50 33.28 141.36 33.33 137.49 33.33C133.64 33.33 132.50 33.38 132.36 33.55C132.14 33.82 132.13 37.80 132.36 38.21C132.50 38.47 132.86 38.50 136.30 38.50C141.21 38.51 140.92 38.33 140.92 41.34C140.92 44.36 141.22 44.17 136.35 44.17C133.63 44.17 132.51 44.22 132.37 44.37C132.23 44.51 132.17 45.39 132.17 47.26C132.17 49.65 132.20 50.01 132.48 50.35L132.79 50.73L137.53 50.69C143.38 50.63 143.03 50.49 143.10 52.93C143.15 55.23 143.01 55.72 142.11 56.15C141.42 56.49 141.16 56.50 134.07 56.49C128.20 56.49 126.62 56.44 126.08 56.25ZM150.00 56.19C149.68 56.02 149.32 55.70 149.21 55.48C149.05 55.18 149.00 51.98 149.00 41.63L149.00 28.18L149.38 27.96C149.65 27.81 150.70 27.75 153.22 27.75C156.50 27.75 156.71 27.77 156.94 28.08C157.15 28.36 157.18 29.14 157.16 32.67C157.15 35.00 157.14 37.01 157.15 37.12C157.18 37.54 157.65 37.32 158.19 36.62C159.10 35.46 163.95 29.91 164.77 29.09C166.07 27.79 166.18 27.76 169.66 27.72C171.37 27.71 172.87 27.76 173.04 27.85C173.50 28.10 173.39 28.74 172.77 29.36C172.47 29.66 171.45 30.82 170.51 31.92C169.56 33.02 168.71 33.99 168.60 34.08C168.00 34.59 164.00 39.41 164.00 39.62C164.00 39.85 165.23 41.82 166.69 43.94C166.95 44.33 167.17 44.67 167.17 44.72C167.17 44.79 167.90 45.95 168.67 47.08C169.67 48.56 170.17 49.33 170.17 49.41C170.17 49.45 170.38 49.81 170.65 50.20C170.91 50.60 171.58 51.63 172.14 52.50C172.70 53.37 173.38 54.37 173.66 54.73C174.24 55.47 174.29 55.83 173.86 56.22C173.60 56.46 173.10 56.50 170.40 56.50C166.10 56.50 165.60 56.37 164.20 54.88C163.62 54.27 163.02 53.54 162.88 53.26C162.64 52.79 162.22 52.13 159.92 48.58C158.96 47.12 158.15 45.75 157.96 45.29C157.83 44.96 157.38 44.73 157.21 44.90C157.15 44.96 157.12 47.44 157.15 50.41C157.19 55.69 157.19 55.81 156.85 56.15C156.52 56.48 156.32 56.50 153.54 56.50C150.97 56.50 150.50 56.46 150.00 56.19ZM179.72 56.23C179.33 56.09 178.75 55.68 178.43 55.32L177.83 54.67L177.81 41.79C177.79 34.71 177.79 28.77 177.81 28.58C177.89 27.74 177.75 27.75 186.63 27.70C192.19 27.67 195.12 27.71 195.53 27.83C196.57 28.13 196.83 28.78 196.83 30.97C196.83 32.69 196.81 32.83 196.46 33.08C196.14 33.31 195.41 33.34 191.19 33.32C188.50 33.31 186.23 33.37 186.15 33.45C185.88 33.72 185.88 37.89 186.15 38.31C186.27 38.50 187.02 38.54 190.11 38.51L193.92 38.48L194.31 38.89C194.68 39.28 194.69 39.39 194.64 41.50C194.59 43.44 194.55 43.72 194.26 43.93C194.00 44.12 193.14 44.17 190.05 44.17C185.45 44.17 185.87 43.87 185.95 47.00C185.98 48.15 186.00 49.31 186.00 49.59C186.00 49.87 186.10 50.24 186.22 50.41C186.43 50.69 186.78 50.71 191.07 50.70C195.55 50.68 196.41 50.76 196.70 51.22C196.94 51.59 196.85 54.98 196.59 55.49C196.07 56.49 195.94 56.50 187.81 56.49C181.72 56.48 180.29 56.43 179.72 56.23ZM203.20 56.24L202.83 55.98L202.83 42.08L202.83 28.17L203.25 27.90C203.61 27.67 204.02 27.64 205.96 27.71C207.22 27.75 208.47 27.88 208.74 27.99C209.62 28.34 210.64 29.32 211.49 30.63C211.94 31.34 212.47 32.14 212.66 32.42C212.86 32.69 213.25 33.29 213.53 33.75C214.11 34.69 214.67 35.57 216.10 37.75C217.33 39.63 217.59 40.08 217.99 40.93C218.31 41.63 218.74 41.96 218.93 41.65C218.99 41.56 219.02 38.54 219.02 34.95C219.01 31.36 219.05 28.33 219.12 28.23C219.45 27.76 220.06 27.67 222.91 27.67C225.61 27.67 225.86 27.69 226.17 28.00C226.35 28.18 226.50 28.41 226.50 28.51C226.50 28.79 226.16 29.38 225.72 29.85L225.32 30.29L225.32 42.52C225.32 51.64 225.27 54.89 225.12 55.32C224.77 56.29 224.12 56.50 221.50 56.50C218.96 56.50 218.43 56.32 217.90 55.30C217.74 55.00 217.49 54.56 217.34 54.33C217.18 54.10 216.77 53.47 216.42 52.92C216.07 52.37 215.59 51.63 215.35 51.27C214.91 50.61 214.81 50.44 214.25 49.52C213.90 48.95 212.36 46.53 211.41 45.08C211.11 44.62 210.59 43.74 210.25 43.12C209.83 42.35 209.54 42.00 209.32 42.00C209.02 42.00 209.01 42.26 209.02 48.95L209.03 55.91L208.66 56.20C208.35 56.46 207.95 56.50 205.94 56.50C204.07 56.50 203.50 56.45 203.20 56.24Z"/><path fill="#e30613" d="M7.87 38.13C7.76 38.02 7.67 37.78 7.66 37.59C7.66 37.27 8.83 33.46 9.51 31.58C10.26 29.49 11.19 26.52 11.29 25.90C11.36 25.43 11.27 25.30 10.44 24.65C9.94 24.25 9.25 23.73 8.92 23.50C8.59 23.27 7.82 22.71 7.20 22.25C6.59 21.79 5.90 21.28 5.67 21.12C5.44 20.97 4.84 20.54 4.33 20.17C3.83 19.80 2.91 19.16 2.30 18.73C1.11 17.92 0.87 17.55 1.16 17.01C1.33 16.69 1.53 16.68 7.77 16.63C15.17 16.58 14.40 16.78 15.06 14.68C16.76 9.28 18.22 4.86 18.42 4.55C18.95 3.74 19.86 3.99 20.09 5.01C20.14 5.27 20.85 7.49 21.65 9.95C22.46 12.41 23.21 14.78 23.33 15.21C23.74 16.72 23.49 16.67 30.59 16.67C37.27 16.67 37.26 16.66 37.14 17.53C37.10 17.79 36.67 18.20 35.83 18.79C35.15 19.27 34.30 19.87 33.96 20.13C33.62 20.38 32.76 21.00 32.05 21.50L30.75 22.42L27.42 22.47C25.37 22.50 23.91 22.46 23.63 22.35C23.37 22.25 23.02 21.93 22.83 21.63C22.51 21.09 22.38 20.75 21.66 18.38C21.05 16.38 20.57 16.37 20.08 18.33C19.63 20.11 18.99 21.79 18.63 22.12C18.34 22.38 17.95 22.42 15.48 22.43C13.93 22.44 12.62 22.49 12.57 22.55C12.33 22.78 12.95 23.39 14.29 24.26C15.09 24.79 16.07 25.47 16.46 25.79C17.07 26.30 17.17 26.46 17.17 27.03C17.17 27.40 16.94 28.26 16.67 28.94C16.39 29.63 16.17 30.30 16.17 30.43C16.17 30.56 15.89 31.39 15.56 32.26C14.97 33.80 14.91 33.88 13.87 34.63C13.28 35.06 12.01 36.00 11.05 36.71C8.70 38.45 8.34 38.61 7.87 38.13Z"/></symbol></defs></svg>
+
+<div id="moldura">
+  <div id="palco" role="img" aria-label="Apresentação animada do Rota em Foco: como usar o site no celular">
+    <div id="fundos"></div>
+    <div id="particulas"></div>
+    <div class="grao"></div>
+    <div class="topo"><svg><use href="#logo-heineken"/></svg><i></i><b>Rota em Foco</b></div>
+    <div id="frases"></div>
+    <div class="cena3d"><div class="inclina" id="inclina">
+      <div class="celular" id="celular">
+        <div class="corpo"></div>
+        <div class="tela" id="tela"></div>
+        <div class="ilha"></div>
+        <div class="reflexo"></div>
+      </div>
+    </div></div>
+    <div id="adesivos"></div>
+    <div class="final" id="final">
+      <svg><use href="#logo-heineken"/></svg>
+      <h2>Rota em Foco</h2>
+      <p>Parceria Trade + Time Comercial · CDA Belém</p>
+      <div class="cta"><i></i>Abre o link · entra com seu setor</div>
+    </div>
+  </div>
+</div>
+<button class="continuar" id="continuar" type="button">Continuar ›</button>
+
+<div class="dica-tour" id="dicaTour"></div>
+
+<div class="controles" id="controles">
+  <div class="linha">
+    <button id="bTocar" aria-label="Tocar"><svg viewBox="0 0 24 24"><path id="icTocar" d="M7 4v16l13-8z"/></svg></button>
+    <div class="barra" id="barra" aria-label="Linha do tempo"><div class="trilho"></div><div class="feito" id="feito"></div></div>
+    <span class="tempo" id="tempo">0:00 / 0:45</span>
+  </div>
+  <div class="linha caps">
+    <div class="capitulos" id="capitulos" style="flex:1"></div>
+  </div>
+  <div class="linha">
+    <button id="bInterativo" aria-pressed="false">Interativo</button>
+    <button id="bReiniciar">Do começo</button>
+    <button id="bTela">Tela cheia</button>
+    <button id="bEsconder" title="Esconde os controles para gravar a tela (H mostra de novo)">Esconder (H)</button>
+  </div>
+</div>
+
+<div class="capa" id="capa">
+  <div>
+    <b>Rota em Foco<br>como usar no celular</b>
+    <p>Assista como vídeo (45 s) ou no modo interativo, tocando no celular passo a passo.</p>
+    <div class="botoes">
+      <button class="pri" id="cVideo">▶ Assistir</button>
+      <button class="sec" id="cTour">Modo interativo</button>
+    </div>
+  </div>
+</div>
+
+<script>
+'use strict';
+/* ============================================================================
+   TELAS (prints do site com dados fictícios) e posição dos toques (em % da tela do celular 390 × 844)
+   ============================================================================ */
+const TELAS = {
+  entradaVazia: 'telas/01-entrada-vazia.webp', entrada: 'telas/02-entrada.webp', escolha: 'telas/03-escolha.webp',
+  carteira: 'telas/04-carteira.webp', lista: 'telas/05-carteira-inteira.webp', venda: 'telas/06-venda.webp',
+  amarelos: 'telas/07-amarelos.webp', evolucao: 'telas/08-evolucao.webp', fds: 'telas/09-fds.webp',
+  fdsClientes: 'telas/10-fds-clientes.webp', fdsVendido: 'telas/11-fds-vendido.webp', equipe: 'telas/12-equipe.webp',
+};
+const FOTOS = { h600: 'telas/heineken-600.png', a600: 'telas/amstel-600.png', hln: 'telas/heineken-ln.png', hlata: 'telas/heineken-lata-350.png' };
+
+const DURACAO = 45;   // segundos
+
+/* ============================================================================
+   MOTOR: tudo é Web Animations com atraso a partir do 0 → dá para pausar, pular e gravar quadro a quadro.
+   ============================================================================ */
+const ANIMS = [];
+const jaAnimado = new WeakMap();   // a 1ª animação de cada propriedade segura o estado inicial (fill both); as outras, só o final
+const EASE = { saida: 'cubic-bezier(.16,1,.3,1)', mola: 'cubic-bezier(.34,1.56,.64,1)', entra: 'cubic-bezier(.7,0,.84,0)', suave: 'cubic-bezier(.45,0,.55,1)', linear: 'linear' };
+function anim(el, quadros, ini, dur, ease = 'saida', extra = {}) {
+  const props = Object.keys(quadros[0]).filter(k => k !== 'offset' && k !== 'easing');
+  let vistos = jaAnimado.get(el); if (!vistos) jaAnimado.set(el, vistos = new Set());
+  const primeiro = !props.some(p => vistos.has(p));
+  props.forEach(p => vistos.add(p));
+  const a = el.animate(quadros, Object.assign({ delay: ini * 1000, duration: dur * 1000, fill: primeiro ? 'both' : 'forwards', easing: EASE[ease] || ease }, extra));
+  a.pause();
+  ANIMS.push(a);
+  return a;
+}
+const $ = s => document.querySelector(s);
+function cria(tag, cls, html, pai) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; (pai || document.body).appendChild(e); return e; }
+
+/* ---------- fundo: camada nova abre em círculo a partir de onde está o celular ---------- */
+function fundo(tipo, t, x = 70, y = 62) {
+  const c = cria('div', 'camada ' + tipo, '', $('#fundos'));
+  if (t <= 0) return;
+  anim(c, [{ clipPath: `circle(0% at ${x}% ${y}%)` }, { clipPath: `circle(150% at ${x}% ${y}%)` }], t, .9, 'saida');
+}
+
+/* ---------- partículas (pontinhos de luz subindo devagar, como no vídeo) ---------- */
+function particulas() {
+  for (let i = 0; i < 22; i++) {
+    const p = cria('div', 'particula', '', $('#particulas'));
+    const x = (i * 47) % 100, y = (i * 61) % 100, s = 4 + (i % 4) * 3;
+    Object.assign(p.style, { left: x + '%', top: y + '%', width: s + 'px', height: s + 'px' });
+    anim(p, [{ opacity: 0, transform: 'translateY(0)' }, { opacity: .5, offset: .3 }, { opacity: .35, offset: .7 }, { opacity: 0, transform: 'translateY(-260px)' }],
+      (i % 7) * .9, 7 + (i % 5), 'linear', { iterations: Infinity });
+  }
+}
+
+/* ---------- frases ---------- */
+// Texto com marcação simples: "|" quebra linha; [v:palavra] verde; [a:palavra] amarelo; [b:palavra] bloco vermelho; [g:palavra] bloco verde.
+function frase(texto, ini, fim, { lado = '', top = 250, tam = 124, sub = '' } = {}) {
+  const el = cria('div', 'frase ' + lado, '', $('#frases'));
+  el.style.top = top + 'px'; el.style.fontSize = tam + 'px';
+  let k = 0;
+  el.innerHTML = texto.split('|').map(linha => '<span class="ln">' + linha.trim().split(' ').map(p => {
+    const m = p.match(/^\[(\w):([^\]]+)\](.*)$/);   // [b:palavra]. → palavra destacada + pontuação
+    if (!m) return `<span class="w" data-k="${k++}">${p}</span>`;
+    const cls = { v: 'v', a: 'am', b: 'bloco', g: 'bloco-v' }[m[1]];
+    return `<span class="w" data-k="${k++}"><span class="${cls}">${m[2].replace(/_/g, ' ')}</span>${m[3]}</span>`;
+  }).join(' ') + '</span>').join('') + (sub ? `<small class="w" data-k="${k++}">${sub}</small>` : '');
+  el.querySelectorAll('.w').forEach((w, i) => {
+    anim(w, [{ opacity: 0, transform: 'translateY(70px) rotate(6deg) scale(.9)', filter: 'blur(14px)' },
+             { opacity: 1, transform: 'translateY(0) rotate(0deg) scale(1)', filter: 'blur(0px)' }], ini + i * .12, .6, 'saida');
+  });
+  anim(el, [{ opacity: 1, transform: 'translateY(0)', filter: 'blur(0px)' }, { opacity: 0, transform: 'translateY(-50px)', filter: 'blur(16px)' }], fim - .35, .4, 'entra');
+  return el;
+}
+
+/* ---------- celular: poses (posição + giro 3D) ---------- */
+const cel = $('#celular');
+let poseAtual = null;
+function pose(p) { return `translate3d(${p.x}px, ${p.y}px, 0) rotateY(${p.ry}deg) rotateX(${p.rx}deg) rotateZ(${p.rz}deg) scale(${p.s})`; }
+function moveCelular(para, t, dur = 1, ease = 'saida') {
+  const de = poseAtual || para;
+  anim(cel, [{ transform: pose(de) }, { transform: pose(para) }], t, dur, ease);
+  poseAtual = para;
+}
+
+/* ---------- telas dentro do celular ---------- */
+const tela = $('#tela');
+const imgs = {};
+function camadaTela(nome) {
+  if (imgs[nome]) return imgs[nome];
+  const im = cria('img', 't', null, tela); im.src = TELAS[nome]; im.alt = ''; im.decoding = 'sync';
+  return (imgs[nome] = im);
+}
+let telaAtual = null;
+function mostraTela(nome, t, { sobe = false, dur = .45 } = {}) {
+  const im = camadaTela(nome);
+  im.style.zIndex = String(Object.keys(imgs).indexOf(nome) + 1);
+  if (sobe) anim(im, [{ opacity: 1, transform: 'translateY(100%)' }, { opacity: 1, transform: 'translateY(0)' }], t, .6, 'saida');
+  else anim(im, [{ opacity: 0, transform: 'translateY(0)' }, { opacity: 1, transform: 'translateY(0)' }], t, dur, 'suave');
+  if (telaAtual && telaAtual !== im) { const velho = telaAtual; anim(velho, [{ opacity: 1 }, { opacity: 0 }], t + (sobe ? .6 : dur), .01, 'linear'); }
+  telaAtual = im;
+}
+function rolaTela(nome, t, dur, ate) {   // "rola" uma tela comprida: ate = quanto sobe, em px da tela do celular
+  const im = imgs[nome];
+  anim(im, [{ transform: 'translateY(0)' }, { transform: `translateY(-${ate}px)` }], t, dur, 'suave');
+}
+function toque(x, y, t) {
+  const d = cria('div', 'toque', '', tela);
+  d.style.left = x + '%'; d.style.top = y + '%';
+  anim(d, [{ opacity: 0, transform: 'scale(.3)' }, { opacity: 1, transform: 'scale(.7)', offset: .25 }, { opacity: 0, transform: 'scale(1.5)' }], t, .7, 'saida');
+}
+
+/* ---------- adesivos ---------- */
+function adesivo(html, x, y, ini, fim, { rot = 0, z = 14, de = 'baixo', bob = 14 } = {}) {
+  const a = cria('div', 'adesivo', `<span class="fl">${html}</span>`, $('#adesivos'));
+  Object.assign(a.style, { left: x + 'px', top: y + 'px', zIndex: z });
+  const vem = { baixo: 'translate(0,120px)', esq: 'translate(-160px,0)', dir: 'translate(160px,0)', cel: 'translate(0,0)' }[de];
+  anim(a, [{ opacity: 0, transform: `${vem} rotate(${rot - 14}deg) scale(.4)` }, { opacity: 1, transform: `translate(0,0) rotate(${rot}deg) scale(1)` }], ini, .7, 'mola');
+  anim(a, [{ opacity: 1, transform: `translate(0,0) rotate(${rot}deg) scale(1)` }, { opacity: 0, transform: `translate(0,-40px) rotate(${rot + 8}deg) scale(.6)` }], fim, .35, 'entra');
+  const fl = a.firstElementChild;
+  anim(fl, [{ transform: 'translateY(0)' }, { transform: `translateY(-${bob}px)` }, { transform: 'translateY(0)' }], ini, 2.4 + (x % 5) * .2, 'suave', { iterations: Infinity });
+  return a;
+}
+const LOGO = '<svg class="ic" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">';
+const IC = {
+  check: LOGO + '<path d="m5 12 5 5 9-10"/></svg>',
+  caixa: LOGO + '<path d="M21 8 12 3 3 8v8l9 5 9-5zM3 8l9 5 9-5M12 13v8"/></svg>',
+  pessoas: LOGO + '<circle cx="9" cy="8" r="4"/><path d="M2 21c0-4 3-6 7-6s7 2 7 6M16 4a4 4 0 0 1 0 8M22 21c0-3-2-5-4-6"/></svg>',
+  tela: LOGO + '<rect x="2" y="4" width="20" height="13" rx="2"/><path d="M8 21h8M12 17v4"/></svg>',
+  celular: LOGO + '<rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg>',
+  baixar: LOGO + '<path d="M12 3v12m-5-5 5 5 5-5M4 21h16"/></svg>',
+};
+
+/* ============================================================================
+   CENAS — tempo em segundos. Cada capítulo: onde começa, onde para no modo interativo e onde tocar.
+   ============================================================================ */
+const CAPITULOS = [
+  { t: 0, nome: 'Abertura', para: 3.7 },
+  { t: 4, nome: 'Entrar', para: 6.3, alvo: { x: 50, y: 75, dica: 'Toque em “Entrar”' } },
+  { t: 8.2, nome: 'Escolher o painel', para: 11.1, alvo: { x: 50, y: 44, dica: 'Toque em “Giro de refrigeração”' } },
+  { t: 12, nome: 'Carteira', para: 15.9 },
+  { t: 16.4, nome: 'Quem cobrar', para: 20.2 },
+  { t: 20.6, nome: 'Informar venda', para: 22.3, alvo: { x: 26, y: 33, dica: 'Escolha a embalagem vendida' } },
+  { t: 25.6, nome: 'Amarelos', para: 28.3 },
+  { t: 28.7, nome: 'Evolução', para: 31.9 },
+  { t: 32.3, nome: 'FDS', para: 34.4, alvo: { x: 50, y: 50, dica: 'Toque na garrafa que o cliente comprou' } },
+  { t: 37.4, nome: 'Supervisor', para: 40.6 },
+  { t: 41, nome: 'Final', para: DURACAO },
+];
+
+function montar() {
+  particulas();
+  // poses do celular (x, y no palco; giros em graus)
+  const P = {
+    fora: { x: 560, y: 2100, ry: -40, rx: 20, rz: 18, s: .9 },
+    dir: { x: 470, y: 690, ry: -20, rx: 8, rz: 4, s: 1 },
+    dirBaixo: { x: 480, y: 740, ry: -24, rx: 10, rz: 6, s: 1 },
+    esq: { x: 70, y: 700, ry: 20, rx: 8, rz: -4, s: 1 },
+    centro: { x: 272, y: 640, ry: -6, rx: 6, rz: 0, s: 1.02 },
+    perto: { x: 250, y: 600, ry: -14, rx: 4, rz: 2, s: 1.12 },
+    finalBaixo: { x: 272, y: 1500, ry: -10, rx: 30, rz: 0, s: .7 },
+  };
+
+  /* 0 · ABERTURA (0–4 s) */
+  fundo('escuro', 0);
+  poseAtual = P.fora;
+  mostraTela('entradaVazia', 0, { dur: .01 });
+  moveCelular(P.dir, .5, 1.4);
+  frase('Sua [v:rota] | inteira | no [b:celular].', .3, 4.0, { sub: 'Giro de refrigeração + FDS num link só.' });
+  adesivo(`<span class="chip escuro">${IC.celular}Sem app pra baixar</span>`, 90, 1480, 2.0, 3.9, { rot: -6, de: 'esq' });
+
+  /* 1 · ENTRAR (4–8.2 s) */
+  fundo('verde', 4.0);
+  moveCelular(P.esq, 4.0, 1);
+  frase('Entra com | o [g:setor] | e a senha.', 4.2, 8.2, { lado: 'dir', sub: 'Supervisor entra com a mesa.' });
+  mostraTela('entrada', 4.9);
+  adesivo(`<span class="chip"><span>Vendedor<small>número do setor</small></span></span>`, 650, 1060, 5.2, 8.0, { rot: 5, de: 'dir' });
+  adesivo(`<span class="chip"><span>Supervisor<small>número da mesa</small></span></span>`, 650, 1290, 5.5, 8.0, { rot: -4, de: 'dir' });
+  toque(50, 75, 6.5);
+  adesivo(`<span class="chip verde">${IC.check}Fica conectado</span>`, 600, 1560, 6.9, 8.0, { rot: -3 });
+
+  /* 2 · ESCOLHA (8.2–12 s) */
+  fundo('escuro', 8.2, 30, 60);
+  moveCelular(P.dir, 8.2, 1);
+  mostraTela('escolha', 7.4 + 1.2);
+  frase('[a:Um] link. | Dois | painéis.', 8.4, 12.0);
+  adesivo(`<span class="chip"><i class="bola"></i>Refrigeração<br>atualizada hoje</span>`, 60, 1150, 9.2, 11.9, { rot: -5, de: 'esq' });
+  adesivo(`<span class="chip escuro"><i class="bola"></i>FDS atualizado hoje</span>`, 60, 1440, 9.6, 11.9, { rot: 4, de: 'esq' });
+  toque(50, 44, 11.3);
+
+  /* 3 · CARTEIRA (12–16.4 s) */
+  fundo('verde', 12.0, 30, 55);
+  moveCelular(P.esq, 12.0, 1);
+  mostraTela('carteira', 11.6);
+  frase('Sua carteira | [g:por_cor].', 12.2, 16.4, { lado: 'dir', sub: 'Giro zero, baixo e eficiente na hora.' });
+  adesivo(`<div class="bloco3d" style="background:#d0142f;--s:rgba(208,20,47,.6)">21%<br>zero</div>`, 650, 1020, 13.0, 16.2, { rot: -8, de: 'cel' });
+  adesivo(`<div class="bloco3d" style="background:#e8590c;--s:rgba(232,89,12,.6)">29%<br>baixo</div>`, 820, 1200, 13.25, 16.2, { rot: 6, de: 'cel' });
+  adesivo(`<div class="bloco3d" style="background:#008240;--s:rgba(0,130,64,.6)">50%<br>eficiente</div>`, 670, 1390, 13.5, 16.2, { rot: -3, de: 'cel' });
+  adesivo(`<span class="chip"><span>Faltam <b>186 pacotes</b><small>para a meta do setor</small></span></span>`, 560, 1640, 14.4, 16.2, { rot: 2 });
+
+  /* 4 · QUEM COBRAR (16.4–20.6 s) */
+  fundo('escuro', 16.4, 75, 55);
+  moveCelular(P.perto, 16.4, 1.1);
+  mostraTela('lista', 16.2, { dur: .01 });
+  rolaTela('lista', 16.9, 3.3, 1900);
+  frase('Sabe quem | [b:cobrar] primeiro.', 16.6, 20.6, { tam: 116 });
+  adesivo(`<span class="chip vermelho">▼ Era baixo desempenho no dia 1</span>`, 50, 1180, 17.6, 20.4, { rot: -4, de: 'esq' });
+  adesivo(`<span class="chip verde">▲ Era giro zero no dia 1</span>`, 330, 1700, 18.3, 20.4, { rot: 3, de: 'dir' });
+
+  /* 5 · INFORMAR VENDA (20.6–25.6 s) */
+  fundo('vermelho', 20.6, 50, 70);
+  moveCelular(P.dir, 20.6, 1);
+  mostraTela('venda', 20.8, { sobe: true });
+  frase('Vendeu? | Informa em | [g:3_toques].', 21.0, 25.6, { sub: 'Embalagem, quantos pacotes e pronto.' });
+  toque(26, 33, 22.5);
+  adesivo(`<span class="chip"><img src="${FOTOS.h600}" alt="" style="height:76px">600ml c/12</span>`, 60, 1190, 22.6, 25.4, { rot: -5, de: 'esq' });
+  toque(88, 45, 23.3);
+  adesivo(`<div class="selo">+3<br><small style="font-size:30px">pacotes</small></div>`, 90, 1450, 23.4, 25.4, { rot: -10, de: 'cel' });
+  toque(88, 45, 23.8);
+
+  /* 6 · AMARELOS (25.6–28.7 s) */
+  fundo('escuro', 25.6, 70, 50);
+  moveCelular(P.esq, 25.6, 1);
+  mostraTela('amarelos', 25.7);
+  frase('Fica | [a:amarelo] | até faturar.', 25.8, 28.7, { lado: 'dir' });
+  adesivo(`<span class="chip amarelo">${IC.caixa}<span>3 × 600ml c/12<small>previsão: amanhã</small></span></span>`, 470, 1220, 26.6, 28.5, { rot: 4, de: 'dir' });
+  adesivo(`<span class="chip escuro">${IC.check}Ninguém perde o lançamento</span>`, 360, 1570, 27.1, 28.5, { rot: -3, de: 'dir' });
+
+  /* 7 · EVOLUÇÃO (28.7–32.3 s) */
+  fundo('verde', 28.7, 30, 60);
+  moveCelular(P.dir, 28.7, 1);
+  mostraTela('evolucao', 28.8);
+  frase('Vê o mês | [g:evoluir].', 28.9, 32.3, { sub: 'Comparado com o dia 1.' });
+  const g = adesivo(`<div class="grafico"><svg viewBox="0 0 300 140"><path d="M0 120 L300 120" stroke="#e1e8e3" stroke-width="2"/>
+      <path class="linha-g" d="M10 30 C80 40 120 60 160 75 S250 100 290 108" fill="none" stroke="#c8102e" stroke-width="8" stroke-linecap="round"/>
+      <path class="linha-v" d="M10 110 C80 100 120 80 160 62 S250 30 290 22" fill="none" stroke="#008240" stroke-width="8" stroke-linecap="round"/></svg>
+      <div style="color:#0f1f17;font-weight:800;font-size:34px;margin-top:6px">▼ giro zero · ▲ eficiente</div></div>`, 50, 1150, 29.6, 32.0, { rot: -4, de: 'esq' });
+  g.querySelectorAll('path.linha-g, path.linha-v').forEach((p, i) => {
+    p.style.strokeDasharray = '400'; anim(p, [{ strokeDashoffset: 400 }, { strokeDashoffset: 0 }], 30.0 + i * .2, 1.2, 'saida');
+  });
+
+  /* 8 · FDS (32.3–37.4 s) */
+  fundo('escuro', 32.3, 70, 60);
+  moveCelular(P.esq, 32.3, 1);
+  mostraTela('fds', 32.4);
+  mostraTela('fdsClientes', 33.6);
+  frase('No FDS: | toca na | [b:garrafa].', 32.5, 37.4, { lado: 'dir', sub: 'Marcou, ganhou os pontos.' });
+  toque(50, 50, 34.6);
+  mostraTela('fdsVendido', 34.9, { dur: .25 });
+  adesivo(`<img class="garrafa" src="${FOTOS.h600}" alt="">`, 650, 1010, 33.2, 37.2, { rot: 10, de: 'dir' });
+  adesivo(`<img class="garrafa" src="${FOTOS.a600}" alt="" style="height:260px">`, 880, 1180, 33.5, 37.2, { rot: -8, de: 'dir' });
+  adesivo(`<img class="garrafa" src="${FOTOS.hln}" alt="" style="height:240px">`, 700, 1400, 33.8, 37.2, { rot: 6, de: 'dir' });
+  adesivo(`<div class="moeda">+35<small>pts</small></div>`, 820, 1580, 35.0, 37.2, { rot: 8, de: 'cel', bob: 22 });
+
+  /* 9 · SUPERVISOR (37.4–41 s) */
+  fundo('verde', 37.4, 30, 60);
+  moveCelular(P.dir, 37.4, 1);
+  mostraTela('equipe', 37.5);
+  frase('Supervisor | vê a [g:mesa] | toda.', 37.6, 41.0, { sub: 'Ranking e modo apresentação.' });
+  adesivo(`<span class="chip">${IC.pessoas}Cobrar primeiro</span>`, 60, 1200, 38.4, 40.8, { rot: -4, de: 'esq' });
+  adesivo(`<span class="chip escuro">${IC.tela}Modo reunião</span>`, 90, 1460, 38.8, 40.8, { rot: 3, de: 'esq' });
+
+  /* 10 · FINAL (41–45 s) */
+  fundo('escuro', 41.0, 50, 70);
+  moveCelular(P.finalBaixo, 41.0, 1.1, 'saida');
+  const fim = $('#final');
+  anim(fim, [{ opacity: 0, transform: 'translateY(60px) scale(.96)', filter: 'blur(18px)' }, { opacity: 1, transform: 'translateY(0) scale(1)', filter: 'blur(0px)' }], 41.3, .9, 'saida');
+  anim($('.topo'), [{ opacity: 1 }, { opacity: 0 }], 41.0, .4, 'suave');
+  adesivo(`<span class="chip verde">${IC.baixar}Salva na tela inicial</span>`, 300, 1300, 42.6, 44.95, { rot: -3 });
+
+  CAPITULOS.forEach(c => {   // pontos que piscam (modo interativo) ficam dentro da tela do celular
+    if (!c.alvo) return;
+    const b = cria('button', 'alvo', '', tela);
+    b.type = 'button'; b.setAttribute('aria-label', c.alvo.dica);
+    b.style.left = c.alvo.x + '%'; b.style.top = c.alvo.y + '%';
+    c.botao = b;
+    b.addEventListener('click', e => { e.stopPropagation(); continuar(); });
+  });
+}
+
+/* ============================================================================
+   CONTROLE DO TEMPO
+   ============================================================================ */
+let t = 0, tocando = false, ultimo = 0, interativo = false, esperando = null;
+function aplicar(seg) {
+  t = Math.max(0, Math.min(DURACAO, seg));
+  ANIMS.forEach(a => { a.currentTime = t * 1000; });
+  atualizarUI();
+}
+function quadro(agora) {
+  if (!tocando) return;
+  const dt = Math.min(.1, (agora - ultimo) / 1000); ultimo = agora;
+  let novo = t + dt;
+  if (interativo) {   // para no ponto do capítulo e espera o toque
+    const c = CAPITULOS.find(c => c.para < DURACAO && t < c.para && novo >= c.para);
+    if (c) { aplicar(c.para); esperar(c); return; }
+  }
+  if (novo >= DURACAO) { aplicar(DURACAO); pausar(); return; }
+  aplicar(novo);
+  requestAnimationFrame(quadro);
+}
+function tocar() {
+  if (t >= DURACAO - .01) aplicar(0);
+  limparEspera();
+  tocando = true; ultimo = performance.now(); requestAnimationFrame(quadro); atualizarUI(); acordar();
+}
+function pausar() { tocando = false; atualizarUI(); }
+function irPara(seg, tocarDepois = true) { limparEspera(); aplicar(seg); if (tocarDepois) tocar(); }
+function esperar(c) {
+  tocando = false; esperando = c;
+  document.body.classList.add('esperando');
+  $('#dicaTour').textContent = c.alvo ? c.alvo.dica : 'Toque em “Continuar”';
+  if (c.botao) c.botao.classList.add('ativo');
+  $('#continuar').style.display = c.alvo ? 'none' : '';
+  atualizarUI();
+}
+function limparEspera() {
+  esperando = null; document.body.classList.remove('esperando');
+  document.querySelectorAll('.alvo.ativo').forEach(b => b.classList.remove('ativo'));
+  $('#continuar').style.display = '';
+}
+function continuar() {
+  const c = esperando; limparEspera();
+  if (!c) return tocar();
+  aplicar(c.para + .02); tocar();
+}
+
+/* ---------- interface ---------- */
+const fmt = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+function atualizarUI() {
+  $('#feito').style.width = (t / DURACAO * 100) + '%';
+  $('#tempo').textContent = fmt(t) + ' / ' + fmt(DURACAO);
+  $('#icTocar').setAttribute('d', tocando ? 'M6 4h4v16H6zM14 4h4v16h-4z' : 'M7 4v16l13-8z');
+  $('#bTocar').setAttribute('aria-label', tocando ? 'Pausar' : 'Tocar');
+  const atual = [...CAPITULOS].reverse().find(c => t >= c.t - .01) || CAPITULOS[0];
+  document.querySelectorAll('#capitulos button').forEach((b, i) => b.classList.toggle('atual', CAPITULOS[i] === atual));
+}
+function montarControles() {
+  const barra = $('#barra');
+  CAPITULOS.forEach((c, i) => {
+    if (i) { const m = cria('div', 'marca', '', barra); m.style.left = (c.t / DURACAO * 100) + '%'; }
+    const b = cria('button', '', c.nome, $('#capitulos'));
+    b.type = 'button';
+    b.addEventListener('click', () => irPara(c.t));
+  });
+  const pelaBarra = e => { const r = barra.getBoundingClientRect(); irPara((e.clientX - r.left) / r.width * DURACAO, tocando); };
+  barra.addEventListener('pointerdown', e => { barra.setPointerCapture(e.pointerId); pausar(); pelaBarra(e); });
+  barra.addEventListener('pointermove', e => { if (e.buttons) pelaBarra(e); });
+  $('#bTocar').addEventListener('click', () => (tocando ? pausar() : esperando ? continuar() : tocar()));
+  $('#bReiniciar').addEventListener('click', () => irPara(0));
+  $('#bTela').addEventListener('click', telaCheia);
+  $('#bEsconder').addEventListener('click', () => document.body.classList.add('sem-controles'));
+  $('#bInterativo').addEventListener('click', () => modoInterativo(!interativo));
+  $('#continuar').addEventListener('click', continuar);
+  $('#cVideo')?.addEventListener('click', () => { $('#capa').remove(); modoInterativo(false); irPara(0); });
+  $('#cTour')?.addEventListener('click', () => { $('#capa').remove(); modoInterativo(true); irPara(0); });
+  document.addEventListener('keydown', e => {
+    if (e.key === ' ') { e.preventDefault(); $('#bTocar').click(); }
+    else if (e.key === 'h' || e.key === 'H') document.body.classList.toggle('sem-controles');
+    else if (e.key === 'f' || e.key === 'F') telaCheia();
+    else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      const i = CAPITULOS.findIndex(c => c === [...CAPITULOS].reverse().find(c => t >= c.t - .01));
+      const n = CAPITULOS[Math.max(0, Math.min(CAPITULOS.length - 1, i + (e.key === 'ArrowRight' ? 1 : -1)))];
+      irPara(n.t);
+    }
+  });
+  // celular acompanha o dedo/mouse de leve (só fora da gravação)
+  document.addEventListener('pointermove', e => {
+    if (document.body.classList.contains('gravando') || matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+    const x = e.clientX / innerWidth - .5, y = e.clientY / innerHeight - .5;
+    $('#inclina').style.transform = `rotateY(${x * 10}deg) rotateX(${-y * 8}deg)`;
+  });
+}
+let ocioso = 0;
+function acordar() {
+  document.body.classList.remove('ocioso'); clearTimeout(ocioso);
+  ocioso = setTimeout(() => { if (tocando) document.body.classList.add('ocioso'); }, 2600);
+}
+['pointerdown', 'pointermove', 'keydown'].forEach(ev => addEventListener(ev, acordar, { passive: true }));
+function medirControles() { document.documentElement.style.setProperty('--alt-controles', $('#controles').offsetHeight + 'px'); }
+function modoInterativo(on) {
+  interativo = on;
+  document.body.classList.toggle('interativo', on);
+  $('#bInterativo').setAttribute('aria-pressed', String(on));
+  if (!on && esperando) continuar();
+}
+function telaCheia() {
+  const d = document;
+  if (d.fullscreenElement) d.exitFullscreen(); else d.documentElement.requestFullscreen && d.documentElement.requestFullscreen().catch(() => {});
+}
+function encaixar() {   // escala o palco 1080 × 1920 para caber na janela
+  const folga = document.body.classList.contains('gravando') ? 0 : 16;
+  const s = Math.min((innerWidth - folga) / 1080, (innerHeight - folga) / 1920);
+  Object.assign($('#palco').style, { left: '50%', top: '50%', transformOrigin: '50% 50%', transform: `translate(-50%, -50%) scale(${s})` });
+}
+
+/* ---------- partida ---------- */
+const GRAVANDO = new URLSearchParams(location.search).has('gravar');
+if (GRAVANDO) { document.body.classList.add('gravando'); $('#capa').remove(); }
+montar();
+montarControles();
+addEventListener('resize', () => { encaixar(); medirControles(); });
+encaixar(); medirControles();
+aplicar(0);
+// Para o gravar-video.js: espera fonte e imagens e mostra o quadro do segundo pedido.
+window.pronto = Promise.all([document.fonts.ready, ...[...document.images].map(i => i.decode().catch(() => {}))]);
+window.renderizar = seg => aplicar(seg);
+window.DURACAO = DURACAO;
+</script>
+</body>
+</html>

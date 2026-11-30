@@ -139,6 +139,15 @@ Arquivos: `docs/giro-foco/codigo-atual/Codigo-apps-script.gs` (Apps Script) e `a
   (▲/▼, antes "Giro zero 28%" aparecia em verde); etiqueta do cliente "▲ Era giro zero no dia 1" (verde/vermelho);
   filtros de expurgo inteiros no celular; aba e título "Amarelos" iguais; curva com 1 ponto vira aviso; plural corrigido.
 
+### 2.5 Vídeo/apresentação para o comercial (30/11/2026)
+
+- Pasta `giro-foco/apresentacao/`: animação vertical 1080×1920 (~45 s) no estilo do vídeo de referência do usuário
+  (celular 3D inclinado com as telas do site, frases palavra por palavra, adesivos, fundo trocando verde/preto/vermelho).
+  `Rota-em-Foco.mp4` (pronto) e `Rota-em-Foco-apresentacao.html` (arquivo único; "Assistir" ou "Modo interativo", que para
+  em cada passo e mostra onde tocar). Roteiro com falas: `ROTEIRO.md`.
+- Prints com dados **fictícios** (Carlos Mendes, Bar do Zé…): `capturar-telas.js` → `converter-telas.py` → `montar.js` →
+  `gravar-video.js` (Web Animations seekable, quadro a quadro + ffmpeg). Mudou o site? Rodar os quatro de novo.
+
 ### 2.2 Formato da base colada pelo admin (planilha da empresa, copiada do Excel)
 
 23 colunas separadas por tabulação, com cabeçalho:
