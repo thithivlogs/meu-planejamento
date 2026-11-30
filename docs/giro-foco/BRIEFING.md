@@ -147,6 +147,11 @@ Arquivos: `docs/giro-foco/codigo-atual/Codigo-apps-script.gs` (Apps Script) e `a
   em cada passo e mostra onde tocar). Roteiro com falas: `ROTEIRO.md`.
 - Prints com dados **fictícios** (Carlos Mendes, Bar do Zé…): `capturar-telas.js` → `converter-telas.py` → `montar.js` →
   `gravar-video.js` (Web Animations seekable, quadro a quadro + ffmpeg). Mudou o site? Rodar os quatro de novo.
+- **Narração e formato horizontal (30/11):** voz "Luan" (ElevenLabs, eleven_v4, pt-BR; a voz "Gabriel" foi descartada
+  porque internamente se chama "Neymar" = imita pessoa famosa). Uma fala por cena em `voz/01..11.mp3`; `DUR_FALA` no
+  `index.html` define a duração de cada cena (total ~1 min 4 s). `?formato=horizontal|vertical` (sem parâmetro: janela
+  deitada = horizontal). Vídeos: `Rota-em-Foco-vertical.mp4` e `Rota-em-Foco-horizontal.mp4` (`gravar-video.js <formato>`
+  mistura as falas com adelay + loudnorm). FDS falado como "éfe dê ésse" (conferido por transcrição).
 
 ### 2.2 Formato da base colada pelo admin (planilha da empresa, copiada do Excel)
 

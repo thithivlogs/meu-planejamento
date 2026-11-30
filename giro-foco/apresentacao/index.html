@@ -32,6 +32,18 @@ body { font-family: "Archivo", "Inter", system-ui, sans-serif; color: #fff; -web
   background: var(--escuro); border-radius: 0; }
 body:not(.gravando) #palco { box-shadow: 0 30px 120px rgba(0,0,0,.6); }
 
+/* ---------- formato horizontal (TV / projetor, 1920 × 1080) ---------- */
+body.horizontal #palco { width: 1920px; height: 1080px; }
+body.horizontal .topo { justify-content: flex-start; left: 110px; right: auto; top: 64px; }
+body.horizontal .frase { right: auto; width: 840px; }
+body.horizontal .frase.colE { left: 110px; text-align: left; }
+body.horizontal .frase.colD { left: 960px; text-align: left; }
+body.horizontal .frase small { font-size: 40px; margin-top: 20px; }
+body.horizontal .cena3d { perspective-origin: 50% 50%; }
+body.horizontal .final { top: 150px; }
+body.horizontal .final h2 { font-size: 150px; margin-top: 40px; }
+body.horizontal .final .cta { margin-top: 56px; }
+
 /* fundos: cada troca de cor é uma camada nova que "abre" em círculo a partir do celular */
 .camada { position: absolute; inset: 0; }
 .camada.escuro { background: radial-gradient(90% 60% at 70% 62%, #0b3a23 0%, var(--escuro) 62%); }
@@ -199,7 +211,7 @@ body.gravando .capa, body.gravando .dica-tour { display: none !important; }
   <div class="linha">
     <button id="bTocar" aria-label="Tocar"><svg viewBox="0 0 24 24"><path id="icTocar" d="M7 4v16l13-8z"/></svg></button>
     <div class="barra" id="barra" aria-label="Linha do tempo"><div class="trilho"></div><div class="feito" id="feito"></div></div>
-    <span class="tempo" id="tempo">0:00 / 0:45</span>
+    <span class="tempo" id="tempo">0:00</span>
   </div>
   <div class="linha caps">
     <div class="capitulos" id="capitulos" style="flex:1"></div>
@@ -207,6 +219,8 @@ body.gravando .capa, body.gravando .dica-tour { display: none !important; }
   <div class="linha">
     <button id="bInterativo" aria-pressed="false">Interativo</button>
     <button id="bReiniciar">Do começo</button>
+    <button id="bSom" aria-pressed="false">Som ligado</button>
+    <button id="bFormato">Horizontal</button>
     <button id="bTela">Tela cheia</button>
     <button id="bEsconder" title="Esconde os controles para gravar a tela (H mostra de novo)">Esconder (H)</button>
   </div>
@@ -215,7 +229,7 @@ body.gravando .capa, body.gravando .dica-tour { display: none !important; }
 <div class="capa" id="capa">
   <div>
     <b>Rota em Foco<br>como usar no celular</b>
-    <p>Assista como vídeo (45 s) ou no modo interativo, tocando no celular passo a passo.</p>
+    <p>Assista com narração (1 min) ou no modo interativo, tocando no celular passo a passo. Ligue o som.</p>
     <div class="botoes">
       <button class="pri" id="cVideo">▶ Assistir</button>
       <button class="sec" id="cTour">Modo interativo</button>
@@ -236,7 +250,27 @@ const TELAS = {
 };
 const FOTOS = { h600: 'telas/heineken-600.png', a600: 'telas/amstel-600.png', hln: 'telas/heineken-ln.png', hlata: 'telas/heineken-lata-350.png' };
 
-const DURACAO = 45;   // segundos
+// Formato: ?formato=horizontal (TV/projetor, 1920 × 1080) ou ?formato=vertical (celular, 1080 × 1920).
+// Sem escolher: horizontal quando a janela é mais larga que alta.
+const PARAM = new URLSearchParams(location.search);
+const GRAVANDO = PARAM.has('gravar');
+const HORIZONTAL = PARAM.get('formato') ? PARAM.get('formato') === 'horizontal' : (innerWidth > innerHeight && !PARAM.has('gravar'));
+const LARG = HORIZONTAL ? 1920 : 1080, ALT = HORIZONTAL ? 1080 : 1920;
+document.body.classList.toggle('horizontal', HORIZONTAL);
+
+// Narração (voz/01.mp3 … 11.mp3, uma por cena). Duração de cada fala em segundos:
+const DUR_FALA = [5.49, 4.36, 4.21, 5.64, 5.15, 5.49, 4.44, 3.24, 4.96, 3.97, 7.08];
+const ORIG = [0, 4, 8.2, 12, 16.4, 20.6, 25.6, 28.7, 32.3, 37.4, 41, 45];   // início das cenas na versão sem voz
+const ATRASO_FALA = .35;   // a fala começa logo depois da troca de cena
+const CENA = [];
+let soma = 0;
+DUR_FALA.forEach((f, k) => {
+  const d = Math.max(ORIG[k + 1] - ORIG[k], f + ATRASO_FALA + (k === DUR_FALA.length - 1 ? 1.2 : .55));
+  CENA.push({ s: +soma.toFixed(2), d: +d.toFixed(2) }); soma += d;
+});
+const DURACAO = +soma.toFixed(2);
+const ARQ_FALA = ['voz/01.mp3', 'voz/02.mp3', 'voz/03.mp3', 'voz/04.mp3', 'voz/05.mp3', 'voz/06.mp3', 'voz/07.mp3', 'voz/08.mp3', 'voz/09.mp3', 'voz/10.mp3', 'voz/11.mp3'];
+const NARRACAO = DUR_FALA.map((d, k) => ({ arquivo: ARQ_FALA[k], ini: +(CENA[k].s + ATRASO_FALA).toFixed(2), dur: d }));
 
 /* ============================================================================
    MOTOR: tudo é Web Animations com atraso a partir do 0 → dá para pausar, pular e gravar quadro a quadro.
@@ -278,8 +312,8 @@ function particulas() {
 /* ---------- frases ---------- */
 // Texto com marcação simples: "|" quebra linha; [v:palavra] verde; [a:palavra] amarelo; [b:palavra] bloco vermelho; [g:palavra] bloco verde.
 function frase(texto, ini, fim, { lado = '', top = 250, tam = 124, sub = '' } = {}) {
-  const el = cria('div', 'frase ' + lado, '', $('#frases'));
-  el.style.top = top + 'px'; el.style.fontSize = tam + 'px';
+  const el = cria('div', 'frase ' + (HORIZONTAL ? (lado === 'dir' ? 'colD' : 'colE') : lado), '', $('#frases'));
+  el.style.top = (HORIZONTAL ? 230 : top) + 'px'; el.style.fontSize = (HORIZONTAL ? Math.round(tam * .86) : tam) + 'px';
   let k = 0;
   el.innerHTML = texto.split('|').map(linha => '<span class="ln">' + linha.trim().split(' ').map(p => {
     const m = p.match(/^\[(\w):([^\]]+)\](.*)$/);   // [b:palavra]. → palavra destacada + pontuação
@@ -333,7 +367,7 @@ function toque(x, y, t) {
 }
 
 /* ---------- adesivos ---------- */
-function adesivo(html, x, y, ini, fim, { rot = 0, z = 14, de = 'baixo', bob = 14 } = {}) {
+function adesivo(html, [x, y], ini, fim, { rot = 0, z = 14, de = 'baixo', bob = 14 } = {}) {
   const a = cria('div', 'adesivo', `<span class="fl">${html}</span>`, $('#adesivos'));
   Object.assign(a.style, { left: x + 'px', top: y + 'px', zIndex: z });
   const vem = { baixo: 'translate(0,120px)', esq: 'translate(-160px,0)', dir: 'translate(160px,0)', cel: 'translate(0,0)' }[de];
@@ -354,141 +388,153 @@ const IC = {
 };
 
 /* ============================================================================
-   CENAS — tempo em segundos. Cada capítulo: onde começa, onde para no modo interativo e onde tocar.
+   CENAS. Cada cena dura o tempo da fala dela (voz/NN.mp3) + um respiro; os efeitos de dentro da cena
+   acompanham (função T). Posições: P(vertical, horizontal). Mudou uma fala? Atualize DUR_FALA.
    ============================================================================ */
+// tempo original de cada efeito (versão de 45 s) → tempo na cena nova, esticado na mesma proporção
+const T = (k, tOrig) => CENA[k].s + (tOrig - ORIG[k]) * CENA[k].d / (ORIG[k + 1] - ORIG[k]);
+const ESTICA = k => CENA[k].d / (ORIG[k + 1] - ORIG[k]);
+const P = (v, h) => (HORIZONTAL ? h : v);
+
 const CAPITULOS = [
-  { t: 0, nome: 'Abertura', para: 3.7 },
-  { t: 4, nome: 'Entrar', para: 6.3, alvo: { x: 50, y: 75, dica: 'Toque em “Entrar”' } },
-  { t: 8.2, nome: 'Escolher o painel', para: 11.1, alvo: { x: 50, y: 44, dica: 'Toque em “Giro de refrigeração”' } },
-  { t: 12, nome: 'Carteira', para: 15.9 },
-  { t: 16.4, nome: 'Quem cobrar', para: 20.2 },
-  { t: 20.6, nome: 'Informar venda', para: 22.3, alvo: { x: 26, y: 33, dica: 'Escolha a embalagem vendida' } },
-  { t: 25.6, nome: 'Amarelos', para: 28.3 },
-  { t: 28.7, nome: 'Evolução', para: 31.9 },
-  { t: 32.3, nome: 'FDS', para: 34.4, alvo: { x: 50, y: 50, dica: 'Toque na garrafa que o cliente comprou' } },
-  { t: 37.4, nome: 'Supervisor', para: 40.6 },
-  { t: 41, nome: 'Final', para: DURACAO },
-];
+  { k: 0, nome: 'Abertura', para: 3.7 },
+  { k: 1, nome: 'Entrar', para: 6.3, alvo: { x: 50, y: 75, dica: 'Toque em “Entrar”' } },
+  { k: 2, nome: 'Escolher o painel', para: 11.1, alvo: { x: 50, y: 44, dica: 'Toque em “Giro de refrigeração”' } },
+  { k: 3, nome: 'Carteira', para: 15.9 },
+  { k: 4, nome: 'Quem cobrar', para: 20.2 },
+  { k: 5, nome: 'Informar venda', para: 22.3, alvo: { x: 26, y: 33, dica: 'Escolha a embalagem vendida' } },
+  { k: 6, nome: 'Amarelos', para: 28.3 },
+  { k: 7, nome: 'Evolução', para: 31.9 },
+  { k: 8, nome: 'FDS', para: 34.4, alvo: { x: 50, y: 50, dica: 'Toque na garrafa que o cliente comprou' } },
+  { k: 9, nome: 'Supervisor', para: 40.6 },
+  { k: 10, nome: 'Final', para: 45 },
+].map(c => Object.assign(c, { t: CENA[c.k].s, para: c.k === 10 ? DURACAO
+  // com toque: para logo antes do toque (a fala continua depois); sem toque: espera a fala terminar
+  : c.alvo ? T(c.k, c.para) : Math.max(T(c.k, c.para), NARRACAO[c.k].ini + NARRACAO[c.k].dur + .1) }));
 
 function montar() {
   particulas();
-  // poses do celular (x, y no palco; giros em graus)
-  const P = {
+  // poses do celular (x, y no palco; giros em graus). Horizontal: celular menor, ao lado do texto.
+  const PO = HORIZONTAL ? {
+    fora: { x: 1300, y: 1200, ry: -40, rx: 20, rz: 18, s: .7 },
+    dir: { x: 1110, y: -20, ry: -20, rx: 8, rz: 4, s: .78 },
+    esq: { x: 290, y: -20, ry: 20, rx: 8, rz: -4, s: .78 },
+    perto: { x: 1080, y: -10, ry: -14, rx: 4, rz: 2, s: .86 },
+    finalBaixo: { x: 1420, y: 60, ry: -24, rx: 8, rz: 3, s: .56 },
+  } : {
     fora: { x: 560, y: 2100, ry: -40, rx: 20, rz: 18, s: .9 },
     dir: { x: 470, y: 690, ry: -20, rx: 8, rz: 4, s: 1 },
-    dirBaixo: { x: 480, y: 740, ry: -24, rx: 10, rz: 6, s: 1 },
     esq: { x: 70, y: 700, ry: 20, rx: 8, rz: -4, s: 1 },
-    centro: { x: 272, y: 640, ry: -6, rx: 6, rz: 0, s: 1.02 },
     perto: { x: 250, y: 600, ry: -14, rx: 4, rz: 2, s: 1.12 },
     finalBaixo: { x: 272, y: 1500, ry: -10, rx: 30, rz: 0, s: .7 },
   };
 
-  /* 0 · ABERTURA (0–4 s) */
+  /* 0 · ABERTURA */
   fundo('escuro', 0);
-  poseAtual = P.fora;
+  poseAtual = PO.fora;
   mostraTela('entradaVazia', 0, { dur: .01 });
-  moveCelular(P.dir, .5, 1.4);
-  frase('Sua [v:rota] | inteira | no [b:celular].', .3, 4.0, { sub: 'Giro de refrigeração + FDS num link só.' });
-  adesivo(`<span class="chip escuro">${IC.celular}Sem app pra baixar</span>`, 90, 1480, 2.0, 3.9, { rot: -6, de: 'esq' });
+  moveCelular(PO.dir, T(0, .5), 1.4);
+  frase('Sua [v:rota] | inteira | no [b:celular].', T(0, .3), CENA[0].s + CENA[0].d, { sub: 'Giro de refrigeração + FDS num link só.' });
+  adesivo(`<span class="chip escuro">${IC.celular}Sem app pra baixar</span>`, P([90, 1480], [110, 800]), T(0, 2.0), T(0, 3.9), { rot: -6, de: 'esq' });
 
-  /* 1 · ENTRAR (4–8.2 s) */
-  fundo('verde', 4.0);
-  moveCelular(P.esq, 4.0, 1);
-  frase('Entra com | o [g:setor] | e a senha.', 4.2, 8.2, { lado: 'dir', sub: 'Supervisor entra com a mesa.' });
-  mostraTela('entrada', 4.9);
-  adesivo(`<span class="chip"><span>Vendedor<small>número do setor</small></span></span>`, 650, 1060, 5.2, 8.0, { rot: 5, de: 'dir' });
-  adesivo(`<span class="chip"><span>Supervisor<small>número da mesa</small></span></span>`, 650, 1290, 5.5, 8.0, { rot: -4, de: 'dir' });
-  toque(50, 75, 6.5);
-  adesivo(`<span class="chip verde">${IC.check}Fica conectado</span>`, 600, 1560, 6.9, 8.0, { rot: -3 });
+  /* 1 · ENTRAR */
+  fundo('verde', CENA[1].s);
+  moveCelular(PO.esq, CENA[1].s, 1);
+  frase('Entra com | o [g:setor] | e a senha.', T(1, 4.2), CENA[1].s + CENA[1].d, { lado: 'dir', sub: 'Supervisor entra com a mesa.' });
+  mostraTela('entrada', T(1, 4.9));
+  adesivo(`<span class="chip"><span>Vendedor<small>número do setor</small></span></span>`, P([650, 1060], [960, 730]), T(1, 5.2), T(1, 8.0), { rot: 5, de: 'dir' });
+  adesivo(`<span class="chip"><span>Supervisor<small>número da mesa</small></span></span>`, P([650, 1290], [1300, 730]), T(1, 5.5), T(1, 8.0), { rot: -4, de: 'dir' });
+  toque(50, 75, T(1, 6.5));
+  adesivo(`<span class="chip verde">${IC.check}Fica conectado</span>`, P([600, 1560], [1020, 900]), T(1, 6.9), T(1, 8.0), { rot: -3 });
 
-  /* 2 · ESCOLHA (8.2–12 s) */
-  fundo('escuro', 8.2, 30, 60);
-  moveCelular(P.dir, 8.2, 1);
-  mostraTela('escolha', 7.4 + 1.2);
-  frase('[a:Um] link. | Dois | painéis.', 8.4, 12.0);
-  adesivo(`<span class="chip"><i class="bola"></i>Refrigeração<br>atualizada hoje</span>`, 60, 1150, 9.2, 11.9, { rot: -5, de: 'esq' });
-  adesivo(`<span class="chip escuro"><i class="bola"></i>FDS atualizado hoje</span>`, 60, 1440, 9.6, 11.9, { rot: 4, de: 'esq' });
-  toque(50, 44, 11.3);
+  /* 2 · ESCOLHA */
+  fundo('escuro', CENA[2].s, 30, 60);
+  moveCelular(PO.dir, CENA[2].s, 1);
+  mostraTela('escolha', T(2, 8.6));
+  frase('[a:Um] link. | Dois | painéis.', T(2, 8.4), CENA[2].s + CENA[2].d);
+  adesivo(`<span class="chip"><i class="bola"></i>Refrigeração<br>atualizada hoje</span>`, P([60, 1150], [110, 700]), T(2, 9.2), T(2, 11.9), { rot: -5, de: 'esq' });
+  adesivo(`<span class="chip escuro"><i class="bola"></i>FDS atualizado hoje</span>`, P([60, 1440], [520, 740]), T(2, 9.6), T(2, 11.9), { rot: 4, de: 'esq' });
+  toque(50, 44, T(2, 11.3));
 
-  /* 3 · CARTEIRA (12–16.4 s) */
-  fundo('verde', 12.0, 30, 55);
-  moveCelular(P.esq, 12.0, 1);
-  mostraTela('carteira', 11.6);
-  frase('Sua carteira | [g:por_cor].', 12.2, 16.4, { lado: 'dir', sub: 'Giro zero, baixo e eficiente na hora.' });
-  adesivo(`<div class="bloco3d" style="background:#d0142f;--s:rgba(208,20,47,.6)">21%<br>zero</div>`, 650, 1020, 13.0, 16.2, { rot: -8, de: 'cel' });
-  adesivo(`<div class="bloco3d" style="background:#e8590c;--s:rgba(232,89,12,.6)">29%<br>baixo</div>`, 820, 1200, 13.25, 16.2, { rot: 6, de: 'cel' });
-  adesivo(`<div class="bloco3d" style="background:#008240;--s:rgba(0,130,64,.6)">50%<br>eficiente</div>`, 670, 1390, 13.5, 16.2, { rot: -3, de: 'cel' });
-  adesivo(`<span class="chip"><span>Faltam <b>186 pacotes</b><small>para a meta do setor</small></span></span>`, 560, 1640, 14.4, 16.2, { rot: 2 });
+  /* 3 · CARTEIRA */
+  fundo('verde', CENA[3].s, 30, 55);
+  moveCelular(PO.esq, CENA[3].s, 1);
+  mostraTela('carteira', T(3, 11.6));
+  frase('Sua carteira | [g:por_cor].', T(3, 12.2), CENA[3].s + CENA[3].d, { lado: 'dir', sub: 'Giro zero, baixo e eficiente na hora.' });
+  adesivo(`<div class="bloco3d" style="background:#d0142f;--s:rgba(208,20,47,.6)">21%<br>zero</div>`, P([650, 1020], [110, 250]), T(3, 13.0), T(3, 16.2), { rot: -8, de: 'cel' });
+  adesivo(`<div class="bloco3d" style="background:#e8590c;--s:rgba(232,89,12,.6)">29%<br>baixo</div>`, P([820, 1200], [150, 450]), T(3, 13.25), T(3, 16.2), { rot: 6, de: 'cel' });
+  adesivo(`<div class="bloco3d" style="background:#008240;--s:rgba(0,130,64,.6)">50%<br>eficiente</div>`, P([670, 1390], [90, 650]), T(3, 13.5), T(3, 16.2), { rot: -3, de: 'cel' });
+  adesivo(`<span class="chip"><span>Faltam <b>186 pacotes</b><small>para a meta do setor</small></span></span>`, P([560, 1640], [960, 740]), T(3, 14.4), T(3, 16.2), { rot: 2 });
 
-  /* 4 · QUEM COBRAR (16.4–20.6 s) */
-  fundo('escuro', 16.4, 75, 55);
-  moveCelular(P.perto, 16.4, 1.1);
-  mostraTela('lista', 16.2, { dur: .01 });
-  rolaTela('lista', 16.9, 3.3, 1900);
-  frase('Sabe quem | [b:cobrar] primeiro.', 16.6, 20.6, { tam: 116 });
-  adesivo(`<span class="chip vermelho">▼ Era baixo desempenho no dia 1</span>`, 50, 1180, 17.6, 20.4, { rot: -4, de: 'esq' });
-  adesivo(`<span class="chip verde">▲ Era giro zero no dia 1</span>`, 330, 1700, 18.3, 20.4, { rot: 3, de: 'dir' });
+  /* 4 · QUEM COBRAR */
+  fundo('escuro', CENA[4].s, 75, 55);
+  moveCelular(PO.perto, CENA[4].s, 1.1);
+  mostraTela('lista', T(4, 16.2), { dur: .01 });
+  rolaTela('lista', T(4, 16.9), 3.3 * ESTICA(4), 1900);
+  frase('Sabe quem | [b:cobrar] primeiro.', T(4, 16.6), CENA[4].s + CENA[4].d, { tam: 116 });
+  adesivo(`<span class="chip vermelho">▼ Era baixo desempenho no dia 1</span>`, P([50, 1180], [110, 700]), T(4, 17.6), T(4, 20.4), { rot: -4, de: 'esq' });
+  adesivo(`<span class="chip verde">▲ Era giro zero no dia 1</span>`, P([330, 1700], [260, 860]), T(4, 18.3), T(4, 20.4), { rot: 3, de: 'esq' });
 
-  /* 5 · INFORMAR VENDA (20.6–25.6 s) */
-  fundo('vermelho', 20.6, 50, 70);
-  moveCelular(P.dir, 20.6, 1);
-  mostraTela('venda', 20.8, { sobe: true });
-  frase('Vendeu? | Informa em | [g:3_toques].', 21.0, 25.6, { sub: 'Embalagem, quantos pacotes e pronto.' });
-  toque(26, 33, 22.5);
-  adesivo(`<span class="chip"><img src="${FOTOS.h600}" alt="" style="height:76px">600ml c/12</span>`, 60, 1190, 22.6, 25.4, { rot: -5, de: 'esq' });
-  toque(88, 45, 23.3);
-  adesivo(`<div class="selo">+3<br><small style="font-size:30px">pacotes</small></div>`, 90, 1450, 23.4, 25.4, { rot: -10, de: 'cel' });
-  toque(88, 45, 23.8);
+  /* 5 · INFORMAR VENDA */
+  fundo('vermelho', CENA[5].s, 50, 70);
+  moveCelular(PO.dir, CENA[5].s, 1);
+  mostraTela('venda', T(5, 20.8), { sobe: true });
+  frase('Vendeu? | Informa em | [g:3_toques].', T(5, 21.0), CENA[5].s + CENA[5].d, { sub: 'Embalagem, quantos pacotes e pronto.' });
+  toque(26, 33, T(5, 22.5));
+  adesivo(`<span class="chip"><img src="${FOTOS.h600}" alt="" style="height:76px">600ml c/12</span>`, P([60, 1190], [110, 760]), T(5, 22.6), T(5, 25.4), { rot: -5, de: 'esq' });
+  toque(88, 45, T(5, 23.3));
+  adesivo(`<div class="selo">+3<br><small style="font-size:30px">pacotes</small></div>`, P([90, 1450], [620, 700]), T(5, 23.4), T(5, 25.4), { rot: -10, de: 'cel' });
+  toque(88, 45, T(5, 23.8));
 
-  /* 6 · AMARELOS (25.6–28.7 s) */
-  fundo('escuro', 25.6, 70, 50);
-  moveCelular(P.esq, 25.6, 1);
-  mostraTela('amarelos', 25.7);
-  frase('Fica | [a:amarelo] | até faturar.', 25.8, 28.7, { lado: 'dir' });
-  adesivo(`<span class="chip amarelo">${IC.caixa}<span>3 × 600ml c/12<small>previsão: amanhã</small></span></span>`, 470, 1220, 26.6, 28.5, { rot: 4, de: 'dir' });
-  adesivo(`<span class="chip escuro">${IC.check}Ninguém perde o lançamento</span>`, 360, 1570, 27.1, 28.5, { rot: -3, de: 'dir' });
+  /* 6 · AMARELOS */
+  fundo('escuro', CENA[6].s, 70, 50);
+  moveCelular(PO.esq, CENA[6].s, 1);
+  mostraTela('amarelos', T(6, 25.7));
+  frase('Fica | [a:amarelo] | até faturar.', T(6, 25.8), CENA[6].s + CENA[6].d, { lado: 'dir' });
+  adesivo(`<span class="chip amarelo">${IC.caixa}<span>3 × 600ml c/12<small>previsão: amanhã</small></span></span>`, P([470, 1220], [960, 720]), T(6, 26.6), T(6, 28.5), { rot: 4, de: 'dir' });
+  adesivo(`<span class="chip escuro">${IC.check}Ninguém perde o lançamento</span>`, P([360, 1570], [960, 900]), T(6, 27.1), T(6, 28.5), { rot: -3, de: 'dir' });
 
-  /* 7 · EVOLUÇÃO (28.7–32.3 s) */
-  fundo('verde', 28.7, 30, 60);
-  moveCelular(P.dir, 28.7, 1);
-  mostraTela('evolucao', 28.8);
-  frase('Vê o mês | [g:evoluir].', 28.9, 32.3, { sub: 'Comparado com o dia 1.' });
+  /* 7 · EVOLUÇÃO */
+  fundo('verde', CENA[7].s, 30, 60);
+  moveCelular(PO.dir, CENA[7].s, 1);
+  mostraTela('evolucao', T(7, 28.8));
+  frase('Vê o mês | [g:evoluir].', T(7, 28.9), CENA[7].s + CENA[7].d, { sub: 'Comparado com o dia 1.' });
   const g = adesivo(`<div class="grafico"><svg viewBox="0 0 300 140"><path d="M0 120 L300 120" stroke="#e1e8e3" stroke-width="2"/>
       <path class="linha-g" d="M10 30 C80 40 120 60 160 75 S250 100 290 108" fill="none" stroke="#c8102e" stroke-width="8" stroke-linecap="round"/>
       <path class="linha-v" d="M10 110 C80 100 120 80 160 62 S250 30 290 22" fill="none" stroke="#008240" stroke-width="8" stroke-linecap="round"/></svg>
-      <div style="color:#0f1f17;font-weight:800;font-size:34px;margin-top:6px">▼ giro zero · ▲ eficiente</div></div>`, 50, 1150, 29.6, 32.0, { rot: -4, de: 'esq' });
+      <div style="color:#0f1f17;font-weight:800;font-size:34px;margin-top:6px">▼ giro zero · ▲ eficiente</div></div>`, P([50, 1150], [560, 640]), T(7, 29.6), T(7, 32.0), { rot: -4, de: 'esq' });
   g.querySelectorAll('path.linha-g, path.linha-v').forEach((p, i) => {
-    p.style.strokeDasharray = '400'; anim(p, [{ strokeDashoffset: 400 }, { strokeDashoffset: 0 }], 30.0 + i * .2, 1.2, 'saida');
+    p.style.strokeDasharray = '400'; anim(p, [{ strokeDashoffset: 400 }, { strokeDashoffset: 0 }], T(7, 30.0 + i * .2), 1.2, 'saida');
   });
 
-  /* 8 · FDS (32.3–37.4 s) */
-  fundo('escuro', 32.3, 70, 60);
-  moveCelular(P.esq, 32.3, 1);
-  mostraTela('fds', 32.4);
-  mostraTela('fdsClientes', 33.6);
-  frase('No FDS: | toca na | [b:garrafa].', 32.5, 37.4, { lado: 'dir', sub: 'Marcou, ganhou os pontos.' });
-  toque(50, 50, 34.6);
-  mostraTela('fdsVendido', 34.9, { dur: .25 });
-  adesivo(`<img class="garrafa" src="${FOTOS.h600}" alt="">`, 650, 1010, 33.2, 37.2, { rot: 10, de: 'dir' });
-  adesivo(`<img class="garrafa" src="${FOTOS.a600}" alt="" style="height:260px">`, 880, 1180, 33.5, 37.2, { rot: -8, de: 'dir' });
-  adesivo(`<img class="garrafa" src="${FOTOS.hln}" alt="" style="height:240px">`, 700, 1400, 33.8, 37.2, { rot: 6, de: 'dir' });
-  adesivo(`<div class="moeda">+35<small>pts</small></div>`, 820, 1580, 35.0, 37.2, { rot: 8, de: 'cel', bob: 22 });
+  /* 8 · FDS */
+  fundo('escuro', CENA[8].s, 70, 60);
+  moveCelular(PO.esq, CENA[8].s, 1);
+  mostraTela('fds', T(8, 32.4));
+  mostraTela('fdsClientes', T(8, 33.6));
+  frase('No FDS: | toca na | [b:garrafa].', T(8, 32.5), CENA[8].s + CENA[8].d, { lado: 'dir', sub: 'Marcou, ganhou os pontos.' });
+  toque(50, 50, T(8, 34.6));
+  mostraTela('fdsVendido', T(8, 34.9), { dur: .25 });
+  adesivo(`<img class="garrafa" src="${FOTOS.h600}" alt="">`, P([650, 1010], [90, 200]), T(8, 33.2), T(8, 37.2), { rot: 10, de: P('dir', 'esq') });
+  adesivo(`<img class="garrafa" src="${FOTOS.a600}" alt="" style="height:260px">`, P([880, 1180], [210, 480]), T(8, 33.5), T(8, 37.2), { rot: -8, de: P('dir', 'esq') });
+  adesivo(`<img class="garrafa" src="${FOTOS.hln}" alt="" style="height:240px">`, P([700, 1400], [70, 700]), T(8, 33.8), T(8, 37.2), { rot: 6, de: P('dir', 'esq') });
+  adesivo(`<div class="moeda">+35<small>pts</small></div>`, P([820, 1580], [990, 730]), T(8, 35.0), T(8, 37.2), { rot: 8, de: 'cel', bob: 22 });
 
-  /* 9 · SUPERVISOR (37.4–41 s) */
-  fundo('verde', 37.4, 30, 60);
-  moveCelular(P.dir, 37.4, 1);
-  mostraTela('equipe', 37.5);
-  frase('Supervisor | vê a [g:mesa] | toda.', 37.6, 41.0, { sub: 'Ranking e modo apresentação.' });
-  adesivo(`<span class="chip">${IC.pessoas}Cobrar primeiro</span>`, 60, 1200, 38.4, 40.8, { rot: -4, de: 'esq' });
-  adesivo(`<span class="chip escuro">${IC.tela}Modo reunião</span>`, 90, 1460, 38.8, 40.8, { rot: 3, de: 'esq' });
+  /* 9 · SUPERVISOR */
+  fundo('verde', CENA[9].s, 30, 60);
+  moveCelular(PO.dir, CENA[9].s, 1);
+  mostraTela('equipe', T(9, 37.5));
+  frase('Supervisor | vê a [g:mesa] | toda.', T(9, 37.6), CENA[9].s + CENA[9].d, { sub: 'Ranking e modo apresentação.' });
+  adesivo(`<span class="chip">${IC.pessoas}Cobrar primeiro</span>`, P([60, 1200], [110, 760]), T(9, 38.4), T(9, 40.8), { rot: -4, de: 'esq' });
+  adesivo(`<span class="chip escuro">${IC.tela}Modo reunião</span>`, P([90, 1460], [560, 790]), T(9, 38.8), T(9, 40.8), { rot: 3, de: 'esq' });
 
-  /* 10 · FINAL (41–45 s) */
-  fundo('escuro', 41.0, 50, 70);
-  moveCelular(P.finalBaixo, 41.0, 1.1, 'saida');
+  /* 10 · FINAL */
+  fundo('escuro', CENA[10].s, 50, 70);
+  moveCelular(PO.finalBaixo, CENA[10].s, 1.1, 'saida');
   const fim = $('#final');
-  anim(fim, [{ opacity: 0, transform: 'translateY(60px) scale(.96)', filter: 'blur(18px)' }, { opacity: 1, transform: 'translateY(0) scale(1)', filter: 'blur(0px)' }], 41.3, .9, 'saida');
-  anim($('.topo'), [{ opacity: 1 }, { opacity: 0 }], 41.0, .4, 'suave');
-  adesivo(`<span class="chip verde">${IC.baixar}Salva na tela inicial</span>`, 300, 1300, 42.6, 44.95, { rot: -3 });
+  anim(fim, [{ opacity: 0, transform: 'translateY(60px) scale(.96)', filter: 'blur(18px)' }, { opacity: 1, transform: 'translateY(0) scale(1)', filter: 'blur(0px)' }], T(10, 41.3), .9, 'saida');
+  anim($('.topo'), [{ opacity: 1 }, { opacity: 0 }], CENA[10].s, .4, 'suave');
+  adesivo(`<span class="chip verde">${IC.baixar}Salva na tela inicial</span>`, P([300, 1300], [770, 880]), T(10, 42.6), DURACAO - .05, { rot: -3 });
 
   CAPITULOS.forEach(c => {   // pontos que piscam (modo interativo) ficam dentro da tela do celular
     if (!c.alvo) return;
@@ -500,6 +546,24 @@ function montar() {
   });
 }
 
+/* ---------- narração: cada fala toca no seu trecho, acompanhando pausa, pulo de capítulo e modo interativo ---------- */
+let somLigado = true;
+const AUDIOS = [];
+function prepararAudio() {
+  NARRACAO.forEach(n => { const a = new Audio(n.arquivo); a.preload = 'auto'; AUDIOS.push(a); });
+}
+function sincronizarAudio() {
+  NARRACAO.forEach((n, i) => {
+    const a = AUDIOS[i]; if (!a) return;
+    const dentro = tocando && somLigado && t >= n.ini && t < n.ini + n.dur;
+    if (dentro) {
+      const alvo = t - n.ini;
+      if (Math.abs(a.currentTime - alvo) > .25) a.currentTime = alvo;
+      if (a.paused) a.play().catch(() => {});
+    } else if (!a.paused) a.pause();
+  });
+}
+
 /* ============================================================================
    CONTROLE DO TEMPO
    ============================================================================ */
@@ -508,6 +572,7 @@ function aplicar(seg) {
   t = Math.max(0, Math.min(DURACAO, seg));
   ANIMS.forEach(a => { a.currentTime = t * 1000; });
   atualizarUI();
+  if (!GRAVANDO) sincronizarAudio();
 }
 function quadro(agora) {
   if (!tocando) return;
@@ -526,10 +591,10 @@ function tocar() {
   limparEspera();
   tocando = true; ultimo = performance.now(); requestAnimationFrame(quadro); atualizarUI(); acordar();
 }
-function pausar() { tocando = false; atualizarUI(); }
+function pausar() { tocando = false; atualizarUI(); sincronizarAudio(); }
 function irPara(seg, tocarDepois = true) { limparEspera(); aplicar(seg); if (tocarDepois) tocar(); }
 function esperar(c) {
-  tocando = false; esperando = c;
+  tocando = false; esperando = c; sincronizarAudio();
   document.body.classList.add('esperando');
   $('#dicaTour').textContent = c.alvo ? c.alvo.dica : 'Toque em “Continuar”';
   if (c.botao) c.botao.classList.add('ativo');
@@ -571,6 +636,9 @@ function montarControles() {
   $('#bTocar').addEventListener('click', () => (tocando ? pausar() : esperando ? continuar() : tocar()));
   $('#bReiniciar').addEventListener('click', () => irPara(0));
   $('#bTela').addEventListener('click', telaCheia);
+  $('#bSom').addEventListener('click', () => { somLigado = !somLigado; $('#bSom').textContent = somLigado ? 'Som ligado' : 'Sem som'; sincronizarAudio(); });
+  $('#bFormato').textContent = HORIZONTAL ? 'Vertical' : 'Horizontal';
+  $('#bFormato').addEventListener('click', () => { const u = new URL(location.href); u.searchParams.set('formato', HORIZONTAL ? 'vertical' : 'horizontal'); location.href = u.href; });
   $('#bEsconder').addEventListener('click', () => document.body.classList.add('sem-controles'));
   $('#bInterativo').addEventListener('click', () => modoInterativo(!interativo));
   $('#continuar').addEventListener('click', continuar);
@@ -610,15 +678,15 @@ function telaCheia() {
   const d = document;
   if (d.fullscreenElement) d.exitFullscreen(); else d.documentElement.requestFullscreen && d.documentElement.requestFullscreen().catch(() => {});
 }
-function encaixar() {   // escala o palco 1080 × 1920 para caber na janela
+function encaixar() {   // escala o palco (1080 × 1920 ou 1920 × 1080) para caber na janela
   const folga = document.body.classList.contains('gravando') ? 0 : 16;
-  const s = Math.min((innerWidth - folga) / 1080, (innerHeight - folga) / 1920);
+  const s = Math.min((innerWidth - folga) / LARG, (innerHeight - folga) / ALT);
   Object.assign($('#palco').style, { left: '50%', top: '50%', transformOrigin: '50% 50%', transform: `translate(-50%, -50%) scale(${s})` });
 }
 
 /* ---------- partida ---------- */
-const GRAVANDO = new URLSearchParams(location.search).has('gravar');
 if (GRAVANDO) { document.body.classList.add('gravando'); $('#capa').remove(); }
+else prepararAudio();
 montar();
 montarControles();
 addEventListener('resize', () => { encaixar(); medirControles(); });
@@ -628,6 +696,7 @@ aplicar(0);
 window.pronto = Promise.all([document.fonts.ready, ...[...document.images].map(i => i.decode().catch(() => {}))]);
 window.renderizar = seg => aplicar(seg);
 window.DURACAO = DURACAO;
+window.NARRACAO = NARRACAO;
 </script>
 </body>
 </html>
