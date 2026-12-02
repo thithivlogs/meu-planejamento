@@ -691,9 +691,19 @@ dialog.folha.fechando::backdrop { opacity: 0; transition: opacity .2s; }
 .slide .qd table { font-size: 1em; }
 .slide .qd th { font-size: .8em; padding: .35em .4em; }
 .slide .qd td { padding: .32em .4em; border-bottom-color: #e6ece8; }
-.slide .qd td.st small { font-size: .72em; max-width: 9em; }
+/* com nomes: o vendedor fica na mesma linha do setor (cortado com …) para a linha não dobrar de altura */
+.slide .qd td.st { max-width: 0; width: 34%; overflow: hidden; text-overflow: ellipsis; }
+.slide .qd td.st small { display: inline; font-size: .8em; margin-left: .45em; max-width: none; }
+.slide .qd-mesa h4 small { font-size: .78em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
+.slide .qd-mesa h4 { flex-wrap: nowrap; }
 .slide .qd-rol { overflow: visible; }
-.slide .qd tr.tot td { background: #eef5f0; }
+.slide .qd tr.tot td { background: #eef5f0; color: #12201a; }
+/* No slide o cartão é sempre branco: cores fixas, sem depender do tema claro/escuro do aparelho */
+.slide .qd td { color: #12201a; }
+.slide .qd td.p, .slide .qd td.nada, .slide .qd td.st small, .slide .qd-mesa h4 small, .slide .qd-mesa h4 span, .slide .qd-k small { color: #5f6f66; }
+.slide .qd tr.tot td.ok.p { color: #006633; }
+.slide .qd td.zr.alto, .slide .qd-k.zr b, .slide .qd-k.zr small { color: #b00d28; }
+.slide .qd-mesa h4 { color: #12201a; }
 a.btn { text-decoration: none; }
 .slide .grafico text { fill: #cfe8d8; }
 .slide .grafico .bar-num { fill: #ff8d9c; }
@@ -1497,6 +1507,7 @@ function desenhar() {
   $('#principal').innerHTML = (vistas[estado.aba] || vistaCarteira)();
   pos3d();
   if (foco && $('#' + foco)) { const b = $('#' + foco); b.focus(); b.setSelectionRange(pos, pos); }
+  if (estado.aba === 'apresentar') ajustarQuadros($('#principal'));
   estado.animarBarra = false;
 }
 
@@ -1994,11 +2005,20 @@ function quadroMesaSetor(lista, { slide = false, modo = 'eq', nomes = true } = {
   if (!slide) return `<div class="qd">${kpis}<div class="qd-mesas">${cards}</div></div>`;
   // Slide: cada mesa vai para a coluna mais baixa (na ordem das mesas) e a letra diminui até tudo caber numa tela.
   const cols = mesas.length <= 1 ? 1 : mesas.length <= 4 ? 2 : 3;
-  const colunas = Array.from({ length: cols }, () => ({ h: 0, html: '' }));
   const cartoes = cards.split('<div class="qd-mesa">').slice(1).map(x => '<div class="qd-mesa">' + x);
-  cartoes.forEach((html, i) => { const c = colunas.reduce((a, b) => (b.h < a.h ? b : a)); c.h += pesos[i]; c.html += html; });
-  const maior = Math.max(...colunas.map(c => c.h));
-  const fs = Math.max(.6, Math.min(1.35, 34 / (maior * (nomes ? 2.5 : 2.08))));
+  const distribuir = ordem => {
+    const cs = Array.from({ length: cols }, () => ({ h: 0, itens: [] }));
+    ordem.forEach(i => { const c = cs.reduce((a, b) => (b.h < a.h ? b : a)); c.h += pesos[i]; c.itens.push(i); });
+    return cs;
+  };
+  const naOrdem = distribuir(cartoes.map((_, i) => i));
+  const maioresPrimeiro = distribuir(cartoes.map((_, i) => i).sort((a, b) => pesos[b] - pesos[a]));
+  const alto = cs => Math.max(...cs.map(c => c.h));
+  const colunas = (alto(maioresPrimeiro) < alto(naOrdem) - .5 ? maioresPrimeiro : naOrdem)
+    .map(c => ({ h: c.h, html: c.itens.sort((a, b) => a - b).map(i => cartoes[i]).join('') }));   // dentro da coluna, em ordem de mesa
+  const maior = alto(colunas);
+  // altura de cada linha em "letras": com nomes a linha tem duas linhas de texto
+  const fs = Math.max(.55, Math.min(1.35, 34 / (maior * 2.08)));   // estimativa; ajustarQuadros() acerta medindo
   return `<div class="qd qd-slide" style="--qd-fs:${fs.toFixed(3)}cqw">${kpis}
     <div class="qd-cols" style="grid-template-columns:repeat(${cols}, minmax(0, 1fr))">${colunas.map(c => `<div>${c.html}</div>`).join('')}</div></div>`;
 }
@@ -2257,6 +2277,19 @@ function vistaApresentar() {
   </div>`;
 }
 
+/* Quadro no slide: depois de desenhado, mede e diminui a letra até todas as mesas caberem (com ou sem nomes). */
+function ajustarQuadros(raiz) {
+  (raiz || document).querySelectorAll('.qd-slide').forEach(qd => {
+    const caixa = qd.parentElement;
+    if (!caixa || !caixa.clientHeight) return;
+    let fs = 1.4;   // começa grande e diminui até caber: usa o maior tamanho possível
+    qd.style.setProperty('--qd-fs', fs + 'cqw');
+    for (let i = 0; i < 40 && qd.scrollHeight > caixa.clientHeight + 1 && fs > .4; i++) {
+      fs *= .94; qd.style.setProperty('--qd-fs', fs.toFixed(3) + 'cqw');
+    }
+  });
+}
+
 /* ---------- tela cheia ---------- */
 let slideAtual = 0;
 function abrirSlides(i) {
@@ -2290,6 +2323,7 @@ function mostrarSlide() {
   const n = (estado.slides || []).length;
   $('#deckSlide').innerHTML = estado.slides[slideAtual] || '';
   $('#deckNum').textContent = (slideAtual + 1) + ' / ' + n;
+  ajustarQuadros($('#deckSlide'));
   $('#deckSlide').classList.remove('entra'); void $('#deckSlide').offsetWidth; $('#deckSlide').classList.add('entra');
 }
 function mudarSlide(d) { const n = (estado.slides || []).length; slideAtual = Math.max(0, Math.min(n - 1, slideAtual + d)); mostrarSlide(); }
@@ -2678,6 +2712,7 @@ document.addEventListener('click', async e => {
     let el = $('#impressao'); if (!el) { el = document.createElement('div'); el.id = 'impressao'; document.body.appendChild(el); }
     el.innerHTML = (estado.slides || []).map(x => `<div class="slide">${x}</div>`).join('');
     document.body.classList.add('imprimindo');
+    ajustarQuadros(el);
     setTimeout(() => { window.print(); document.body.classList.remove('imprimindo'); }, 60);
     return;
   }

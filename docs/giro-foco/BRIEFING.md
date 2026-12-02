@@ -206,6 +206,10 @@ seletor "Mesa" que escondia o "Todas" (agora mesa/setor vazio fica fora dos sele
   Quadro refeito no formato da apresentação da operação: faixa de totais (TT EQUIPAMENTOS · GIRO OK · GIRO BAIXO ·
   GIRO ZERO com %) e **um cartão por mesa** (Total + setores). No slide "Status por mesa" **todas as mesas cabem numa
   tela**: cada mesa vai para a coluna mais baixa e a letra é calculada pela quantidade de linhas (`quadroMesaSetor`).
+- **Correção (02/12):** no tema escuro a linha Total do slide sumia (cor do tema sobre cartão branco) → cores fixas
+  no slide. Com nomes a última mesa estourava → nome do vendedor na mesma linha do setor (com …) e `ajustarQuadros()`
+  mede o slide já desenhado e diminui a letra até caber (começa em 1,4cqw); mesas distribuídas comparando a ordem
+  normal e "maiores primeiro".
 
 ## 3. Acesso (sem login de plataforma)
 
