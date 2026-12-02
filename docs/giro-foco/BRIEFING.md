@@ -201,6 +201,11 @@ seletor "Mesa" que escondia o "Todas" (agora mesa/setor vazio fica fora dos sele
   Giro Baixo, Giro Zero e %; Refrigeradores ou Clientes) no Dia a dia e como slide. Apresentar tem **"Só números |
   Com nomes"** (padrão: só números de setor e mesa, para matinal; vale para slides, quadro e resumo do WhatsApp;
   lembrado em `giro_ap_nomes`). Nomes continuam aparecendo no resto do site.
+- **Ajustes (02/12, tarde):** cartões do Dia a dia = Saíram do giro zero · **Entraram em baixo desempenho** ·
+  **Entraram em giro eficiente** · Giro zero agora (sai o "entraram no giro zero"; idem no slide e no resumo).
+  Quadro refeito no formato da apresentação da operação: faixa de totais (TT EQUIPAMENTOS · GIRO OK · GIRO BAIXO ·
+  GIRO ZERO com %) e **um cartão por mesa** (Total + setores). No slide "Status por mesa" **todas as mesas cabem numa
+  tela**: cada mesa vai para a coluna mais baixa e a letra é calculada pela quantidade de linhas (`quadroMesaSetor`).
 
 ## 3. Acesso (sem login de plataforma)
 

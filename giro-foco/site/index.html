@@ -504,6 +504,8 @@ dialog.folha.fechando::backdrop { opacity: 0; transition: opacity .2s; }
 .kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--linha-forte); }
 .kpi.bom::before { background: var(--efic); }
 .kpi.ruim::before { background: var(--zero); }
+.kpi.baixo::before { background: var(--baixo); }
+.kpi.baixo b { color: var(--baixo-texto); }
 .kpi span { display: block; font-size: 13px; font-weight: 650; color: var(--tinta-2); }
 .kpi b { display: block; font-size: 34px; line-height: 1.05; letter-spacing: -.03em; margin-top: 4px; font-weight: 800; }
 .kpi.bom b { color: var(--efic-texto); }
@@ -575,27 +577,36 @@ dialog.folha.fechando::backdrop { opacity: 0; transition: opacity .2s; }
 .quadro-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
 .quadro-cab .nota { margin: 2px 0 0; }
 .quadro-cab .segmentado { min-width: 250px; }
-.quadro-rol { overflow-x: auto; }
-.quadro { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; min-width: 560px; }
-.quadro th, .quadro td { padding: 7px 8px; text-align: right; border-bottom: 1px solid var(--linha); white-space: nowrap; }
-.quadro thead tr:last-child th { font-size: 12px; font-weight: 750; color: #fff; background: #1d2a23; border-bottom: 0; }
-.quadro thead th.ok { background: #2f5d2f !important; }
-.quadro thead th.bx { background: #d4a106 !important; color: #2a1f00 !important; }
-.quadro thead th.zr { background: #c8102e !important; }
-.quadro .o { text-align: center; width: 48px; color: var(--tinta-3); }
-.quadro .nome { text-align: left; position: sticky; left: 0; background: var(--superficie); }
-.quadro thead .nome { background: #1d2a23; }
-.quadro td.nome[data-ver-setor] { cursor: pointer; }
-.quadro td.nome[data-ver-setor]:hover b { text-decoration: underline; }
-.quadro .nome small { display: block; font-size: 11.5px; color: var(--tinta-3); font-weight: 500; max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
-.quadro td.n { font-weight: 700; }
-.quadro td.ok.p { color: var(--efic-texto); font-weight: 750; }
-.quadro td.bx.p { color: var(--baixo-texto); font-weight: 750; }
-.quadro td.zr { color: var(--zero-texto); }
-.quadro td.zr.p { font-weight: 750; }
-.quadro tr.mesa th, .quadro tr.mesa td { background: var(--verde-50); font-weight: 800; border-top: 2px solid var(--linha-forte); }
-.quadro tr.mesa .nome small { font-weight: 600; }
-.quadro tr.geral th, .quadro tr.geral td { background: var(--superficie-2); font-weight: 800; font-size: 15px; }
+.qd { display: grid; gap: 14px; }
+.qd > *, .qd-kpis > * { min-width: 0; }
+@media (max-width: 599px) { .qd-k { padding: 8px 10px; gap: 6px; } .qd-k b { font-size: 22px; } .qd-tag { font-size: 10.5px; padding: 5px 7px; } }
+.qd-kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 900px) { .qd-kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.qd-k { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; background: var(--superficie); border: 1px solid var(--linha); border-radius: 14px; padding: 10px 12px; }
+.qd-k b { font-size: 26px; letter-spacing: -.02em; font-weight: 800; margin-left: auto; }
+.qd-k small { font-size: 14px; font-weight: 750; color: var(--tinta-3); }
+.qd-k.zr b, .qd-k.zr small { color: var(--zero-texto); }
+.qd-tag { font-size: 12px; font-weight: 800; letter-spacing: .03em; text-transform: uppercase; color: #fff; padding: 6px 10px; border-radius: 8px; white-space: nowrap; }
+.qd-tag.tt { background: #1d2a23; } .qd-tag.ok { background: #2f6b2f; } .qd-tag.bx { background: #e0a90a; color: #2a1f00; } .qd-tag.zr { background: #c8102e; }
+.qd-mesas { columns: 440px; column-gap: 14px; }
+.qd-mesa { break-inside: avoid; margin-bottom: 14px; background: var(--superficie); border: 1px solid var(--linha); border-radius: 14px; padding: 10px 10px 6px; box-shadow: var(--sombra-1); }
+.qd-mesa h4 { margin: 0 0 8px; font-size: 16px; display: flex; align-items: baseline; gap: 6px; flex-wrap: wrap; }
+.qd-mesa h4 span { font-size: 11px; letter-spacing: .1em; text-transform: uppercase; color: var(--tinta-3); }
+.qd-mesa h4 small { font-size: 12.5px; font-weight: 500; color: var(--tinta-3); }
+.qd-rol { overflow-x: auto; }
+.qd table { width: 100%; border-collapse: collapse; font-size: 13.5px; font-variant-numeric: tabular-nums; }
+.qd th { font-size: 11.5px; font-weight: 750; color: #fff; background: #1d2a23; padding: 6px 5px; white-space: nowrap; }
+.qd th.ok { background: #2f6b2f; } .qd th.bx { background: #e0a90a; color: #2a1f00; } .qd th.zr { background: #c8102e; }
+.qd td { padding: 6px 5px; text-align: right; border-bottom: 1px solid var(--linha); white-space: nowrap; }
+.qd td.st { text-align: left; }
+.qd td.st small { display: block; font-size: 11px; color: var(--tinta-3); max-width: 150px; overflow: hidden; text-overflow: ellipsis; }
+.qd td.st b[data-ver-setor] { cursor: pointer; }
+.qd td.st b[data-ver-setor]:hover { text-decoration: underline; }
+.qd td.p { color: var(--tinta-3); }
+.qd td.nada { color: var(--tinta-3); opacity: .7; }
+.qd td.zr.alto { color: var(--zero-texto); font-weight: 800; opacity: 1; }
+.qd tr.tot td { background: var(--verde-50); font-weight: 800; color: var(--tinta); opacity: 1; }
+.qd tr.tot td.ok.p { color: var(--efic-texto); }
 
 /* ============================== APRESENTAR ============================== */
 .slides-lista { display: grid; gap: 14px; }
@@ -639,6 +650,7 @@ dialog.folha.fechando::backdrop { opacity: 0; transition: opacity .2s; }
 .slide .sl-big p strong { font-size: 2.2cqw; }
 .slide .sl-big small { margin-top: .6cqw; font-size: 1.4cqw; font-weight: 750; }
 .slide .bom { color: #6ee0a0; }
+.slide .sl-kpis .medio { color: #ffb066; }
 .slide .ruim { color: #ff8d9c; }
 .slide .sl-pilha { display: flex; height: 3.2cqw; border-radius: 1cqw; overflow: hidden; gap: .3cqw; }
 .slide .sl-pilha i { background: var(--c); display: grid; place-items: center; min-width: 3cqw; }
@@ -662,14 +674,26 @@ dialog.folha.fechando::backdrop { opacity: 0; transition: opacity .2s; }
 .slide .sl-fluxo .tr-n.eq b { font-size: 2cqw; color: #cfe8d8; }
 .slide .sl-fluxo .tr-n small, .slide .sl-fluxo .tr-seta { font-size: 1.05cqw; color: #9fd8b4; }
 .slide .sl-quadro { flex: 1; min-height: 0; overflow: hidden; }
-.slide .quadro { min-width: 0; font-size: 1.2cqw; color: #fff; }
-.slide .quadro th, .slide .quadro td { padding: .45cqw .8cqw; border-bottom-color: rgba(255,255,255,.08); }
-.slide .quadro .nome { background: transparent; position: static; }
-.slide .quadro .nome small { font-size: .95cqw; color: #9fd8b4; max-width: 16cqw; }
-.slide .quadro td.ok.p { color: #6ee0a0; } .slide .quadro td.bx.p { color: #ffd27a; } .slide .quadro td.zr { color: #ff8d9c; }
-.slide .quadro tr.mesa th, .slide .quadro tr.mesa td { background: rgba(255,255,255,.08); border-top-color: rgba(255,255,255,.2); }
-.slide .quadro tr.geral th, .slide .quadro tr.geral td { background: rgba(255,255,255,.12); font-size: 1.3cqw; }
-.slide .quadro .o { color: #9fd8b4; }
+.slide .sl-q { gap: 1.2cqw; padding-top: 2.4cqw; padding-bottom: 2.4cqw; }
+.slide .sl-q .sl-cab h2 { font-size: 2.4cqw; }
+/* quadro no slide: cartões brancos como na apresentação da operação; tudo medido em cqw */
+.slide .qd { gap: 1.2cqw; height: 100%; align-content: start; font-size: var(--qd-fs, 1.2cqw); }
+.slide .qd-kpis { grid-template-columns: repeat(4, 1fr); gap: 1.2cqw; }
+.slide .qd-k { background: #fff; border: 0; border-radius: .9cqw; padding: .7cqw 1.2cqw; gap: 1cqw; color: #12201a; }
+.slide .qd-k b { font-size: 2.6cqw; }
+.slide .qd-k small { font-size: 1.3cqw; }
+.slide .qd-tag { font-size: 1.05cqw; padding: .45cqw .9cqw; border-radius: .5cqw; }
+.slide .qd-cols { display: grid; gap: 1.2cqw; align-items: start; }
+.slide .qd-k { flex-wrap: nowrap; }
+.slide .qd-mesa { background: #fff; color: #12201a; border: 0; border-radius: .9cqw; padding: .7em .8em .4em; margin-bottom: 1.2cqw; box-shadow: 0 .6cqw 1.6cqw rgba(0,0,0,.25); }
+.slide .qd-mesa h4 { font-size: 1.25em; margin-bottom: .45em; }
+.slide .qd-mesa h4 span { font-size: .62em; }
+.slide .qd table { font-size: 1em; }
+.slide .qd th { font-size: .8em; padding: .35em .4em; }
+.slide .qd td { padding: .32em .4em; border-bottom-color: #e6ece8; }
+.slide .qd td.st small { font-size: .72em; max-width: 9em; }
+.slide .qd-rol { overflow: visible; }
+.slide .qd tr.tot td { background: #eef5f0; }
 a.btn { text-decoration: none; }
 .slide .grafico text { fill: #cfe8d8; }
 .slide .grafico .bar-num { fill: #ff8d9c; }
@@ -1875,7 +1899,7 @@ function analisarDiaNuvem(resp, dia, escopo) {
 
 /* Números do dia a partir dos movimentos: saíram/entraram no zero, viraram eficientes, por setor e mesa. */
 function resumoMovs(A) {
-  const k = { saiuZero: { cli: 0, eq: 0 }, entrouZero: { cli: 0, eq: 0 }, paraEfic: { cli: 0, eq: 0 }, saiuEfic: { cli: 0, eq: 0 },
+  const k = { saiuZero: { cli: 0, eq: 0 }, entrouZero: { cli: 0, eq: 0 }, paraBaixo: { cli: 0, eq: 0 }, paraEfic: { cli: 0, eq: 0 }, saiuEfic: { cli: 0, eq: 0 },
     melhorou: { cli: 0, eq: 0 }, piorou: { cli: 0, eq: 0 } };
   const porSetor = new Map(), porMesa = new Map();
   const grupo = (mapa, id, nome) => mapa.get(id) || mapa.set(id, { id, nome, saiuZero: 0, saiuZeroCli: 0, entrouZero: 0, entrouZeroCli: 0, paraEfic: 0, saldo: 0 }).get(id);
@@ -1884,6 +1908,7 @@ function resumoMovs(A) {
     const add = (o) => { o.cli++; o.eq += eq; };
     if (m.de === 'GIRO ZERO') add(k.saiuZero);
     if (m.para === 'GIRO ZERO') add(k.entrouZero);
+    if (m.para === 'BAIXO DESEMPENHO') add(k.paraBaixo);
     if (m.para === 'GIRO EFICIENTE') add(k.paraEfic);
     if (m.de === 'GIRO EFICIENTE') add(k.saiuEfic);
     add(ORDEM_ST[m.para] > ORDEM_ST[m.de] ? k.melhorou : k.piorou);
@@ -1935,9 +1960,9 @@ function listaTransicoes(A, { slide = false } = {}) {
     </div>${ficaram && !slide ? `<p class="nota" style="margin:10px 0 0">Ficaram no mesmo status (clientes): ${ficaram}</p>` : ''}`;
 }
 
-/* Quadro por mesa e setor (como a planilha da operação): TT equip., Giro OK (eficiente), Baixo e Zero, com %. */
+/* Quadro por mesa e setor (como a apresentação da operação): totais no topo e um cartão por mesa com os setores.
+   No slide, todas as mesas cabem numa tela só: o tamanho da letra é calculado pela quantidade de linhas. */
 function quadroMesaSetor(lista, { slide = false, modo = 'eq', nomes = true } = {}) {
-  const pequeno = n => (nomes && n ? `<small>${esc(n)}</small>` : '');
   const validos = lista.filter(c => !ehExpurgado(c));
   if (!validos.length) return '';
   const val = c => (modo === 'eq' ? eqDe(c) : 1);
@@ -1946,21 +1971,36 @@ function quadroMesaSetor(lista, { slide = false, modo = 'eq', nomes = true } = {
     l.forEach(c => { const v = val(c); o.tt += v; if (c.statusGiro === 'GIRO EFICIENTE') o.ok += v; else if (c.statusGiro === 'GIRO ZERO') o.zero += v; else o.baixo += v; });
     return o;
   };
-  const cels = o => `<td class="n">${nf(o.tt)}</td><td class="ok">${nf(o.ok)}</td><td class="ok p">${nf(pct(o.ok, o.tt), 0)}%</td>
+  const linha = (rot, o, cls = '') => `<tr class="${cls}"><td class="st">${rot}</td><td class="n">${nf(o.tt)}</td>
+    <td class="ok">${nf(o.ok)}</td><td class="ok p">${nf(pct(o.ok, o.tt), 0)}%</td>
     <td class="bx">${nf(o.baixo)}</td><td class="bx p">${nf(pct(o.baixo, o.tt), 0)}%</td>
-    <td class="zr">${nf(o.zero)}</td><td class="zr p">${o.zero && pct(o.zero, o.tt) < 1 ? nf(pct(o.zero, o.tt), 1) : nf(pct(o.zero, o.tt), 0)}%</td>`;
-  const cab = `<tr><th class="o">Ordem</th><th class="nome">Setor</th><th>TT ${modo === 'eq' ? 'Equip.' : 'Clientes'}</th><th class="ok">Giro OK</th><th class="ok">%</th><th class="bx">Giro Baixo</th><th class="bx">%</th><th class="zr">Giro Zero</th><th class="zr">%</th></tr>`;
+    <td class="zr${o.zero ? '' : ' nada'}">${nf(o.zero)}</td><td class="zr p${o.zero ? '' : ' nada'}${pct(o.zero, o.tt) >= 10 ? ' alto' : ''}">${nf(pct(o.zero, o.tt), 0)}%</td></tr>`;
+  const tot = conta(validos);
+  const nomeTT = modo === 'eq' ? 'Equipamentos' : 'Clientes';
+  const kpis = `<div class="qd-kpis">
+    <div class="qd-k"><span class="qd-tag tt">TT ${nomeTT}</span><b>${nf(tot.tt)}</b></div>
+    <div class="qd-k"><span class="qd-tag ok">Giro OK</span><b>${nf(tot.ok)}</b><small>${nf(pct(tot.ok, tot.tt), 0)}%</small></div>
+    <div class="qd-k"><span class="qd-tag bx">Giro Baixo</span><b>${nf(tot.baixo)}</b><small>${nf(pct(tot.baixo, tot.tt), 0)}%</small></div>
+    <div class="qd-k zr"><span class="qd-tag zr">Giro Zero</span><b>${nf(tot.zero)}</b><small>${nf(pct(tot.zero, tot.tt), pct(tot.zero, tot.tt) < 10 ? 2 : 1)}%</small></div></div>`;
   const mesas = agrupar(validos, 'supId', 'supNome').sort((a, b) => String(a.id).localeCompare(String(b.id)));
-  const total = conta(validos);
-  const blocos = mesas.map(m => {
-    const om = conta(m.clientes);
+  const pesos = mesas.map(m => new Set(m.clientes.map(c => c.setorId)).size + 3.4);
+  const cards = mesas.map(m => {
     const setores = agrupar(m.clientes, 'setorId', 'vendedorNome').map(g => Object.assign(g, { o: conta(g.clientes) }))
       .sort((a, b) => pct(b.o.ok, b.o.tt) - pct(a.o.ok, a.o.tt) || a.o.zero - b.o.zero);
-    return `<tbody><tr class="mesa"><th class="o"></th><th class="nome">Mesa ${esc(m.id || '—')}${pequeno(m.nome)}</th>${cels(om)}</tr>
-      ${setores.map((g, i) => `<tr><td class="o">${i + 1}</td><td class="nome" ${slide ? '' : `data-ver-setor="${esc(g.id)}"`}><b>${esc(g.id || '—')}</b>${pequeno(g.nome)}</td>${cels(g.o)}</tr>`).join('')}</tbody>`;
+    return `<div class="qd-mesa"><h4><span>Mesa</span> ${esc(m.id || '—')}${nomes && m.nome ? `<small>${esc(m.nome)}</small>` : ''}</h4>
+      <div class="qd-rol"><table><thead><tr><th class="st">Setor</th><th>TT ${modo === 'eq' ? 'Equip.' : 'Clien.'}</th><th class="ok" colspan="2">Giro OK</th><th class="bx" colspan="2">Giro Baixo</th><th class="zr" colspan="2">Giro Zero</th></tr></thead>
+      <tbody>${linha('Total', conta(m.clientes), 'tot')}${setores.map(g => linha(`<b ${slide ? '' : `data-ver-setor="${esc(g.id)}"`}>${esc(g.id || '—')}</b>${nomes && g.nome ? `<small>${esc(g.nome)}</small>` : ''}`, g.o)).join('')}</tbody></table></div></div>`;
   }).join('');
-  return `<div class="quadro-rol"><table class="quadro">
-    <thead>${mesas.length > 1 ? `<tr class="geral"><th class="o"></th><th class="nome">Total</th>${cels(total)}</tr>` : ''}${cab}</thead>${blocos}</table></div>`;
+  if (!slide) return `<div class="qd">${kpis}<div class="qd-mesas">${cards}</div></div>`;
+  // Slide: cada mesa vai para a coluna mais baixa (na ordem das mesas) e a letra diminui até tudo caber numa tela.
+  const cols = mesas.length <= 1 ? 1 : mesas.length <= 4 ? 2 : 3;
+  const colunas = Array.from({ length: cols }, () => ({ h: 0, html: '' }));
+  const cartoes = cards.split('<div class="qd-mesa">').slice(1).map(x => '<div class="qd-mesa">' + x);
+  cartoes.forEach((html, i) => { const c = colunas.reduce((a, b) => (b.h < a.h ? b : a)); c.h += pesos[i]; c.html += html; });
+  const maior = Math.max(...colunas.map(c => c.h));
+  const fs = Math.max(.6, Math.min(1.35, 34 / (maior * (nomes ? 2.5 : 2.08))));
+  return `<div class="qd qd-slide" style="--qd-fs:${fs.toFixed(3)}cqw">${kpis}
+    <div class="qd-cols" style="grid-template-columns:repeat(${cols}, minmax(0, 1fr))">${colunas.map(c => `<div>${c.html}</div>`).join('')}</div></div>`;
 }
 
 function cartoesDia(A, K) {
@@ -1968,8 +2008,8 @@ function cartoesDia(A, K) {
   const card = (cls, rot, eq, cli, extra = '') => `<div class="kpi ${cls}"><span>${rot}</span><b>${nf(eq)}</b><small>refrigeradores · ${plural(cli, 'cliente')}${extra}</small></div>`;
   return `<div class="kpis">
     ${card(K.saiuZero.eq ? 'bom' : '', 'Saíram do giro zero', K.saiuZero.eq, K.saiuZero.cli)}
-    ${card(K.entrouZero.eq ? 'ruim' : '', 'Entraram no giro zero', K.entrouZero.eq, K.entrouZero.cli)}
-    ${card(K.paraEfic.eq ? 'bom' : '', 'Viraram eficientes', K.paraEfic.eq, K.paraEfic.cli)}
+    ${card(K.paraBaixo.eq ? 'baixo' : '', 'Entraram em baixo desempenho', K.paraBaixo.eq, K.paraBaixo.cli)}
+    ${card(K.paraEfic.eq ? 'bom' : '', 'Entraram em giro eficiente', K.paraEfic.eq, K.paraEfic.cli)}
     <div class="kpi ${zO == null ? '' : zH <= zO ? 'bom' : 'ruim'}"><span>Giro zero agora</span><b>${nf(zH)}</b>
       <small>refrigeradores${zO == null ? '' : ` · ${zH - zO > 0 ? '▲' : zH - zO < 0 ? '▼' : '='} ${nf(Math.abs(zH - zO))} desde ${esc(diaCurto(A.anterior) || 'o dia anterior')}`}</small></div>
   </div>`;
@@ -1992,9 +2032,11 @@ function tabelaStatusDia(A) {
 }
 
 function listaMovs(A) {
-  const u = estado.ui, tipo = u.listaDia || 'saiuZero';
-  const filtros = { saiuZero: m => m.de === 'GIRO ZERO', entrouZero: m => m.para === 'GIRO ZERO', paraEfic: m => m.para === 'GIRO EFICIENTE', todos: () => true };
-  const nomes = { saiuZero: 'Saíram do zero', entrouZero: 'Entraram no zero', paraEfic: 'Viraram eficientes', todos: 'Todos' };
+  const u = estado.ui;
+  let tipo = u.listaDia || 'saiuZero';
+  const filtros = { saiuZero: m => m.de === 'GIRO ZERO', paraBaixo: m => m.para === 'BAIXO DESEMPENHO', paraEfic: m => m.para === 'GIRO EFICIENTE', todos: () => true };
+  const nomes = { saiuZero: 'Saíram do zero', paraBaixo: 'Entraram em baixo', paraEfic: 'Entraram em eficiente', todos: 'Todos' };
+  if (!filtros[tipo] && !tipo.includes('>')) tipo = 'saiuZero';   // escolha antiga que não existe mais
   const trans = tipo.includes('>') ? tipo.split('>') : null;
   if (trans) { filtros[tipo] = m => m.de === trans[0] && m.para === trans[1]; nomes[tipo] = ST_CURTO[trans[0]] + ' → ' + ST_CURTO[trans[1]]; }
   const lista = A.movs.filter(filtros[tipo]).sort((a, b) => String(a.setorId).localeCompare(String(b.setorId)) || b.ativos - a.ativos);
@@ -2133,8 +2175,8 @@ function slidesApresentacao(D) {
   slides.push(`<div class="sl">${cab('Dia a dia: quem mudou', A.anterior ? `${esc(diaCurto(A.anterior))} → ${esc(diaCurto(A.dia))} · em refrigeradores` : 'Comparado com a atualização anterior')}
     <div class="sl-dia"><div class="sl-kpis">
       <div class="bom"><b>${nf(K.saiuZero.eq)}</b><span>saíram do giro zero</span><small>${plural(K.saiuZero.cli, 'cliente')}</small></div>
-      <div class="ruim"><b>${nf(K.entrouZero.eq)}</b><span>entraram no giro zero</span><small>${plural(K.entrouZero.cli, 'cliente')}</small></div>
-      <div class="bom"><b>${nf(K.paraEfic.eq)}</b><span>viraram eficientes</span><small>${plural(K.paraEfic.cli, 'cliente')}</small></div>
+      <div class="medio"><b>${nf(K.paraBaixo.eq)}</b><span>entraram em baixo desempenho</span><small>${plural(K.paraBaixo.cli, 'cliente')}</small></div>
+      <div class="bom"><b>${nf(K.paraEfic.eq)}</b><span>entraram em giro eficiente</span><small>${plural(K.paraEfic.cli, 'cliente')}</small></div>
     </div><div class="sl-fluxo">${listaTransicoes(A, { slide: true })}</div></div></div>`);
 
   slides.push(`<div class="sl">${cab('Evolução do mês', 'Percentual de refrigeradores em cada status, a cada atualização')}
@@ -2147,7 +2189,7 @@ function slidesApresentacao(D) {
     <div class="sl-rank">${ranking.map((g, i) => `<div class="sl-rl"><span class="p">${i + 1}</span><span class="n"><b>${esc(g.id)}</b>${NM(g.nome)}</span>
       <span class="b"><i style="width:${g.zeroPct / maxZ * 100}%"></i></span><span class="v"><b>${nf(g.zeroPct, 1)}%</b><small>${g.f.eq['GIRO ZERO']} de ${g.f.totEq}</small></span></div>`).join('')}</div></div>`);
 
-  slides.push(`<div class="sl">${cab(E.mesa ? 'Quadro da mesa por setor' : 'Quadro por mesa e setor', 'Refrigeradores (TT Equip.) em cada status · do melhor para o pior Giro OK')}
+  slides.push(`<div class="sl sl-q">${cab(E.mesa ? 'Status da mesa por setor' : 'Status por mesa', '')}
     <div class="sl-quadro">${quadroMesaSetor(E.clientes, { slide: true, nomes: D.nomes })}</div></div>`);
 
   slides.push(`<div class="sl">${cab('Foco de hoje: quem cobrar', `${nomeNivel === 'mesa' ? 'Mesas' : 'Setores'} com mais refrigeradores em giro zero`)}
@@ -2179,8 +2221,8 @@ function textoResumo(D) {
     '',
     `📊 *Dia a dia*${A.anterior ? ` (${diaCurto(A.anterior)} → ${diaCurto(A.dia)})` : ''}`,
     `✅ Saíram do giro zero: *${K.saiuZero.eq}* refrig. (${plural(K.saiuZero.cli, 'cliente')})`,
-    `⚠️ Entraram no giro zero: *${K.entrouZero.eq}* refrig. (${plural(K.entrouZero.cli, 'cliente')})`,
-    `⭐ Viraram eficientes: *${K.paraEfic.eq}* refrig.`,
+    `🟠 Entraram em baixo desempenho: *${K.paraBaixo.eq}* refrig. (${plural(K.paraBaixo.cli, 'cliente')})`,
+    `🟢 Entraram em giro eficiente: *${K.paraEfic.eq}* refrig. (${plural(K.paraEfic.cli, 'cliente')})`,
   ];
   if (top.length) {
     linhas.push('', `🎯 *Mais giro zero (${D.nivel === 'mesa' ? 'mesas' : 'setores'})*`);
