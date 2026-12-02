@@ -172,6 +172,11 @@ colunas sozinha). No site: etiqueta "Visita: Terça"/"Visita hoje" no cartão e 
 na carteira (lembrado no aparelho, `giro_visita`); "Separado" vira etiqueta quando preenchido (significado a confirmar
 com o usuário). Testes: `testes/colagem.test.js`.
 
+**Busca de setor na aba Equipe (02/12/2026):** campo "Buscar setor ou vendedor" (admin: "…ou mesa"); com texto, os
+setores achados aparecem logo abaixo da busca (sem o gráfico no meio); tocar abre a carteira do setor. Supervisor só acha
+os setores da mesa dele (a nuvem só manda esses clientes). Corrigido: cliente sem mesa na base criava uma opção vazia no
+seletor "Mesa" que escondia o "Todas" (agora mesa/setor vazio fica fora dos seletores e aparece como "Sem mesa na base").
+
 ## 3. Acesso (sem login de plataforma)
 
 - Entrada simples, sem conta Google nem cadastro: a pessoa escolhe o perfil e digita o código.

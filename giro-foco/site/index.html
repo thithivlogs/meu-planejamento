@@ -1242,11 +1242,12 @@ function desenhar() {
   }
   desenharAbas();
   const vistas = { carteira: vistaCarteira, amarelos: vistaAmarelos, evolucao: vistaEvolucao, equipe: vistaEquipe, admin: vistaAdmin };
-  const foco = document.activeElement && document.activeElement.id === 'busca' && document.activeElement.closest('#principal') ? 'busca' : null;
-  const pos = foco ? $('#busca').selectionStart : 0;
+  const ativo = document.activeElement;
+  const foco = ativo && ['busca', 'buscaEquipe'].includes(ativo.id) && ativo.closest('#principal') ? ativo.id : null;
+  const pos = foco ? ativo.selectionStart : 0;
   $('#principal').innerHTML = (vistas[estado.aba] || vistaCarteira)();
   pos3d();
-  if (foco) { const b = $('#busca'); b.focus(); b.setSelectionRange(pos, pos); }
+  if (foco && $('#' + foco)) { const b = $('#' + foco); b.focus(); b.setSelectionRange(pos, pos); }
   estado.animarBarra = false;
 }
 
@@ -1256,11 +1257,11 @@ function seletoresEscopo() {
   if (s.perfil === 'VENDEDOR') return '';
   let html = '';
   if (s.perfil === 'ADMIN') {
-    const mesas = [...new Map(c.map(x => [x.supId, x.supNome])).entries()].sort((a, b) => a[0].localeCompare(b[0]));
+    const mesas = [...new Map(c.filter(x => x.supId).map(x => [x.supId, x.supNome])).entries()].sort((a, b) => a[0].localeCompare(b[0]));
     html += `<label class="chip">Mesa <select data-filtro="mesa"><option value="">Todas</option>${mesas.map(([id, n]) =>
       `<option value="${esc(id)}" ${u.mesa === id ? 'selected' : ''}>${esc(id)} · ${esc(n)}</option>`).join('')}</select></label>`;
   }
-  const setores = [...new Map(c.filter(x => !u.mesa || x.supId === u.mesa).map(x => [x.setorId, x.vendedorNome])).entries()]
+  const setores = [...new Map(c.filter(x => x.setorId && (!u.mesa || x.supId === u.mesa)).map(x => [x.setorId, x.vendedorNome])).entries()]
     .sort((a, b) => a[0].localeCompare(b[0]));
   html += `<label class="chip">Setor <select data-filtro="setor"><option value="">Todos</option>${setores.map(([id, n]) =>
     `<option value="${esc(id)}" ${u.setor === id ? 'selected' : ''}>${esc(id)} · ${esc(n)}</option>`).join('')}</select></label>`;
@@ -1542,28 +1543,54 @@ function listaRanking(grupos, tipo) {
   return `<div class="ranking">${grupos.map((g, i) => `
     <button class="rank-item" data-ver-${tipo}="${esc(g.id)}">
       <span class="rank-pos">${i + 1}</span>
-      <span class="rank-nome"><b>${esc(g.id)} · ${esc(g.nome)}</b><span>${g.r.clientes} clientes · ${g.r.amarelos} com venda informada · faltam ${nf(g.r.faltaHL, 1)} HL</span></span>
+      <span class="rank-nome"><b>${g.id ? esc(g.id) + ' · ' + esc(g.nome) : (tipo === 'mesa' ? 'Sem mesa' : 'Sem setor') + ' na base'}</b><span>${g.r.clientes} clientes · ${g.r.amarelos} com venda informada · faltam ${nf(g.r.faltaHL, 1)} HL</span></span>
       <span class="rank-val">${ord === 'zero' ? nf(z(g), 1) + '%' : `<span style="color:var(--efic-texto)">${nf(e(g), 1)}%</span>`}<small>${ord === 'zero' ? 'giro zero' : 'eficiente'}</small></span>
       <span class="pilha">${STATUS.map(s => `<i style="width:${pct(g.r[s].peso, g.r.total)}%;--c:${COR_STATUS[s]}"></i>`).join('')}</span>
     </button>`).join('')}</div>`;
+}
+
+/* Busca da aba Equipe: número do setor, nome do vendedor (e, para o admin, mesa ou supervisor).
+   O supervisor só recebe da nuvem os clientes da mesa dele, então só acha os setores dele. */
+function filtrarGrupos(grupos) {
+  const q = semAcento(estado.ui.buscaEquipe || '').trim();
+  if (!q) return grupos;
+  return grupos.filter(g => semAcento(g.id + ' ' + g.nome).includes(q));
 }
 
 function vistaEquipe() {
   const s = estado.sessao;
   const lista = recorte();
   const u = estado.ui;
+  const q = (u.buscaEquipe || '').trim();
+  const setores = filtrarGrupos(agrupar(lista, 'setorId', 'vendedorNome'));
+  const mesas = s.perfil === 'ADMIN' && !u.mesa ? filtrarGrupos(agrupar(lista, 'supId', 'supNome')) : null;
+  const busca = `<div class="busca">${icone('busca')}<input class="entrada" id="buscaEquipe" type="search" value="${esc(q)}" autocomplete="off" enterkeyhint="search"
+      placeholder="${s.perfil === 'ADMIN' ? 'Buscar setor, vendedor ou mesa' : 'Buscar setor ou vendedor'}" aria-label="Buscar setor"></div>
+    ${q ? `<div class="contagem">${setores.length} ${setores.length === 1 ? 'setor encontrado' : 'setores encontrados'}${mesas && mesas.length ? ' · ' + plural(mesas.length, 'mesa') : ''} para “${esc(q)}” ·
+      <button class="btn btn-txt" data-limpar-busca-equipe style="min-height:32px;padding:0 6px">limpar</button></div>` : ''}`;
   const ordem = `<div class="segmentado" role="group" aria-label="Ordenar ranking" style="max-width:420px">
     <button type="button" data-ordem-equipe="zero" aria-pressed="${u.ordemEquipe === 'zero'}">Cobrar primeiro</button>
     <button type="button" data-ordem-equipe="efic" aria-pressed="${u.ordemEquipe === 'efic'}">Mais eficientes</button></div>`;
+  const secSetores = `<section class="painel"><h3>Setores</h3><p class="nota">${u.ordemEquipe === 'zero' ? 'Mais giro zero primeiro' : 'Mais giro eficiente primeiro'} · toque para abrir a carteira</p>
+        ${setores.length ? listaRanking(setores, 'setor') : `<div class="vazio"><b>Nenhum setor encontrado</b>Nada com “${esc(q)}”. Confira o número do setor ou o nome do vendedor.</div>`}</section>`;
+  const secMesas = mesas && (!q || mesas.length) ? `<section class="painel"><h3>Mesas</h3><p class="nota">Comparativo entre supervisores</p>${listaRanking(mesas, 'mesa')}</section>` : '';
+  if (q) {   // buscando: os resultados vêm logo abaixo da busca (sem o gráfico no meio)
+    return `<div class="vista">
+    <div class="cab-vista"><div><h2>Equipe</h2><p>${s.perfil === 'ADMIN' ? 'Todas as mesas e setores' : 'Setores da mesa ' + esc(s.codigo)}</p></div></div>
+    ${busca}
+    <div class="grade-2">${secSetores}${secMesas}</div>
+  </div>`;
+  }
   return `<div class="vista">
     <div class="cab-vista"><div><h2>Equipe</h2><p>${s.perfil === 'ADMIN' ? 'Todas as mesas e setores' : 'Setores da mesa ' + esc(s.codigo)} · toque para abrir a carteira</p></div>
       <button class="btn btn-sec" data-apresentar>${icone('tela')}Modo apresentação</button></div>
+    ${busca}
     <div class="linha-filtros">${filtrosExpurgo()}${s.perfil === 'ADMIN' ? seletoresEscopo().split('</label>')[0] + '</label>' : ''}</div>
     ${ordem}
     ${barraGiro(lista, { titulo: s.perfil === 'ADMIN' ? (u.mesa ? 'Mesa ' + u.mesa : 'Operação inteira') : 'Mesa ' + s.codigo, interativa: false })}
     <div class="grade-2">
-      ${s.perfil === 'ADMIN' && !u.mesa ? `<section class="painel"><h3>Mesas</h3><p class="nota">Comparativo entre supervisores</p>${listaRanking(agrupar(lista, 'supId', 'supNome'), 'mesa')}</section>` : ''}
-      <section class="painel"><h3>Setores</h3><p class="nota">${u.ordemEquipe === 'zero' ? 'Mais giro zero primeiro' : 'Mais giro eficiente primeiro'}</p>${listaRanking(agrupar(lista, 'setorId', 'vendedorNome'), 'setor')}</section>
+      ${secMesas}
+      ${secSetores}
     </div>
   </div>`;
 }
@@ -1854,6 +1881,7 @@ document.addEventListener('click', async e => {
     return avisar('Venda desfeita.');
   }
   if (d.verSetor) { Object.assign(estado.ui, { setor: d.verSetor, status: null, pagina: 1 }); document.body.classList.remove('apresentacao'); return irPara('carteira'); }
+  if (d.limparBuscaEquipe !== undefined) { estado.ui.buscaEquipe = ''; desenhar(); const b = $('#buscaEquipe'); if (b) b.focus(); return; }
   if (d.verMesa) { Object.assign(estado.ui, { mesa: d.verMesa, setor: '' }); return desenhar(); }
   if (d.apresentar !== undefined) {
     const on = document.body.classList.toggle('apresentacao');
@@ -1929,6 +1957,10 @@ document.addEventListener('input', e => {
   if (e.target.id === 'busca') {
     clearTimeout(atrasoBusca);
     atrasoBusca = setTimeout(() => { estado.ui.busca = e.target.value; estado.ui.pagina = 1; desenhar(); }, 180);
+  }
+  if (e.target.id === 'buscaEquipe') {
+    clearTimeout(atrasoBusca);
+    atrasoBusca = setTimeout(() => { estado.ui.buscaEquipe = e.target.value; desenhar(); }, 150);
   }
   if (e.target.id === 'vendaCaixas') previaVenda();
   if (e.target.id === 'colarBase') {
