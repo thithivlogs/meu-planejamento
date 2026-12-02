@@ -59,6 +59,12 @@ O visual novo do site e do FDS vem do GitHub sozinho (até 10 min de cache). Só
 título da aba precisam do código novo: cole o `Codigo.gs` (confira `VERSAO_API = '3.2.0'`), salve e publique uma
 **Nova versão** em Gerenciar implantações (lápis). Não precisa rodar nada nem autorizar de novo.
 
+### Versão 3.3.0 — base nova (com Visita e Separado)
+
+O site já lê a base nova sozinho (vem do GitHub). Para a nuvem **guardar** as colunas novas (Visita e Separado), cole o
+`Codigo.gs` 3.3.0, salve e publique uma **Nova versão** (Gerenciar implantações → lápis). A aba Clientes ganha as duas
+colunas no fim sozinha, na primeira importação. Não precisa autorizar de novo.
+
 ### Atualizar o Apps Script sem mudar a URL
 
 Cole o código novo em `Código.gs`, salve e vá em **Implantar → Gerenciar implantações → lápis (editar) →

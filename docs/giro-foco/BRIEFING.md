@@ -163,6 +163,15 @@ Valores: vírgula decimal (`0,31`), `Retorno %` como `15%`, `ID Centro` `0026` e
 `EXPURGADO` `SIM`/`NAO`, `Supervisor Vendas` = mesa (ex.: 31473), `Setor de Vendas` = setor (ex.: 15666).
 Coberto pelo teste de ponta a ponta (`site-com-nuvem.e2e.js`, passo 5). O cabeçalho é lido pelo nome, então a ordem pode mudar.
 
+**Layout novo (02/12/2026, pedido do usuário):** 19 colunas `Regional | ID Centro | ID Organização de vendas | Operação |
+Status Giro | Matriz Potencial | ID Cliente | Cliente | Supervisor Vendas | Desc. Sup. Vendas | Setor de Vendas |
+Desc. Setor de Vendas | Act.equip | Real HL | Meta HL | Retorno | Separado | Expurgado | Visita` (sem Mês, CNPJ, grupo,
+categoria e UNIR). `Act.equip` = ativos. Coluna que não vem na colagem **não é enviada** e a nuvem mantém o valor antigo
+(ex.: CNPJ). Campos novos `visita` e `separado` no FIM de `CAMPOS_CLIENTE` (servidor **3.3.0**; a aba Clientes ganha as
+colunas sozinha). No site: etiqueta "Visita: Terça"/"Visita hoje" no cartão e botões **Visita: Todos · Hoje · Seg…**
+na carteira (lembrado no aparelho, `giro_visita`); "Separado" vira etiqueta quando preenchido (significado a confirmar
+com o usuário). Testes: `testes/colagem.test.js`.
+
 ## 3. Acesso (sem login de plataforma)
 
 - Entrada simples, sem conta Google nem cadastro: a pessoa escolhe o perfil e digita o código.

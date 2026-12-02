@@ -19,7 +19,7 @@
 
 // ============================== CONFIGURAÇÕES ==============================
 
-var VERSAO_API = '3.2.0';
+var VERSAO_API = '3.3.0';
 var ARQUIVO_DO_SITE = 'Site';             // (opcional) arquivo HTML com o site dentro do Apps Script; tem prioridade
 // De onde o site é baixado quando não existe o arquivo "Site". Atualizações do site chegam sozinhas (em até 10 min).
 var URL_BASE_GITHUB = 'https://raw.githubusercontent.com/thithivlogs/meu-planejamento/claude/giro-foto-site-improvements-dnxhu6/';
@@ -60,13 +60,15 @@ var CAMPOS_CLIENTE = [
   ['unir', 'texto'],
   ['atualizadoEm', 'texto'], ['atualizadoPor', 'texto'],
   // Novos no fim (não mudar a posição das colunas acima): embalagem vendida e o volume exato em HL.
-  ['vendaEmbalagem', 'texto'], ['vendaHL', 'numero']
+  ['vendaEmbalagem', 'texto'], ['vendaHL', 'numero'],
+  // Colunas da base nova (dez/2026): dia de visita do cliente e a coluna "Separado".
+  ['visita', 'texto'], ['separado', 'texto']
 ];
 
 // Campos que vêm da planilha da empresa (importação). Os demais são lançamentos feitos no site.
 var CAMPOS_BASE = ['mes', 'regional', 'idCentro', 'idOrg', 'operacao', 'statusGiro', 'matriz', 'idCliente',
   'cliente', 'cnpj', 'idGrupo', 'grupo', 'categoria', 'supId', 'supNome', 'setorId', 'vendedorNome',
-  'ativos', 'realHL', 'metaHL', 'retornoPct', 'unir', 'expurgado'];
+  'ativos', 'realHL', 'metaHL', 'retornoPct', 'unir', 'expurgado', 'visita', 'separado'];
 
 var CAMPOS_HISTORICO = [
   ['dateLabel', 'texto'], ['totalClients', 'numero'], ['totalAtivos', 'numero'], ['zeroAtivos', 'numero'],
