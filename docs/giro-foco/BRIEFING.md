@@ -195,6 +195,12 @@ seletor "Mesa" que escondia o "Todas" (agora mesa/setor vazio fica fora dos sele
 - **Aba Apresentar** (supervisor e admin): slides 16:9 (capa, como estamos, dia a dia, evolução, giro zero por dia,
   ranking, quem cobrar, destaques, amarelos), tela cheia com setas/deslizar, "Copiar resumo" e "Enviar no WhatsApp"
   (texto com os números), "Salvar em PDF" (um slide por página). Admin escolhe operação inteira ou uma mesa.
+- **Ajustes pedidos (02/12):** o sankey "de onde para onde" confundia → virou a lista **"Quem foi para onde"**
+  (Melhoraram/Pioraram: zero→baixo, zero→eficiente, baixo→eficiente e o contrário, com clientes e refrigeradores;
+  tocar filtra a lista "Quem mudou"). **Quadro por mesa e setor** igual à planilha da operação (TT Equip., Giro OK,
+  Giro Baixo, Giro Zero e %; Refrigeradores ou Clientes) no Dia a dia e como slide. Apresentar tem **"Só números |
+  Com nomes"** (padrão: só números de setor e mesa, para matinal; vale para slides, quadro e resumo do WhatsApp;
+  lembrado em `giro_ap_nomes`). Nomes continuam aparecendo no resto do site.
 
 ## 3. Acesso (sem login de plataforma)
 

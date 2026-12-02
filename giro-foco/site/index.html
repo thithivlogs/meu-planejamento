@@ -509,11 +509,6 @@ dialog.folha.fechando::backdrop { opacity: 0; transition: opacity .2s; }
 .kpi.bom b { color: var(--efic-texto); }
 .kpi.ruim b { color: var(--zero-texto); }
 .kpi small { display: block; font-size: 12.5px; color: var(--tinta-3); margin-top: 2px; }
-.grafico.fluxo text { font-size: 13px; }
-.grafico.fluxo .fx-rot { font-weight: 650; fill: var(--tinta-2); }
-.grafico.fluxo .fx-val { font-weight: 800; font-size: 15px; fill: var(--tinta); }
-.grafico.fluxo .fx-cab { font-weight: 700; fill: var(--tinta-3); font-size: 12px; }
-.grafico.fluxo .fx-num { font-weight: 800; font-size: 13px; fill: #fff; paint-order: stroke; stroke: rgba(0,0,0,.35); stroke-width: 3px; }
 .tabela-dia { width: 100%; border-collapse: collapse; font-size: 15px; }
 .tabela-dia th, .tabela-dia td { padding: 9px 6px; text-align: right; border-bottom: 1px solid var(--linha); }
 .tabela-dia thead th { font-size: 12.5px; color: var(--tinta-3); font-weight: 650; }
@@ -558,8 +553,55 @@ dialog.folha.fechando::backdrop { opacity: 0; transition: opacity .2s; }
 .grafico .bar-num { font-size: 14px; font-weight: 800; fill: var(--zero-texto); }
 .barras-dia text { font-size: 12px; }
 
+/* mudanças de status em lista */
+.trans { display: grid; gap: 14px; }
+@media (min-width: 900px) { .trans { grid-template-columns: 1fr 1fr; } }
+.tr-grupo h4 { margin: 0 0 6px; font-size: 13px; letter-spacing: .02em; }
+.tr-grupo.bom h4 { color: var(--efic-texto); }
+.tr-grupo.ruim h4 { color: var(--zero-texto); }
+.tr { width: 100%; display: grid; grid-template-columns: minmax(0, 1fr) 70px 64px; align-items: center; gap: 8px; text-align: left; border: 0;
+  background: var(--superficie-2); color: inherit; border-radius: 12px; padding: 10px 12px; margin-bottom: 6px; min-height: 52px; }
+.tr:hover { background: var(--verde-50); }
+.tr.zero { opacity: .55; }
+.tr-st { display: flex; align-items: center; gap: 6px; flex-wrap: nowrap; min-width: 0; }
+.tr-st .selo-status { font-size: 12.5px; }
+.tr-seta { color: var(--tinta-3); font-weight: 700; }
+.tr-n { text-align: right; }
+.tr-n b { display: block; font-size: 22px; line-height: 1; letter-spacing: -.02em; }
+.tr-n small { font-size: 11.5px; color: var(--tinta-3); }
+.tr-n.eq b { color: var(--tinta-2); font-size: 18px; }
+
+/* quadro por mesa e setor (cores da planilha da operação) */
+.quadro-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 12px; flex-wrap: wrap; margin-bottom: 10px; }
+.quadro-cab .nota { margin: 2px 0 0; }
+.quadro-cab .segmentado { min-width: 250px; }
+.quadro-rol { overflow-x: auto; }
+.quadro { width: 100%; border-collapse: separate; border-spacing: 0; font-size: 14px; min-width: 560px; }
+.quadro th, .quadro td { padding: 7px 8px; text-align: right; border-bottom: 1px solid var(--linha); white-space: nowrap; }
+.quadro thead tr:last-child th { font-size: 12px; font-weight: 750; color: #fff; background: #1d2a23; border-bottom: 0; }
+.quadro thead th.ok { background: #2f5d2f !important; }
+.quadro thead th.bx { background: #d4a106 !important; color: #2a1f00 !important; }
+.quadro thead th.zr { background: #c8102e !important; }
+.quadro .o { text-align: center; width: 48px; color: var(--tinta-3); }
+.quadro .nome { text-align: left; position: sticky; left: 0; background: var(--superficie); }
+.quadro thead .nome { background: #1d2a23; }
+.quadro td.nome[data-ver-setor] { cursor: pointer; }
+.quadro td.nome[data-ver-setor]:hover b { text-decoration: underline; }
+.quadro .nome small { display: block; font-size: 11.5px; color: var(--tinta-3); font-weight: 500; max-width: 180px; overflow: hidden; text-overflow: ellipsis; }
+.quadro td.n { font-weight: 700; }
+.quadro td.ok.p { color: var(--efic-texto); font-weight: 750; }
+.quadro td.bx.p { color: var(--baixo-texto); font-weight: 750; }
+.quadro td.zr { color: var(--zero-texto); }
+.quadro td.zr.p { font-weight: 750; }
+.quadro tr.mesa th, .quadro tr.mesa td { background: var(--verde-50); font-weight: 800; border-top: 2px solid var(--linha-forte); }
+.quadro tr.mesa .nome small { font-weight: 600; }
+.quadro tr.geral th, .quadro tr.geral td { background: var(--superficie-2); font-weight: 800; font-size: 15px; }
+
 /* ============================== APRESENTAR ============================== */
 .slides-lista { display: grid; gap: 14px; }
+.seg-nomes { flex: none; }
+.linha-filtros > .btn { white-space: nowrap; flex: none; }
+.seg-nomes button { padding: 0 14px; white-space: nowrap; }
 @media (min-width: 900px) { .slides-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
 .slide-previa { position: relative; border: 0; padding: 0; background: none; border-radius: 16px; text-align: left; cursor: zoom-in;
   box-shadow: var(--sombra-2); transition: transform .2s var(--saida), box-shadow .2s; }
@@ -610,11 +652,26 @@ dialog.folha.fechando::backdrop { opacity: 0; transition: opacity .2s; }
 .slide .sl-fluxo, .slide .sl-graf { min-height: 0; display: grid; align-items: center; }
 .slide .sl-graf { flex: 1; display: flex; flex-direction: column; justify-content: center; }
 .slide .sl-graf svg { flex: 1; min-height: 0; width: 100%; height: 100%; }
-.slide .sl-fluxo svg { width: 100%; height: 100%; max-height: 100%; }
+.slide .sl-fluxo .trans { grid-template-columns: 1fr 1fr; gap: 1.4cqw; align-content: center; }
+.slide .sl-fluxo .tr-st { flex-wrap: wrap; row-gap: .3cqw; }
+.slide .sl-fluxo .tr { background: rgba(255,255,255,.06); padding: .9cqw 1.4cqw; margin-bottom: .6cqw; min-height: 0; grid-template-columns: minmax(0, 1fr) 7cqw 7cqw; border-radius: 1cqw; }
+.slide .sl-fluxo .tr-grupo h4 { font-size: 1.3cqw; margin-bottom: .6cqw; }
+.slide .sl-fluxo .tr-grupo.bom h4 { color: #6ee0a0; } .slide .sl-fluxo .tr-grupo.ruim h4 { color: #ff8d9c; }
+.slide .sl-fluxo .selo-status { font-size: 1.15cqw; padding: .3cqw .7cqw; }
+.slide .sl-fluxo .tr-n b { font-size: 2.4cqw; color: #fff; }
+.slide .sl-fluxo .tr-n.eq b { font-size: 2cqw; color: #cfe8d8; }
+.slide .sl-fluxo .tr-n small, .slide .sl-fluxo .tr-seta { font-size: 1.05cqw; color: #9fd8b4; }
+.slide .sl-quadro { flex: 1; min-height: 0; overflow: hidden; }
+.slide .quadro { min-width: 0; font-size: 1.2cqw; color: #fff; }
+.slide .quadro th, .slide .quadro td { padding: .45cqw .8cqw; border-bottom-color: rgba(255,255,255,.08); }
+.slide .quadro .nome { background: transparent; position: static; }
+.slide .quadro .nome small { font-size: .95cqw; color: #9fd8b4; max-width: 16cqw; }
+.slide .quadro td.ok.p { color: #6ee0a0; } .slide .quadro td.bx.p { color: #ffd27a; } .slide .quadro td.zr { color: #ff8d9c; }
+.slide .quadro tr.mesa th, .slide .quadro tr.mesa td { background: rgba(255,255,255,.08); border-top-color: rgba(255,255,255,.2); }
+.slide .quadro tr.geral th, .slide .quadro tr.geral td { background: rgba(255,255,255,.12); font-size: 1.3cqw; }
+.slide .quadro .o { color: #9fd8b4; }
 a.btn { text-decoration: none; }
 .slide .grafico text { fill: #cfe8d8; }
-.slide .grafico.fluxo .fx-val { fill: #fff; }
-.slide .grafico.fluxo .fx-rot { fill: #cfe8d8; }
 .slide .grafico .bar-num { fill: #ff8d9c; }
 .slide .legenda-g { color: #cfe8d8; font-size: 1.4cqw; }
 .slide .grafico line { stroke: rgba(255,255,255,.12); }
@@ -943,7 +1000,8 @@ const estado = {
   pendentes: ler('giro_pendentes', []),    // lançamentos ainda não confirmados pela nuvem
   aba: 'carteira',
   ui: { embalagem: ler('giro_embalagem', ''), status: null, expurgos: 'fora', busca: '', ordem: 'prioridade', setor: '', mesa: '', pagina: 1, ordemEquipe: 'zero',
-        visita: ler('giro_visita', ''), evo: ler('giro_evo', 'dia'), diaComp: '', listaDia: 'saiuZero', apMesa: '' },   // '' = todos os dias, 'hoje' ou 'seg', 'ter'…
+        visita: ler('giro_visita', ''), evo: ler('giro_evo', 'dia'), diaComp: '', listaDia: 'saiuZero', apMesa: '',
+        apNomes: ler('giro_ap_nomes', false) },   // apresentação: por padrão só números de setor e mesa (sem nomes)   // '' = todos os dias, 'hoje' ou 'seg', 'ter'…
   ultimaAtualizacao: null,
   carregando: false,
   animarBarra: true,
@@ -1853,44 +1911,56 @@ function analiseEscolhida(escopo, lista) {
 }
 
 /* ---------- desenhos ---------- */
-// Fluxo "de onde para onde" (ontem → hoje), em refrigeradores. Faixas da cor do status de origem para o de destino.
-function graficoFluxo(A, { alto = false } = {}) {
-  if (!A.ontem || !A.ontem.totEq) return `<div class="vazio"><b>Ainda não há dia anterior para comparar</b>O fluxo aparece a partir da segunda base colada (um dia depois do outro).</div>`;
-  const estreito = !alto && window.innerWidth < 600;
-  const W = estreito ? 420 : 640, H = alto ? 360 : estreito ? 330 : 300, m = { t: 18, b: 16 }, nw = 14, gap = 12, labW = estreito ? 86 : 128;
-  const x0 = labW, x1 = W - labW;
-  const totE = STATUS.reduce((a, s) => a + STATUS.reduce((b, t) => b + A.fluxo[s][t].eq, 0), 0);
-  const totD = STATUS.reduce((a, t) => a + STATUS.reduce((b, s) => b + A.fluxo[s][t].eq, 0), 0);
-  const tot = Math.max(totE, totD, 1);
-  const k = (H - m.t - m.b - gap * 2) / tot;
-  const alturaE = s => STATUS.reduce((a, t) => a + A.fluxo[s][t].eq, 0) * k;
-  const alturaD = t => STATUS.reduce((a, s) => a + A.fluxo[s][t].eq, 0) * k;
-  const posE = {}, posD = {};
-  let yE = m.t, yD = m.t;
-  STATUS.forEach(s => { posE[s] = yE; yE += alturaE(s) + gap; posD[s] = yD; yD += alturaD(s) + gap; });
-  const offE = Object.assign({}, posE), offD = Object.assign({}, posD);
-  let fitas = '', defs = '', rot = '';
-  STATUS.forEach((s, i) => STATUS.forEach((t, j) => {
-    const v = A.fluxo[s][t].eq; if (!v) return;
-    const h = Math.max(1.2, v * k);
-    const a = offE[s], b = offD[t]; offE[s] += v * k; offD[t] += v * k;
-    const id = `fx${i}${j}${alto ? 'a' : ''}`;
-    defs += `<linearGradient id="${id}" x1="0" x2="1"><stop offset="0" stop-color="${COR_STATUS[s]}"/><stop offset="1" stop-color="${COR_STATUS[t]}"/></linearGradient>`;
-    const cx = (x0 + nw + x1) / 2;
-    fitas += `<path d="M${x0 + nw} ${a} C${cx} ${a} ${cx} ${b} ${x1} ${b} L${x1} ${b + h} C${cx} ${b + h} ${cx} ${a + h} ${x0 + nw} ${a + h} Z" fill="url(#${id})" opacity="${s === t ? .22 : .7}"><title>${ST_CURTO[s]} → ${ST_CURTO[t]}: ${v} refrigeradores · ${A.fluxo[s][t].cli} clientes</title></path>`;
-    // número da faixa logo depois da origem (cada faixa começa numa altura diferente, então não encavala)
-    if (s !== t && h >= 9) rot += `<text class="fx-num" x="${x0 + nw + 10}" y="${a + h / 2 + 4.5}">${v}</text>`;
-  }));
-  const nos = STATUS.map(s => `<rect x="${x0}" y="${posE[s]}" width="${nw}" height="${Math.max(2, alturaE(s))}" rx="3" fill="${COR_STATUS[s]}"/>
-      <rect x="${x1}" y="${posD[s]}" width="${nw}" height="${Math.max(2, alturaD(s))}" rx="3" fill="${COR_STATUS[s]}"/>
-      <text class="fx-rot" x="${x0 - 8}" y="${posE[s] + alturaE(s) / 2 - 2}" text-anchor="end">${ST_CURTO[s]}</text>
-      <text class="fx-val" x="${x0 - 8}" y="${posE[s] + alturaE(s) / 2 + 15}" text-anchor="end">${nf(A.ontem.eq[s])}</text>
-      <text class="fx-rot" x="${x1 + nw + 8}" y="${posD[s] + alturaD(s) / 2 - 2}">${ST_CURTO[s]}</text>
-      <text class="fx-val" x="${x1 + nw + 8}" y="${posD[s] + alturaD(s) / 2 + 15}">${nf(A.hoje.eq[s])}</text>`).join('');
-  return `<svg class="grafico fluxo" viewBox="0 0 ${W} ${H}" role="img" aria-label="Refrigeradores de ${esc(diaCurto(A.anterior) || 'ontem')} para ${esc(diaCurto(A.dia) || 'hoje')} por status">
-    <defs>${defs}</defs>${fitas}${nos}${rot}
-    <text class="fx-cab" x="${x0 + nw / 2}" y="10" text-anchor="middle">${esc(diaCurto(A.anterior) || 'Antes')}</text>
-    <text class="fx-cab" x="${x1 + nw / 2}" y="10" text-anchor="middle">${esc(diaCurto(A.dia) || 'Hoje')}</text></svg>`;
+// Mudanças de status em lista: "Giro zero → Baixo: 12 clientes · 15 refrigeradores", melhoras primeiro.
+// Tocar numa linha mostra esses clientes na lista "Quem mudou".
+const TRANSICOES = [['GIRO ZERO', 'BAIXO DESEMPENHO'], ['GIRO ZERO', 'GIRO EFICIENTE'], ['BAIXO DESEMPENHO', 'GIRO EFICIENTE'],
+  ['GIRO EFICIENTE', 'BAIXO DESEMPENHO'], ['BAIXO DESEMPENHO', 'GIRO ZERO'], ['GIRO EFICIENTE', 'GIRO ZERO']];
+function contaTransicao(A, de, para) {
+  const l = A.movs.filter(m => m.de === de && m.para === para);
+  return { cli: l.length, eq: l.reduce((a, m) => a + (+m.ativos || 1), 0) };
+}
+function listaTransicoes(A, { slide = false } = {}) {
+  if (!A.temAnterior && !A.movs.length && !A.ontem) return `<div class="vazio"><b>Ainda não há base anterior para comparar</b>As mudanças aparecem a partir da segunda base colada.</div>`;
+  const linha = ([de, para]) => {
+    const n = contaTransicao(A, de, para);
+    return `<button type="button" class="tr${n.cli ? '' : ' zero'}" ${slide ? 'tabindex="-1"' : `data-lista-dia="${de}>${para}"`}>
+      <span class="tr-st"><span class="selo-status" data-s="${de}">${ST_CURTO[de]}</span><span class="tr-seta" aria-hidden="true">→</span><span class="selo-status" data-s="${para}">${ST_CURTO[para]}</span></span>
+      <span class="tr-n"><b>${nf(n.cli)}</b><small>cliente${n.cli === 1 ? '' : 's'}</small></span>
+      <span class="tr-n eq"><b>${nf(n.eq)}</b><small>refrig.</small></span></button>`;
+  };
+  const ficaram = A.ontem ? STATUS.map(st => `${ST_CURTO[st]}: ${nf(A.fluxo[st][st].cli)}`).join(' · ') : '';
+  return `<div class="trans">
+      <div class="tr-grupo bom"><h4>▲ Melhoraram</h4>${TRANSICOES.slice(0, 3).map(linha).join('')}</div>
+      <div class="tr-grupo ruim"><h4>▼ Pioraram</h4>${TRANSICOES.slice(3).map(linha).join('')}</div>
+    </div>${ficaram && !slide ? `<p class="nota" style="margin:10px 0 0">Ficaram no mesmo status (clientes): ${ficaram}</p>` : ''}`;
+}
+
+/* Quadro por mesa e setor (como a planilha da operação): TT equip., Giro OK (eficiente), Baixo e Zero, com %. */
+function quadroMesaSetor(lista, { slide = false, modo = 'eq', nomes = true } = {}) {
+  const pequeno = n => (nomes && n ? `<small>${esc(n)}</small>` : '');
+  const validos = lista.filter(c => !ehExpurgado(c));
+  if (!validos.length) return '';
+  const val = c => (modo === 'eq' ? eqDe(c) : 1);
+  const conta = l => {
+    const o = { tt: 0, ok: 0, baixo: 0, zero: 0 };
+    l.forEach(c => { const v = val(c); o.tt += v; if (c.statusGiro === 'GIRO EFICIENTE') o.ok += v; else if (c.statusGiro === 'GIRO ZERO') o.zero += v; else o.baixo += v; });
+    return o;
+  };
+  const cels = o => `<td class="n">${nf(o.tt)}</td><td class="ok">${nf(o.ok)}</td><td class="ok p">${nf(pct(o.ok, o.tt), 0)}%</td>
+    <td class="bx">${nf(o.baixo)}</td><td class="bx p">${nf(pct(o.baixo, o.tt), 0)}%</td>
+    <td class="zr">${nf(o.zero)}</td><td class="zr p">${o.zero && pct(o.zero, o.tt) < 1 ? nf(pct(o.zero, o.tt), 1) : nf(pct(o.zero, o.tt), 0)}%</td>`;
+  const cab = `<tr><th class="o">Ordem</th><th class="nome">Setor</th><th>TT ${modo === 'eq' ? 'Equip.' : 'Clientes'}</th><th class="ok">Giro OK</th><th class="ok">%</th><th class="bx">Giro Baixo</th><th class="bx">%</th><th class="zr">Giro Zero</th><th class="zr">%</th></tr>`;
+  const mesas = agrupar(validos, 'supId', 'supNome').sort((a, b) => String(a.id).localeCompare(String(b.id)));
+  const total = conta(validos);
+  const blocos = mesas.map(m => {
+    const om = conta(m.clientes);
+    const setores = agrupar(m.clientes, 'setorId', 'vendedorNome').map(g => Object.assign(g, { o: conta(g.clientes) }))
+      .sort((a, b) => pct(b.o.ok, b.o.tt) - pct(a.o.ok, a.o.tt) || a.o.zero - b.o.zero);
+    return `<tbody><tr class="mesa"><th class="o"></th><th class="nome">Mesa ${esc(m.id || '—')}${pequeno(m.nome)}</th>${cels(om)}</tr>
+      ${setores.map((g, i) => `<tr><td class="o">${i + 1}</td><td class="nome" ${slide ? '' : `data-ver-setor="${esc(g.id)}"`}><b>${esc(g.id || '—')}</b>${pequeno(g.nome)}</td>${cels(g.o)}</tr>`).join('')}</tbody>`;
+  }).join('');
+  return `<div class="quadro-rol"><table class="quadro">
+    <thead>${mesas.length > 1 ? `<tr class="geral"><th class="o"></th><th class="nome">Total</th>${cels(total)}</tr>` : ''}${cab}</thead>${blocos}</table></div>`;
 }
 
 function cartoesDia(A, K) {
@@ -1925,6 +1995,8 @@ function listaMovs(A) {
   const u = estado.ui, tipo = u.listaDia || 'saiuZero';
   const filtros = { saiuZero: m => m.de === 'GIRO ZERO', entrouZero: m => m.para === 'GIRO ZERO', paraEfic: m => m.para === 'GIRO EFICIENTE', todos: () => true };
   const nomes = { saiuZero: 'Saíram do zero', entrouZero: 'Entraram no zero', paraEfic: 'Viraram eficientes', todos: 'Todos' };
+  const trans = tipo.includes('>') ? tipo.split('>') : null;
+  if (trans) { filtros[tipo] = m => m.de === trans[0] && m.para === trans[1]; nomes[tipo] = ST_CURTO[trans[0]] + ' → ' + ST_CURTO[trans[1]]; }
   const lista = A.movs.filter(filtros[tipo]).sort((a, b) => String(a.setorId).localeCompare(String(b.setorId)) || b.ativos - a.ativos);
   return `<div class="segmentado seg-lista" role="group" aria-label="Quem mudou">
       ${Object.keys(nomes).map(k => `<button type="button" data-lista-dia="${k}" aria-pressed="${tipo === k}">${nomes[k]} <small>${A.movs.filter(filtros[k]).length}</small></button>`).join('')}</div>
@@ -1961,15 +2033,18 @@ function vistaDiaADia() {
   return `${chips}
     <p class="nota-dia">${A.anterior ? `<b>${esc(diaCurto(A.dia))}</b> comparado com <b>${esc(diaCurto(A.anterior))}</b>` : A.temAnterior || A.movs.length ? 'Comparado com a atualização anterior' : 'Primeira base: a comparação começa na próxima atualização'} · refrigeradores sem expurgos</p>
     ${carregando || `${cartoesDia(A, K)}
+    <section class="painel"><h3>Quem foi para onde</h3><p class="nota">Clientes e refrigeradores que mudaram de status${A.anterior ? ' de ' + esc(diaCurto(A.anterior)) + ' para ' + esc(diaCurto(A.dia)) : ''}. Toque numa linha para ver os clientes.</p>${listaTransicoes(A)}</section>
     <div class="grade-2">
-      <section class="painel"><h3>De onde para onde</h3><p class="nota">Refrigeradores por status, de um dia para o outro. Faixa colorida = quem mudou.</p>${graficoFluxo(A)}</section>
       <section class="painel"><h3>Refrigeradores por status</h3><p class="nota">Quanto tinha, quanto tem e a diferença</p>${tabelaStatusDia(A)}</section>
+      ${s.perfil === 'VENDEDOR' ? '' : s.perfil === 'ADMIN' && !u.mesa
+        ? `<section class="painel"><h3>Mesas no dia</h3><p class="nota">Saldo de refrigeradores fora do giro zero (saíram − entraram)</p>${rankingDia(K.porMesa, 'mesa')}</section>`
+        : `<section class="painel"><h3>Setores no dia</h3><p class="nota">Saldo = saíram do zero − entraram no zero (refrigeradores). Toque para abrir a carteira.</p>${rankingDia(K.porSetor, 'setor')}</section>`}
     </div>
+    ${s.perfil !== 'VENDEDOR' ? `<section class="painel"><div class="quadro-cab"><div><h3>Quadro por mesa e setor</h3><p class="nota">Fotografia de ${esc(diaCurto(recente) || 'hoje')} · do melhor para o pior Giro OK · toque no setor para abrir a carteira</p></div>
+      <div class="segmentado" role="group" aria-label="Contar em"><button type="button" data-quadro="eq" aria-pressed="${(u.quadro || 'eq') === 'eq'}">Refrigeradores</button><button type="button" data-quadro="cli" aria-pressed="${u.quadro === 'cli'}">Clientes</button></div></div>
+      ${quadroMesaSetor(lista, { modo: u.quadro || 'eq' })}</section>` : ''}
     <section class="painel"><h3>Quem mudou de status</h3><p class="nota">Cliente, setor e quantos refrigeradores${A.movs.length > 200 ? ' (mostrando 200)' : ''}</p>${listaMovs(A)}</section>
-    ${s.perfil !== 'VENDEDOR' ? `<div class="grade-2">
-      ${s.perfil === 'ADMIN' && !u.mesa ? `<section class="painel"><h3>Mesas no dia</h3><p class="nota">Saldo de refrigeradores fora do giro zero</p>${rankingDia(K.porMesa, 'mesa')}</section>` : ''}
-      <section class="painel"><h3>Setores no dia</h3><p class="nota">Saldo = saíram do zero − entraram no zero (refrigeradores). Toque para abrir a carteira.</p>${rankingDia(K.porSetor, 'setor')}</section>
-    </div>` : ''}`}`;
+    ${s.perfil === 'ADMIN' && !u.mesa ? `<section class="painel"><h3>Setores no dia</h3><p class="nota">Saldo = saíram do zero − entraram no zero (refrigeradores). Toque para abrir a carteira.</p>${rankingDia(K.porSetor, 'setor')}</section>` : ''}`}`;
 }
 
 /* Refrigeradores em giro zero dia a dia (barras com o número em cima), a partir da fotografia de cada dia. */
@@ -2000,7 +2075,7 @@ function escopoApresentacao() {
   const s = estado.sessao, u = estado.ui;
   const mesa = s.perfil === 'SUPERVISOR' ? s.codigo : (u.apMesa || '');
   const clientes = estado.dados.clientes.filter(c => !mesa || c.supId === mesa);
-  const nomeMesa = mesa ? ((clientes.find(c => c.supNome) || {}).supNome || '') : '';
+  const nomeMesa = mesa && u.apNomes ? ((clientes.find(c => c.supNome) || {}).supNome || '') : '';
   return { mesa, clientes, titulo: mesa ? 'Mesa ' + mesa + (nomeMesa ? ' · ' + nomeMesa : '') : 'Operação inteira' };
 }
 
@@ -2017,7 +2092,7 @@ function dadosApresentacao() {
   });
   const amarelos = E.clientes.filter(c => c.vendaInformada);
   const cfg = estado.dados.config || {};
-  return { E, A, K, porGrupo, amarelos, hlAmarelos: amarelos.reduce((a, c) => a + hlVenda(c), 0), cfg,
+  return { E, A, K, porGrupo, amarelos, nomes: !!estado.ui.apNomes, hlAmarelos: amarelos.reduce((a, c) => a + hlVenda(c), 0), cfg,
     nivel: E.mesa ? 'setor' : 'mesa', dia: diaCurto(A.dia) || diaCurto(cfg.lastUpdateDateISO) };
 }
 
@@ -2043,6 +2118,8 @@ function slidesApresentacao(D) {
   const hist = estado.dados.historico || [];
   const nomeNivel = D.nivel === 'mesa' ? 'mesa' : 'setor';
   const slides = [];
+  const NM = n => (D.nomes && n ? ' ' + esc(n) : '');                       // nome ao lado do número (ou nada)
+  const rotulo = g => (D.nomes && g.nome ? esc(g.nome) : (D.nivel === 'mesa' ? 'Mesa ' : 'Setor ') + esc(g.id || '—'));
 
   slides.push(`<div class="sl sl-capa"><svg class="logo-hnk" role="img" aria-label="Heineken"><use href="#logo-heineken"/></svg>
     <div><small>Matinal · governança</small><h1>Giro de<br>refrigeração</h1><p>${esc(E.titulo)}</p></div>
@@ -2058,7 +2135,7 @@ function slidesApresentacao(D) {
       <div class="bom"><b>${nf(K.saiuZero.eq)}</b><span>saíram do giro zero</span><small>${plural(K.saiuZero.cli, 'cliente')}</small></div>
       <div class="ruim"><b>${nf(K.entrouZero.eq)}</b><span>entraram no giro zero</span><small>${plural(K.entrouZero.cli, 'cliente')}</small></div>
       <div class="bom"><b>${nf(K.paraEfic.eq)}</b><span>viraram eficientes</span><small>${plural(K.paraEfic.cli, 'cliente')}</small></div>
-    </div><div class="sl-fluxo">${graficoFluxo(A, { alto: true })}</div></div></div>`);
+    </div><div class="sl-fluxo">${listaTransicoes(A, { slide: true })}</div></div></div>`);
 
   slides.push(`<div class="sl">${cab('Evolução do mês', 'Percentual de refrigeradores em cada status, a cada atualização')}
     <div class="sl-graf">${graficoLinhas(hist, { alto: true })}</div></div>`);
@@ -2067,20 +2144,23 @@ function slidesApresentacao(D) {
   if (barrasZero) slides.push(`<div class="sl">${cab('Refrigeradores em giro zero', 'Quantos estavam em giro zero em cada dia de base')}<div class="sl-graf">${barrasZero}</div></div>`);
 
   slides.push(`<div class="sl">${cab(`Ranking por ${nomeNivel}`, `% dos refrigeradores em giro zero · do maior para o menor`)}
-    <div class="sl-rank">${ranking.map((g, i) => `<div class="sl-rl"><span class="p">${i + 1}</span><span class="n"><b>${esc(g.id)}</b> ${esc(g.nome || '')}</span>
+    <div class="sl-rank">${ranking.map((g, i) => `<div class="sl-rl"><span class="p">${i + 1}</span><span class="n"><b>${esc(g.id)}</b>${NM(g.nome)}</span>
       <span class="b"><i style="width:${g.zeroPct / maxZ * 100}%"></i></span><span class="v"><b>${nf(g.zeroPct, 1)}%</b><small>${g.f.eq['GIRO ZERO']} de ${g.f.totEq}</small></span></div>`).join('')}</div></div>`);
 
+  slides.push(`<div class="sl">${cab(E.mesa ? 'Quadro da mesa por setor' : 'Quadro por mesa e setor', 'Refrigeradores (TT Equip.) em cada status · do melhor para o pior Giro OK')}
+    <div class="sl-quadro">${quadroMesaSetor(E.clientes, { slide: true, nomes: D.nomes })}</div></div>`);
+
   slides.push(`<div class="sl">${cab('Foco de hoje: quem cobrar', `${nomeNivel === 'mesa' ? 'Mesas' : 'Setores'} com mais refrigeradores em giro zero`)}
-    <div class="sl-cards">${cobrar.map(g => `<div class="sl-card"><small>${nomeNivel === 'mesa' ? 'Mesa' : 'Setor'} ${esc(g.id)}</small><b>${esc(g.nome || '')}</b>
+    <div class="sl-cards">${cobrar.map(g => `<div class="sl-card"><small>${D.nomes ? (nomeNivel === 'mesa' ? 'Mesa ' : 'Setor ') + esc(g.id) : '&nbsp;'}</small><b>${rotulo(g)}</b>
       <strong>${g.f.eq['GIRO ZERO']}</strong><span>refrigeradores em giro zero</span><em>faltam ${nf(g.faltaHL, 1)} HL para a meta</em></div>`).join('') || '<p class="sl-vazio">Ninguém em giro zero. 👏</p>'}</div></div>`);
 
   slides.push(`<div class="sl">${cab('Destaques do dia', `Quem mais tirou refrigeradores do giro zero${A.anterior ? ' de ' + esc(diaCurto(A.anterior)) + ' para ' + esc(diaCurto(A.dia)) : ''}`)}
-    <div class="sl-cards">${destaques.map((g, i) => `<div class="sl-card dest"><small>${i === 0 ? '🏆 ' : ''}${nomeNivel === 'mesa' ? 'Mesa' : 'Setor'} ${esc(g.id)}</small><b>${esc(g.nome || '')}</b>
+    <div class="sl-cards">${destaques.map((g, i) => `<div class="sl-card dest"><small>${i === 0 ? '🏆 Destaque' : '&nbsp;'}${D.nomes ? ' · ' + (nomeNivel === 'mesa' ? 'Mesa ' : 'Setor ') + esc(g.id) : ''}</small><b>${rotulo(g)}</b>
       <strong>+${g.saldo}</strong><span>refrigeradores fora do giro zero</span><em>${g.saiuZeroCli} cliente${g.saiuZeroCli === 1 ? '' : 's'} saíram do zero</em></div>`).join('') || '<p class="sl-vazio">Nenhuma saída do giro zero neste dia.</p>'}</div></div>`);
 
   slides.push(`<div class="sl">${cab('Vendas informadas (amarelos)', 'Aguardando faturamento para sair do status')}
     <div class="sl-amar"><div class="sl-big" style="--c:var(--amarelo)"><span>Clientes</span><b>${nf(D.amarelos.length)}</b><p><strong>${nf(D.hlAmarelos, 1)}</strong> HL informados</p></div>
-      <div class="sl-rank">${amarSet.map(g => `<div class="sl-rl"><span class="n"><b>${esc(g.id)}</b> ${esc(g.nome || '')}</span><span class="v"><b>${g.n}</b><small>${nf(g.hl, 2)} HL</small></span></div>`).join('') || '<p class="sl-vazio">Nenhuma venda aguardando.</p>'}</div></div></div>`);
+      <div class="sl-rank">${amarSet.map(g => `<div class="sl-rl"><span class="n"><b>Setor ${esc(g.id)}</b>${NM(g.nome)}</span><span class="v"><b>${g.n}</b><small>${nf(g.hl, 2)} HL</small></span></div>`).join('') || '<p class="sl-vazio">Nenhuma venda aguardando.</p>'}</div></div></div>`);
   return slides;
 }
 
@@ -2104,7 +2184,7 @@ function textoResumo(D) {
   ];
   if (top.length) {
     linhas.push('', `🎯 *Mais giro zero (${D.nivel === 'mesa' ? 'mesas' : 'setores'})*`);
-    top.forEach(g => linhas.push(`• ${g.id} ${g.nome || ''}: ${g.f.eq['GIRO ZERO']} refrig. (${nf(g.zeroPct, 1)}%)`));
+    top.forEach(g => linhas.push(`• ${D.nivel === 'mesa' ? 'Mesa' : 'Setor'} ${g.id}${D.nomes && g.nome ? ' ' + g.nome : ''}: ${g.f.eq['GIRO ZERO']} refrig. (${nf(g.zeroPct, 1)}%)`));
   }
   if (D.amarelos.length) linhas.push('', `🟡 Vendas informadas aguardando faturamento: ${D.amarelos.length} clientes · ${nf(D.hlAmarelos, 1)} HL`);
   return linhas.join('\n');
@@ -2119,11 +2199,13 @@ function vistaApresentar() {
   const mesas = s.perfil === 'ADMIN' ? [...new Map(estado.dados.clientes.filter(c => c.supId).map(c => [c.supId, c.supNome])).entries()].sort((a, b) => a[0].localeCompare(b[0])) : [];
   const resumoTxt = textoResumo(D);
   return `<div class="vista">
-    <div class="cab-vista"><div><h2>Apresentar</h2><p>Matinal e governança · ${esc(D.E.titulo)} · base de ${esc(D.dia)}</p></div>
+    <div class="cab-vista"><div><h2>Apresentar</h2><p>Matinal e governança · ${esc(D.E.titulo)} · base de ${esc(D.dia)} · ${D.nomes ? 'com nomes' : 'só números de setor e mesa'}</p></div>
       <button class="btn btn-pri" data-abrir-slides="0">${icone('tela')}Apresentar em tela cheia</button></div>
     <div class="linha-filtros">
       ${s.perfil === 'ADMIN' ? `<label class="chip">Mostrar <select data-filtro="apMesa"><option value="">Operação inteira</option>${mesas.map(([id, n]) =>
         `<option value="${esc(id)}" ${u.apMesa === id ? 'selected' : ''}>Mesa ${esc(id)} · ${esc(n)}</option>`).join('')}</select></label>` : ''}
+      <div class="segmentado seg-nomes" role="group" aria-label="Nomes na apresentação">
+        <button type="button" data-ap-nomes="0" aria-pressed="${!u.apNomes}">Só números</button><button type="button" data-ap-nomes="1" aria-pressed="${!!u.apNomes}">Com nomes</button></div>
       <button class="btn btn-sec" data-copiar-resumo>${icone('check')}Copiar resumo</button>
       <a class="btn btn-sec" href="https://wa.me/?text=${encodeURIComponent(resumoTxt)}" target="_blank" rel="noopener">Enviar no WhatsApp</a>
       <button class="btn btn-sec" data-imprimir-slides>Salvar em PDF</button>
@@ -2538,7 +2620,13 @@ document.addEventListener('click', async e => {
   if (d.ordemEquipe) { estado.ui.ordemEquipe = d.ordemEquipe; return desenhar(); }
   if (d.evo) { estado.ui.evo = d.evo; gravar('giro_evo', d.evo); return desenhar(); }
   if (d.diaComp !== undefined) { estado.ui.diaComp = d.diaComp; return desenhar(); }
-  if (d.listaDia) { estado.ui.listaDia = d.listaDia; return desenhar(); }
+  if (d.listaDia) {
+    estado.ui.listaDia = d.listaDia; desenhar();
+    if (d.listaDia.includes('>')) { const l = $('.seg-lista'); if (l) l.scrollIntoView({ behavior: semMovimento() ? 'auto' : 'smooth', block: 'start' }); }
+    return;
+  }
+  if (d.quadro) { estado.ui.quadro = d.quadro; return desenhar(); }
+  if (d.apNomes !== undefined) { estado.ui.apNomes = d.apNomes === '1'; gravar('giro_ap_nomes', estado.ui.apNomes); return desenhar(); }
   if (d.abrirSlides !== undefined) return abrirSlides(Number(d.abrirSlides) || 0);
   if (d.copiarResumo !== undefined) {
     copiarTexto(textoResumo(dadosApresentacao())).then(ok => avisar(ok ? 'Resumo copiado. É só colar no WhatsApp.' : 'Não deu para copiar. Abra “Ver o texto do resumo” e copie de lá.', !ok));
