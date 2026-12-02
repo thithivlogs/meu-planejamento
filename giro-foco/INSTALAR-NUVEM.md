@@ -59,6 +59,12 @@ O visual novo do site e do FDS vem do GitHub sozinho (até 10 min de cache). Só
 título da aba precisam do código novo: cole o `Codigo.gs` (confira `VERSAO_API = '3.2.0'`), salve e publique uma
 **Nova versão** em Gerenciar implantações (lápis). Não precisa rodar nada nem autorizar de novo.
 
+### Versão 3.4.0 — comparativo diário (dia a dia) e apresentação
+
+Cole o `Codigo.gs` 3.4.0 e publique uma **Nova versão**. Na próxima base colada aparecem sozinhas as abas
+**Movimentos** (quem mudou de status em relação ao dia anterior) e **HistoricoDetalhe** (fotografia do dia por mesa e
+setor). Não precisa autorizar de novo. A partir daí, cada base colada vira um dia no comparativo.
+
 ### Versão 3.3.0 — base nova (com Visita e Separado)
 
 O site já lê a base nova sozinho (vem do GitHub). Para a nuvem **guardar** as colunas novas (Visita e Separado), cole o

@@ -19,7 +19,7 @@
 
 // ============================== CONFIGURAÇÕES ==============================
 
-var VERSAO_API = '3.3.0';
+var VERSAO_API = '3.4.0';
 var ARQUIVO_DO_SITE = 'Site';             // (opcional) arquivo HTML com o site dentro do Apps Script; tem prioridade
 // De onde o site é baixado quando não existe o arquivo "Site". Atualizações do site chegam sozinhas (em até 10 min).
 var URL_BASE_GITHUB = 'https://raw.githubusercontent.com/thithivlogs/meu-planejamento/claude/giro-foto-site-improvements-dnxhu6/';
@@ -42,8 +42,12 @@ var ABA = {
   historico: 'Historico',
   alertas: 'Alertas',
   log: 'Log',
-  embalagens: 'Embalagens'
+  embalagens: 'Embalagens',
+  movimentos: 'Movimentos',          // quem mudou de status de um dia para o outro (comparativo diário)
+  detalhe: 'HistoricoDetalhe'        // fotografia de cada dia por mesa e por setor (clientes e refrigeradores)
 };
+var MAX_DIAS_COMPARATIVO = 95;       // quantos dias de comparativo ficam guardados
+var DIAS_COMPARATIVO_SITE = 45;      // quantos dias o site recebe de uma vez
 
 // Campos de cada cliente e o tipo de cada um.
 // "texto" fica gravado como texto puro na planilha (preserva zeros à esquerda, ex.: "0026").
@@ -62,8 +66,18 @@ var CAMPOS_CLIENTE = [
   // Novos no fim (não mudar a posição das colunas acima): embalagem vendida e o volume exato em HL.
   ['vendaEmbalagem', 'texto'], ['vendaHL', 'numero'],
   // Colunas da base nova (dez/2026): dia de visita do cliente e a coluna "Separado".
-  ['visita', 'texto'], ['separado', 'texto']
+  ['visita', 'texto'], ['separado', 'texto'],
+  // Comparativo diário (3.4.0): status, refrigeradores e expurgo do DIA ANTERIOR e o dia do status atual.
+  ['statusDiaAnterior', 'texto'], ['ativosDiaAnterior', 'numero'], ['expDiaAnterior', 'texto'], ['statusData', 'texto']
 ];
+
+// Uma linha por cliente que mudou (ou entrou/saiu) em cada dia de base. tipo: MUDOU, NOVO, EXPURGADO, VOLTOU, SAIU_DA_BASE.
+var CAMPOS_MOV = [['data', 'texto'], ['idCliente', 'texto'], ['cliente', 'texto'], ['setorId', 'texto'], ['vendedorNome', 'texto'],
+  ['supId', 'texto'], ['supNome', 'texto'], ['de', 'texto'], ['para', 'texto'], ['ativos', 'numero'], ['tipo', 'texto']];
+// Fotografia do dia: uma linha por mesa e uma por setor (sem expurgos). Eq = refrigeradores (ativos em campo).
+var CAMPOS_DETALHE = [['data', 'texto'], ['nivel', 'texto'], ['id', 'texto'], ['nome', 'texto'], ['supId', 'texto'],
+  ['clientes', 'numero'], ['zeroCli', 'numero'], ['baixoCli', 'numero'], ['eficCli', 'numero'],
+  ['equip', 'numero'], ['zeroEq', 'numero'], ['baixoEq', 'numero'], ['eficEq', 'numero'], ['expurgados', 'numero']];
 
 // Campos que vêm da planilha da empresa (importação). Os demais são lançamentos feitos no site.
 var CAMPOS_BASE = ['mes', 'regional', 'idCentro', 'idOrg', 'operacao', 'statusGiro', 'matriz', 'idCliente',
@@ -110,7 +124,7 @@ var CONFIG_PADRAO = {
   dataVersion: '1',
   senhaVersao: '1'
 };
-var CONFIG_PUBLICA = ['calcMetricMode', 'boxFactorHL', 'lastUpdateLabel', 'lastUpdateDateISO', 'dataVersion'];
+var CONFIG_PUBLICA = ['calcMetricMode', 'boxFactorHL', 'lastUpdateLabel', 'lastUpdateDateISO', 'dataVersion', 'baseAtualizadaEm'];
 
 // ============================== ENTRADA (WEB APP) ==============================
 
@@ -175,7 +189,8 @@ function erroUsuario(msg) {
 var ACOES = {
   entrar: { publica: true, fn: acaoEntrar },
   dados: { fn: acaoDados },
-  atualizacoes: { fn: acaoAtualizacoes },   // data e hora da última base do Giro e do FDS (tela de escolha)
+  atualizacoes: { fn: acaoAtualizacoes },
+  comparativo: { fn: acaoComparativo },     // dia a dia: quem saiu/entrou em cada status, por data   // data e hora da última base do Giro e do FDS (tela de escolha)
   informarVenda: { escreve: true, fn: acaoInformarVenda },
   limparAmarelo: { escreve: true, fn: acaoLimparAmarelo },
   confirmarAmarelos: { admin: true, escreve: true, fn: acaoConfirmarAmarelos },
@@ -559,6 +574,7 @@ function acaoConfirmarAmarelos(corpo, sessao) {
  */
 function acaoImportarBase(corpo) {
   var linhas = corpo.linhas;
+  var diaBase = diaDaBase(corpo.carimbo);
   if (!Array.isArray(linhas) || linhas.length === 0) throw erroUsuario('Nenhuma linha para importar.');
   var atuais = lerClientes();
   var mapa = {};
@@ -587,6 +603,12 @@ function acaoImportarBase(corpo) {
       c.prevHL = antigo.realHL;
       c.saidaConfirmada = virouEficiente || saiuDoZero || antigo.saidaConfirmada;
       c.vendaInformada = (virouEficiente || saiuDoZero) ? false : antigo.vendaInformada;
+      // Dia anterior: só muda quando a base é de outro dia (colar de novo no mesmo dia não perde a comparação).
+      if (String(antigo.statusData || '') !== diaBase) {
+        c.statusDiaAnterior = antigo.statusGiro;
+        c.ativosDiaAnterior = antigo.ativos;
+        c.expDiaAnterior = antigo.expurgado;
+      }
     } else {
       c = r;
       c.monthStartStatus = r.statusGiro;
@@ -598,7 +620,11 @@ function acaoImportarBase(corpo) {
       c.vendaHL = 0;
       c.vendaEmbalagem = '';
       c.saidaConfirmada = false;
+      c.statusDiaAnterior = '';
+      c.ativosDiaAnterior = 0;
+      c.expDiaAnterior = '';
     }
+    c.statusData = diaBase;
     c.atualizadoEm = new Date().toISOString();
     c.atualizadoPor = 'Importação';
     novos.push(c);
@@ -611,6 +637,7 @@ function acaoImportarBase(corpo) {
     atuais.forEach(function (c) { if (!vistos[c.idCliente]) removidos.push(c.idCliente); });
   }
   gravarClientes(novos);
+  registrarComparativo(novos, corpo.substituirTudo ? atuais.filter(function (c) { return !vistos[c.idCliente]; }) : [], diaBase);
 
   var validos = novos.filter(function (c) { return !ehExpurgado(c); }).length;
   var agora = new Date();
@@ -632,6 +659,99 @@ function acaoImportarBase(corpo) {
     ' removidos' + (removidos.length ? ' (' + removidos.slice(0, 50).join(', ') + ')' : ''));
   return { ok: true, total: novos.length, validos: validos, removidos: removidos.length,
     saidasEficiente: saidasEficiente, sairamDoZero: sairamDoZero };
+}
+
+// ============================== COMPARATIVO DIÁRIO ==============================
+
+/** Dia da base (dd/MM/yyyy): o do carimbo do admin ("30/11 …") ou hoje. */
+function diaDaBase(carimbo) {
+  var hoje = new Date();
+  var m = String(carimbo || '').match(/(\d{1,2})\/(\d{1,2})(?:\/(\d{4}))?/);
+  if (!m) return Utilities.formatDate(hoje, FUSO, 'dd/MM/yyyy');
+  var ano = m[3] ? Number(m[3]) : Number(Utilities.formatDate(hoje, FUSO, 'yyyy'));
+  if (!m[3] && Number(m[2]) > Number(Utilities.formatDate(hoje, FUSO, 'MM')) + 1) ano--;   // carimbo de dezembro colado em janeiro
+  return ('0' + m[1]).slice(-2) + '/' + ('0' + m[2]).slice(-2) + '/' + ano;
+}
+/** "dd/MM/yyyy" → número ordenável 20261202 */
+function chaveDia(d) { var p = String(d || '').split('/'); return p.length === 3 ? Number(p[2] + p[1] + p[0]) : 0; }
+var ORDEM_STATUS = { 'GIRO ZERO': 0, 'BAIXO DESEMPENHO': 1, 'GIRO EFICIENTE': 2 };
+
+/** Grava quem mudou de status no dia (comparado com o dia anterior) e a fotografia do dia por mesa e setor. */
+function registrarComparativo(clientes, removidos, dia) {
+  var movs = [];
+  var linha = function (c, de, para, tipo) {
+    return { data: dia, idCliente: c.idCliente, cliente: c.cliente, setorId: c.setorId, vendedorNome: c.vendedorNome,
+      supId: c.supId, supNome: c.supNome, de: de, para: para, ativos: Math.max(1, parseInt(c.ativos, 10) || 1), tipo: tipo };
+  };
+  clientes.forEach(function (c) {
+    var expHoje = ehExpurgado(c), expOntem = String(c.expDiaAnterior || '').toUpperCase() === 'SIM';
+    if (!c.statusDiaAnterior) { movs.push(linha(c, '', c.statusGiro, 'NOVO')); return; }
+    if (expHoje && !expOntem) { movs.push(linha(c, c.statusDiaAnterior, c.statusGiro, 'EXPURGADO')); return; }
+    if (!expHoje && expOntem) { movs.push(linha(c, c.statusDiaAnterior, c.statusGiro, 'VOLTOU')); return; }
+    if (!expHoje && c.statusDiaAnterior !== c.statusGiro) movs.push(linha(c, c.statusDiaAnterior, c.statusGiro, 'MUDOU'));
+  });
+  removidos.forEach(function (c) { if (!ehExpurgado(c)) movs.push(linha(c, c.statusGiro, '', 'SAIU_DA_BASE')); });
+  var limite = chaveDia(Utilities.formatDate(new Date(Date.now() - MAX_DIAS_COMPARATIVO * 864e5), FUSO, 'dd/MM/yyyy'));
+  var manter = function (x) { return x.data !== dia && chaveDia(x.data) >= limite; };
+  gravarTabela(ABA.movimentos, CAMPOS_MOV, lerTabela(ABA.movimentos, CAMPOS_MOV).filter(manter).concat(movs));
+
+  // fotografia do dia
+  var grupos = {};
+  clientes.forEach(function (c) {
+    [['mesa', c.supId, c.supNome, c.supId], ['setor', c.setorId, c.vendedorNome, c.supId]].forEach(function (g) {
+      var k = g[0] + '|' + g[1];
+      var d = grupos[k] || (grupos[k] = { data: dia, nivel: g[0], id: g[1], nome: g[2], supId: g[3], clientes: 0, zeroCli: 0, baixoCli: 0,
+        eficCli: 0, equip: 0, zeroEq: 0, baixoEq: 0, eficEq: 0, expurgados: 0 });
+      if (ehExpurgado(c)) { d.expurgados++; return; }
+      var eq = Math.max(1, parseInt(c.ativos, 10) || 1);
+      var k2 = c.statusGiro === 'GIRO ZERO' ? 'zero' : c.statusGiro === 'GIRO EFICIENTE' ? 'efic' : 'baixo';
+      d.clientes++; d.equip += eq; d[k2 + 'Cli']++; d[k2 + 'Eq'] += eq;
+    });
+  });
+  var novosDet = Object.keys(grupos).map(function (k) { return grupos[k]; });
+  gravarTabela(ABA.detalhe, CAMPOS_DETALHE, lerTabela(ABA.detalhe, CAMPOS_DETALHE).filter(manter).concat(novosDet));
+}
+
+/**
+ * Comparativo diário para o site. corpo.data (dd/MM/yyyy) escolhe o dia; sem data = o último.
+ * Devolve: dias (resumo de cada dia), movimentos do dia escolhido e a fotografia por mesa/setor (últimos 45 dias).
+ * Vendedor vê o setor dele; supervisor, a mesa dele; admin, tudo.
+ */
+function acaoComparativo(corpo, sessao) {
+  var ver = function (x) {
+    if (sessao.perfil === 'ADMIN') return true;
+    return sessao.perfil === 'VENDEDOR' ? x.setorId === sessao.codigo : x.supId === sessao.codigo;
+  };
+  var limite = chaveDia(Utilities.formatDate(new Date(Date.now() - DIAS_COMPARATIVO_SITE * 864e5), FUSO, 'dd/MM/yyyy'));
+  var movs = lerTabela(ABA.movimentos, CAMPOS_MOV).filter(function (m) { return ver(m) && chaveDia(m.data) >= limite; });
+  var porDia = {};
+  movs.forEach(function (m) {
+    var d = porDia[m.data] || (porDia[m.data] = { data: m.data, mudaram: 0, saiuZeroCli: 0, saiuZeroEq: 0, entrouZeroCli: 0, entrouZeroEq: 0,
+      paraEficCli: 0, paraEficEq: 0, saiuEficCli: 0, saiuEficEq: 0, melhoraramCli: 0, melhoraramEq: 0, pioraramCli: 0, pioraramEq: 0,
+      novos: 0, expurgados: 0, sairamDaBase: 0 });
+    if (m.tipo === 'NOVO') { d.novos++; return; }
+    if (m.tipo === 'EXPURGADO') { d.expurgados++; return; }
+    if (m.tipo === 'SAIU_DA_BASE') { d.sairamDaBase++; return; }
+    if (m.tipo !== 'MUDOU') return;
+    var eq = Number(m.ativos) || 1;
+    d.mudaram++;
+    if (m.de === 'GIRO ZERO') { d.saiuZeroCli++; d.saiuZeroEq += eq; }
+    if (m.para === 'GIRO ZERO') { d.entrouZeroCli++; d.entrouZeroEq += eq; }
+    if (m.para === 'GIRO EFICIENTE') { d.paraEficCli++; d.paraEficEq += eq; }
+    if (m.de === 'GIRO EFICIENTE') { d.saiuEficCli++; d.saiuEficEq += eq; }
+    if (ORDEM_STATUS[m.para] > ORDEM_STATUS[m.de]) { d.melhoraramCli++; d.melhoraramEq += eq; } else { d.pioraramCli++; d.pioraramEq += eq; }
+  });
+  var detalhe = lerTabela(ABA.detalhe, CAMPOS_DETALHE).filter(function (d) {
+    if (chaveDia(d.data) < limite) return false;
+    if (sessao.perfil === 'ADMIN') return true;
+    if (sessao.perfil === 'SUPERVISOR') return d.supId === sessao.codigo;
+    return d.nivel === 'setor' && d.id === sessao.codigo;
+  });
+  detalhe.forEach(function (d) { if (!porDia[d.data]) porDia[d.data] = { data: d.data, mudaram: 0 }; });
+  var dias = Object.keys(porDia).map(function (k) { return porDia[k]; }).sort(function (a, b) { return chaveDia(a.data) - chaveDia(b.data); });
+  var escolhido = corpo.data && porDia[corpo.data] ? corpo.data : (dias.length ? dias[dias.length - 1].data : '');
+  return { ok: true, dias: dias, dia: escolhido,
+    movimentos: movs.filter(function (m) { return m.data === escolhido; }), detalhe: detalhe };
 }
 
 function acaoSalvarCliente(corpo) {

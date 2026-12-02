@@ -493,6 +493,173 @@ dialog.folha.fechando::backdrop { opacity: 0; transition: opacity .2s; }
 @keyframes avisoEntra { from { opacity: 0; transform: translateY(12px) scale(.98); } }
 @keyframes avisoSai { to { opacity: 0; transform: translateY(8px); } }
 
+
+/* ============================== DIA A DIA ============================== */
+.seg-evo { max-width: 360px; }
+.nota-dia { margin: 0; font-size: 14px; color: var(--tinta-3); }
+.nota-dia b { color: var(--tinta); }
+.kpis { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+@media (min-width: 900px) { .kpis { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+.kpi { position: relative; background: var(--superficie); border-radius: var(--raio); box-shadow: var(--sombra-1); padding: 14px 14px 12px; overflow: hidden; }
+.kpi::before { content: ""; position: absolute; left: 0; top: 0; bottom: 0; width: 4px; background: var(--linha-forte); }
+.kpi.bom::before { background: var(--efic); }
+.kpi.ruim::before { background: var(--zero); }
+.kpi span { display: block; font-size: 13px; font-weight: 650; color: var(--tinta-2); }
+.kpi b { display: block; font-size: 34px; line-height: 1.05; letter-spacing: -.03em; margin-top: 4px; font-weight: 800; }
+.kpi.bom b { color: var(--efic-texto); }
+.kpi.ruim b { color: var(--zero-texto); }
+.kpi small { display: block; font-size: 12.5px; color: var(--tinta-3); margin-top: 2px; }
+.grafico.fluxo text { font-size: 13px; }
+.grafico.fluxo .fx-rot { font-weight: 650; fill: var(--tinta-2); }
+.grafico.fluxo .fx-val { font-weight: 800; font-size: 15px; fill: var(--tinta); }
+.grafico.fluxo .fx-cab { font-weight: 700; fill: var(--tinta-3); font-size: 12px; }
+.grafico.fluxo .fx-num { font-weight: 800; font-size: 13px; fill: #fff; paint-order: stroke; stroke: rgba(0,0,0,.35); stroke-width: 3px; }
+.tabela-dia { width: 100%; border-collapse: collapse; font-size: 15px; }
+.tabela-dia th, .tabela-dia td { padding: 9px 6px; text-align: right; border-bottom: 1px solid var(--linha); }
+.tabela-dia thead th { font-size: 12.5px; color: var(--tinta-3); font-weight: 650; }
+.tabela-dia th:first-child { text-align: left; }
+.tabela-dia tbody th { font-weight: 650; white-space: nowrap; }
+.tabela-dia tbody th i { display: inline-block; width: 10px; height: 10px; border-radius: 3px; background: var(--c); margin-right: 8px; vertical-align: -1px; }
+.tabela-dia td small { display: block; font-size: 12px; color: var(--tinta-3); }
+.tabela-dia td.bom { color: var(--efic-texto); font-weight: 750; }
+.tabela-dia td.ruim { color: var(--zero-texto); font-weight: 750; }
+.tabela-dia tr.total th, .tabela-dia tr.total td { border-bottom: 0; font-weight: 700; }
+.seg-lista { overflow-x: auto; scrollbar-width: none; margin-bottom: 10px; }
+.seg-lista button { flex: none; padding: 0 12px; white-space: nowrap; }
+.seg-lista small { font-size: 12px; opacity: .7; font-weight: 700; }
+.lista-mov { display: grid; gap: 6px; max-height: 520px; overflow: auto; }
+.mov { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; gap: 10px; align-items: center; padding: 10px 4px; border-bottom: 1px solid var(--linha); }
+.mov:last-child { border-bottom: 0; }
+.mov b { display: block; font-size: 15px; line-height: 1.25; overflow-wrap: anywhere; }
+.mov span { font-size: 13px; color: var(--tinta-3); }
+.mov-st { display: flex; align-items: center; gap: 4px; color: var(--tinta-3); }
+.mov-st .selo-status { font-size: 11.5px; padding: 3px 7px; }
+.mov-eq { text-align: right; min-width: 44px; }
+.mov-eq b { font-size: 18px; }
+.mov-eq small { display: block; font-size: 11px; color: var(--tinta-3); }
+@media (max-width: 599px) { .mov { grid-template-columns: minmax(0, 1fr) auto; } .mov-st { grid-column: 1 / -1; grid-row: 2; } }
+.rank-dia { display: grid; gap: 4px; }
+.rd { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) auto; gap: 12px; align-items: center; text-align: left; border: 0; background: transparent;
+  padding: 10px 6px; border-radius: 10px; color: inherit; }
+.rd:hover { background: var(--superficie-2); }
+.rd-nome { font-size: 14px; color: var(--tinta-2); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.rd-nome b { color: var(--tinta); }
+.rd-barras { display: grid; gap: 3px; }
+.rd-barras i { display: block; height: 8px; border-radius: 4px; min-width: 2px; }
+.rd-barras .sai { background: var(--efic); }
+.rd-barras .entra { background: var(--zero); }
+.rd-num { text-align: right; }
+.rd-num b { font-size: 18px; }
+.rd-num b.bom { color: var(--efic-texto); }
+.rd-num b.ruim { color: var(--zero-texto); }
+.rd-num small { display: block; font-size: 11.5px; color: var(--tinta-3); white-space: nowrap; }
+@media (max-width: 599px) { .rd { grid-template-columns: minmax(0, 1fr) auto; } .rd-barras { grid-column: 1 / -1; grid-row: 2; } }
+.grafico .val { font-size: 12px; font-weight: 750; paint-order: stroke; stroke: var(--halo, var(--superficie)); stroke-width: 4px; stroke-linejoin: round; }
+.grafico .bar-num { font-size: 14px; font-weight: 800; fill: var(--zero-texto); }
+.barras-dia text { font-size: 12px; }
+
+/* ============================== APRESENTAR ============================== */
+.slides-lista { display: grid; gap: 14px; }
+@media (min-width: 900px) { .slides-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+.slide-previa { position: relative; border: 0; padding: 0; background: none; border-radius: 16px; text-align: left; cursor: zoom-in;
+  box-shadow: var(--sombra-2); transition: transform .2s var(--saida), box-shadow .2s; }
+.slide-previa:hover { transform: translateY(-2px); box-shadow: var(--sombra-3); }
+.slide-previa > span { position: absolute; right: 10px; bottom: 8px; font-size: 12px; font-weight: 700; color: rgba(255,255,255,.6); }
+.resumo-txt summary { cursor: pointer; font-weight: 650; }
+.resumo-txt pre { white-space: pre-wrap; font-family: inherit; font-size: 14px; line-height: 1.5; margin: 12px 0 0; }
+
+/* O slide tem tamanho de 16:9 e tudo dentro é medido em cqw (1cqw = 1% da largura do slide), então fica igual em qualquer tela. */
+.slide { container-type: inline-size; aspect-ratio: 16 / 9; width: 100%; border-radius: 16px; overflow: hidden; color: #fff;
+  background: radial-gradient(110% 90% at 85% 0%, #0f6b3a 0%, transparent 55%), linear-gradient(160deg, #06331c 0%, #031a0f 70%);
+  --halo: #04231a; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+.slide .sl { height: 100%; display: flex; flex-direction: column; padding: 3.6cqw 4.2cqw; gap: 2.2cqw; font-size: 1.6cqw; }
+.slide .sl-cab { display: flex; justify-content: space-between; align-items: flex-start; gap: 2cqw; }
+.slide .sl-cab small { font-size: 1.25cqw; font-weight: 650; letter-spacing: .06em; text-transform: uppercase; color: #9fd8b4; }
+.slide .sl-cab h2 { margin: .5cqw 0 0; font-size: 3.6cqw; line-height: 1.02; letter-spacing: -.03em; font-weight: 800; }
+.slide .sl-cab p { margin: .6cqw 0 0; font-size: 1.5cqw; color: #cfe8d8; }
+.slide .logo-hnk { width: 10cqw; height: 2.4cqw; color: #fff; flex: none; }
+.slide .sl-capa { height: 100%; display: grid; grid-template-rows: auto 1fr auto; padding: 4.5cqw 5cqw; }
+.slide .sl-capa > div:nth-child(2) { align-self: center; }
+.slide .sl-capa small { font-size: 1.5cqw; font-weight: 700; letter-spacing: .08em; text-transform: uppercase; color: #9fd8b4; }
+.slide .sl-capa h1 { margin: 1cqw 0; font-size: 8cqw; line-height: .92; letter-spacing: -.045em; font-weight: 850; }
+.slide .sl-capa p { margin: 0; font-size: 2.2cqw; color: #e1f2e7; font-weight: 600; }
+.slide .sl-capa .logo-hnk { width: 14cqw; height: 3.4cqw; }
+.slide .sl-data { display: flex; align-items: baseline; gap: 2.4cqw; flex-wrap: wrap; border-top: 1px solid rgba(255,255,255,.18); padding-top: 1.6cqw; }
+.slide .sl-data b { font-size: 4.4cqw; letter-spacing: -.03em; }
+.slide .sl-data span { font-size: 1.5cqw; color: #cfe8d8; }
+.slide .sl-tres { display: grid; grid-template-columns: repeat(3, 1fr); gap: 2cqw; flex: 1; }
+.slide .sl-big { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); border-radius: 1.6cqw; padding: 2cqw; display: flex; flex-direction: column; position: relative; overflow: hidden; }
+.slide .sl-big::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: .6cqw; background: var(--c); }
+.slide .sl-big span { font-size: 1.6cqw; font-weight: 700; color: #cfe8d8; }
+.slide .sl-big b { font-size: 8.4cqw; line-height: 1; letter-spacing: -.05em; font-weight: 850; margin-top: auto; }
+.slide .sl-big b em { font-style: normal; font-size: .45em; letter-spacing: 0; margin-left: .1em; color: #cfe8d8; }
+.slide .sl-big p { margin: .6cqw 0 0; font-size: 1.5cqw; color: #e1f2e7; }
+.slide .sl-big p strong { font-size: 2.2cqw; }
+.slide .sl-big small { margin-top: .6cqw; font-size: 1.4cqw; font-weight: 750; }
+.slide .bom { color: #6ee0a0; }
+.slide .ruim { color: #ff8d9c; }
+.slide .sl-pilha { display: flex; height: 3.2cqw; border-radius: 1cqw; overflow: hidden; gap: .3cqw; }
+.slide .sl-pilha i { background: var(--c); display: grid; place-items: center; min-width: 3cqw; }
+.slide .sl-pilha span { font-size: 1.3cqw; font-weight: 800; font-style: normal; }
+.slide .sl-dia { display: grid; grid-template-columns: 1fr 2fr; gap: 2.4cqw; flex: 1; min-height: 0; }
+.slide .sl-kpis { display: grid; gap: 1.4cqw; align-content: center; }
+.slide .sl-kpis > div { border-left: .5cqw solid currentColor; padding-left: 1.6cqw; }
+.slide .sl-kpis b { display: block; font-size: 6cqw; line-height: 1; letter-spacing: -.04em; font-weight: 850; }
+.slide .sl-kpis span { display: block; font-size: 1.7cqw; font-weight: 700; color: #fff; }
+.slide .sl-kpis small { font-size: 1.35cqw; color: #cfe8d8; }
+.slide .sl-fluxo, .slide .sl-graf { min-height: 0; display: grid; align-items: center; }
+.slide .sl-graf { flex: 1; display: flex; flex-direction: column; justify-content: center; }
+.slide .sl-graf svg { flex: 1; min-height: 0; width: 100%; height: 100%; }
+.slide .sl-fluxo svg { width: 100%; height: 100%; max-height: 100%; }
+a.btn { text-decoration: none; }
+.slide .grafico text { fill: #cfe8d8; }
+.slide .grafico.fluxo .fx-val { fill: #fff; }
+.slide .grafico.fluxo .fx-rot { fill: #cfe8d8; }
+.slide .grafico .bar-num { fill: #ff8d9c; }
+.slide .legenda-g { color: #cfe8d8; font-size: 1.4cqw; }
+.slide .grafico line { stroke: rgba(255,255,255,.12); }
+.slide .sl-rank { display: grid; gap: 1cqw; align-content: start; }
+.slide .sl-rl { display: grid; grid-template-columns: 2.6cqw minmax(0, 1.3fr) minmax(0, 2fr) auto; align-items: center; gap: 1.4cqw; font-size: 1.6cqw; }
+.slide .sl-amar .sl-rl { grid-template-columns: minmax(0, 1fr) auto; }
+.slide .sl-rl .p { font-weight: 800; color: #9fd8b4; }
+.slide .sl-rl .n { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: #e1f2e7; }
+.slide .sl-rl .n b { color: #fff; }
+.slide .sl-rl .b { height: 1.4cqw; background: rgba(255,255,255,.08); border-radius: 1cqw; overflow: hidden; }
+.slide .sl-rl .b i { display: block; height: 100%; background: linear-gradient(90deg, #e8475f, #c8102e); border-radius: 1cqw; }
+.slide .sl-rl .v { text-align: right; }
+.slide .sl-rl .v b { font-size: 2cqw; }
+.slide .sl-rl .v small { display: block; font-size: 1.15cqw; color: #9fd8b4; }
+.slide .sl-cards { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1.6cqw; flex: 1; align-content: start; }
+.slide .sl-card { background: rgba(255,255,255,.06); border: 1px solid rgba(255,255,255,.1); border-radius: 1.4cqw; padding: 1.6cqw; display: grid; gap: .3cqw; }
+.slide .sl-card small { font-size: 1.2cqw; font-weight: 700; color: #9fd8b4; letter-spacing: .03em; }
+.slide .sl-card > b { font-size: 1.6cqw; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.slide .sl-card strong { font-size: 4.6cqw; line-height: 1; letter-spacing: -.04em; color: #ff8d9c; margin-top: .6cqw; }
+.slide .sl-card.dest strong { color: #6ee0a0; }
+.slide .sl-card span { font-size: 1.3cqw; color: #e1f2e7; }
+.slide .sl-card em { font-style: normal; font-size: 1.2cqw; color: #9fd8b4; }
+.slide .sl-amar { display: grid; grid-template-columns: 1fr 2fr; gap: 2.4cqw; flex: 1; }
+.slide .sl-vazio { font-size: 2cqw; color: #cfe8d8; }
+
+/* tela cheia */
+#deck { position: fixed; inset: 0; z-index: 90; background: #010805; display: grid; grid-template-rows: 1fr auto; }
+#deck[hidden] { display: none; }
+.deck-palco { display: grid; place-items: center; padding: 2vh 2vw 0; min-height: 0; }
+.deck-palco .slide { width: min(96vw, calc((100vh - 76px) * 16 / 9)); border-radius: 12px; }
+.deck-palco .slide.entra { animation: slideEntra .35s var(--saida); }
+@keyframes slideEntra { from { opacity: 0; transform: translateX(18px); } }
+.deck-barra { display: flex; align-items: center; justify-content: center; gap: 12px; padding: 10px; color: #cfe8d8; font-weight: 650; font-size: 15px; }
+.deck-barra .btn-icone { color: #fff; font-size: 26px; background: rgba(255,255,255,.08); }
+body.com-deck { overflow: hidden; }
+
+/* impressão / PDF: um slide por página, deitado */
+#impressao { display: none; }
+@media print {
+  @page { size: A4 landscape; margin: 8mm; }
+  body.imprimindo > *:not(#impressao) { display: none !important; }
+  body.imprimindo #impressao { display: block; }
+  #impressao .slide { break-after: page; page-break-after: always; border-radius: 0; }
+}
+
 /* ============================== COMPUTADOR ============================== */
 @media (min-width: 900px) {
   :root { --nav-alt: 0px; }
@@ -776,7 +943,7 @@ const estado = {
   pendentes: ler('giro_pendentes', []),    // lançamentos ainda não confirmados pela nuvem
   aba: 'carteira',
   ui: { embalagem: ler('giro_embalagem', ''), status: null, expurgos: 'fora', busca: '', ordem: 'prioridade', setor: '', mesa: '', pagina: 1, ordemEquipe: 'zero',
-        visita: ler('giro_visita', '') },   // '' = todos os dias, 'hoje' ou 'seg', 'ter'…
+        visita: ler('giro_visita', ''), evo: ler('giro_evo', 'dia'), diaComp: '', listaDia: 'saiuZero', apMesa: '' },   // '' = todos os dias, 'hoje' ou 'seg', 'ter'…
   ultimaAtualizacao: null,
   carregando: false,
   animarBarra: true,
@@ -1047,7 +1214,7 @@ function sairPorSessao(msg) {
 function abasDoPerfil() {
   const p = estado.sessao.perfil;
   const abas = [['carteira', 'Carteira', 'carteira'], ['amarelos', 'Amarelos', 'amarelo'], ['evolucao', 'Evolução', 'evolucao']];
-  if (p !== 'VENDEDOR') abas.push(['equipe', 'Equipe', 'equipe']);
+  if (p !== 'VENDEDOR') abas.push(['equipe', 'Equipe', 'equipe'], ['apresentar', 'Apresentar', 'tela']);
   if (p === 'ADMIN') abas.push(['admin', 'Admin', 'admin']);
   return abas;
 }
@@ -1241,7 +1408,7 @@ function desenhar() {
     estado.jaAbriuAdmin = true; estado.aba = 'admin'; if (!acessosCache) carregarAcessos();
   }
   desenharAbas();
-  const vistas = { carteira: vistaCarteira, amarelos: vistaAmarelos, evolucao: vistaEvolucao, equipe: vistaEquipe, admin: vistaAdmin };
+  const vistas = { carteira: vistaCarteira, amarelos: vistaAmarelos, evolucao: vistaEvolucao, equipe: vistaEquipe, admin: vistaAdmin, apresentar: vistaApresentar };
   const ativo = document.activeElement;
   const foco = ativo && ['busca', 'buscaEquipe'].includes(ativo.id) && ativo.closest('#principal') ? ativo.id : null;
   const pos = foco ? ativo.selectionStart : 0;
@@ -1441,32 +1608,64 @@ function vistaAmarelos() {
 }
 
 /* ============================== VISTA: EVOLUÇÃO ============================== */
-function graficoLinhas(hist) {
+function graficoLinhas(hist, { alto = false } = {}) {
   if (!hist.length) return '<div class="vazio"><b>Sem histórico ainda</b>Cada atualização da base marca um ponto do mês neste gráfico.</div>';
   if (hist.length === 1) return `<div class="vazio"><b>Só uma atualização neste mês (${esc(hist[0].dateLabel)})</b>A curva aparece a partir da segunda atualização da base.</div>`;
-  const estreito = window.innerWidth < 600;
-  const W = estreito ? 360 : 640, H = estreito ? 200 : 240, m = { e: 36, d: 16, t: 14, b: 28 };
+  const estreito = !alto && window.innerWidth < 600;
+  const W = estreito ? 360 : 640, H = alto ? 330 : estreito ? 230 : 270, m = { e: 34, d: 48, t: 22, b: 28 };
   const series = [['eficPct', 'var(--efic)', 'Eficiente'], ['baixoPct', 'var(--baixo)', 'Baixo desempenho'], ['zeroPct', 'var(--zero)', 'Giro zero']];
   const max = Math.min(100, Math.ceil(Math.max(10, ...hist.flatMap(h => series.map(s => Number(h[s[0]]) || 0))) / 10) * 10);
-  const x = i => m.e + (hist.length === 1 ? (W - m.e - m.d) / 2 : i * (W - m.e - m.d) / (hist.length - 1));
+  const x = i => m.e + i * (W - m.e - m.d) / (hist.length - 1);
   const y = v => m.t + (H - m.t - m.b) * (1 - v / max);
   const grades = [0, max / 2, max].map(v => `<line x1="${m.e}" x2="${W - m.d}" y1="${y(v)}" y2="${y(v)}" stroke="var(--grade-grafico)"/><text x="${m.e - 8}" y="${y(v) + 4}" text-anchor="end">${v}%</text>`).join('');
-  const passo = Math.max(1, Math.ceil(hist.length / 6));
-  const rotulos = hist.map((h, i) => (i % passo === 0 || i === hist.length - 1) ? `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${esc(h.dateLabel)}</text>` : '').join('');
+  const passo = Math.max(1, Math.ceil(hist.length / (estreito ? 4 : 7)));
+  const comRotulo = i => hist.length <= (estreito ? 5 : 9) || i % passo === 0 || i === hist.length - 1;
+  const rotulos = hist.map((h, i) => comRotulo(i) ? `<text x="${x(i)}" y="${H - 6}" text-anchor="middle">${esc(h.dateLabel)}</text>` : '').join('');
   const linhas = series.map(([k, cor]) => {
     const pts = hist.map((h, i) => [x(i), y(Number(h[k]) || 0)]);
     let comp = 0;
     for (let i = 1; i < pts.length; i++) comp += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]);
     const d = pts.map((p, i) => (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1)).join(' ');
-    const ult = pts[pts.length - 1];
-    return `<path class="linha-g desenhar" d="${d}" stroke="${cor}" style="--comp:${Math.ceil(comp) + 2}"/>
-      <circle cx="${ult[0]}" cy="${ult[1]}" r="5" fill="var(--superficie)" stroke="${cor}" stroke-width="3"/>`;
+    return `<path class="linha-g desenhar" d="${d}" stroke="${cor}" style="--comp:${Math.ceil(comp) + 2}"/>` +
+      pts.map((p, i) => `<circle cx="${p[0]}" cy="${p[1]}" r="${i === pts.length - 1 ? 5 : 3}" fill="var(--halo, var(--superficie))" stroke="${cor}" stroke-width="${i === pts.length - 1 ? 3 : 2}"><title>${esc(hist[i].dateLabel)}: ${nf(Number(hist[i][k]) || 0, 1)}%</title></circle>`).join('');
   }).join('');
-  return `<svg class="grafico" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolução diária do giro no mês">${grades}${rotulos}${linhas}</svg>
-    <div class="legenda-g">${series.map(([, cor, n]) => `<span style="--c:${cor}"><i></i>${n}</span>`).join('')}</div>`;
+  // Números em cima dos pontos (todos quando são poucos dias; senão, a cada alguns dias e o último).
+  // Quando dois números ficam muito perto na mesma data, o de baixo desce um pouco para não encavalar.
+  let numeros = '';
+  hist.forEach((h, i) => {
+    if (!comRotulo(i)) return;
+    const itens = series.map(([k, cor]) => ({ v: Number(h[k]) || 0, cor })).map(o => Object.assign(o, { yy: y(o.v) - 9 })).sort((a, b) => a.yy - b.yy);
+    for (let j = 1; j < itens.length; j++) if (itens[j].yy - itens[j - 1].yy < 15) itens[j].yy = itens[j - 1].yy + 15;
+    const ultimo = i === hist.length - 1;
+    const ancora = i === 0 ? 'start' : ultimo ? 'start' : 'middle';
+    const dx = i === 0 ? -4 : ultimo ? 9 : 0;
+    itens.forEach(o => { numeros += `<text class="val" x="${x(i) + dx}" y="${ultimo ? o.yy + 13 : o.yy}" text-anchor="${ancora}" style="fill:${o.cor}">${nf(o.v, 1)}%</text>`; });
+  });
+  return `<svg class="grafico" viewBox="0 0 ${W} ${H}" role="img" aria-label="Evolução diária do giro no mês">${grades}${rotulos}${linhas}${numeros}</svg>
+    <div class="legenda-g">${series.map(([k, cor, n]) => `<span style="--c:${cor}"><i></i>${n} <b>${nf(Number(hist[hist.length - 1][k]) || 0, 1)}%</b></span>`).join('')}</div>`;
 }
 
 function vistaEvolucao() {
+  const u = estado.ui, s = estado.sessao, modo = u.evo || 'dia';
+  const troca = `<div class="segmentado seg-evo" role="group" aria-label="Período">
+    <button type="button" data-evo="dia" aria-pressed="${modo === 'dia'}">Dia a dia</button><button type="button" data-evo="mes" aria-pressed="${modo === 'mes'}">Mês</button></div>`;
+  if (modo === 'dia') {
+    return `<div class="vista">
+      <div class="cab-vista"><div><h2>Evolução</h2><p>Quem mudou de status de uma base para a outra</p></div>
+        ${s.perfil !== 'VENDEDOR' ? `<button class="btn btn-sec" data-aba="apresentar">${icone('tela')}Apresentar</button>` : ''}</div>
+      ${troca}
+      ${s.perfil !== 'VENDEDOR' ? `<div class="linha-filtros">${seletoresEscopo()}</div>` : ''}
+      ${vistaDiaADia()}
+    </div>`;
+  }
+  const escopo = { mesa: s.perfil === 'SUPERVISOR' ? s.codigo : u.mesa, setor: s.perfil === 'VENDEDOR' ? s.codigo : u.setor };
+  if (!estado.comp || estado.comp.chave !== (estado.dados.dataVersion + '|' + (u.diaComp || ''))) carregarComparativo(u.diaComp || '');
+  const barras = graficoZeroPorDia(escopo);
+  return vistaEvolucaoMes().replace('<div class="vista">', '<div class="vista">' + troca)
+    .replace(/<\/div>\s*$/, (barras ? `<section class="painel"><h3>Refrigeradores em giro zero por dia</h3><p class="nota">Fotografia de cada base, ${escopo.setor ? 'do setor ' + esc(escopo.setor) : escopo.mesa ? 'da mesa ' + esc(escopo.mesa) : 'da operação'}</p>${barras}</section>` : '') + '</div>');
+}
+
+function vistaEvolucaoMes() {
   const lista = recorte();
   const t = { saiuZero: 0, paraEfic: 0, regrediu: 0, comecouZero: 0 };
   lista.forEach(c => {
@@ -1524,6 +1723,470 @@ function barraGiroMini(lista, rotulo) {
       <span style="color:var(--tinta-3);font-weight:550">${STATUS.map(s => nf(pct(r[s].peso, r.total), 1) + '%').join(' · ')}</span></div>
     <div class="pilha" style="height:16px;grid-column:auto">${STATUS.map(s => `<i style="width:${pct(r[s].peso, r.total)}%;--c:${COR_STATUS[s]}"></i>`).join('')}</div>
   </div>`;
+}
+
+/* ============================== DIA A DIA (comparativo diário) ==============================
+   Responde "quem saiu do giro zero de ontem para hoje, para onde foi e quantos refrigeradores".
+   • Dia mais recente: calculado na hora com os clientes (status de hoje × status do dia anterior).
+   • Dias anteriores: vêm da nuvem (ação "comparativo", abas Movimentos e HistoricoDetalhe, servidor 3.4.0+).
+   Refrigeradores = "Ativos em campo" / "Act.equip" da base. Expurgados ficam fora das contas, como na planilha antiga. */
+const ST_CURTO = { 'GIRO ZERO': 'Giro zero', 'BAIXO DESEMPENHO': 'Baixo', 'GIRO EFICIENTE': 'Eficiente' };
+const ORDEM_ST = { 'GIRO ZERO': 0, 'BAIXO DESEMPENHO': 1, 'GIRO EFICIENTE': 2 };
+const eqDe = c => Math.max(1, parseInt(c.ativos, 10) || 1);
+const sinal = n => (n > 0 ? '+' : n < 0 ? '−' : '') + nf(Math.abs(n));
+const diaCurto = d => String(d || '').slice(0, 5);
+const fotoVazia = () => ({ cli: { 'GIRO ZERO': 0, 'BAIXO DESEMPENHO': 0, 'GIRO EFICIENTE': 0 }, eq: { 'GIRO ZERO': 0, 'BAIXO DESEMPENHO': 0, 'GIRO EFICIENTE': 0 }, totCli: 0, totEq: 0 });
+function somaFoto(f, st, cli, eq) { if (!(st in f.cli)) return; f.cli[st] += cli; f.eq[st] += eq; f.totCli += cli; f.totEq += eq; }
+
+/* Comparativo vindo da nuvem (dias anteriores). Fica guardado até a base mudar. */
+async function carregarComparativo(data) {
+  const chave = (estado.dados && estado.dados.dataVersion) + '|' + (data || '');
+  if (estado.comp && estado.comp.chave === chave && (estado.comp.resp || estado.comp.erro)) return;
+  estado.comp = { chave, carregando: true };
+  try {
+    const r = await chamar('comparativo', data ? { data } : {});
+    estado.comp = { chave, resp: r };
+  } catch (e) {
+    estado.comp = { chave, erro: e.message };   // servidor antigo: fica só o dia mais recente, calculado aqui
+  }
+  if (['evolucao', 'apresentar'].includes(estado.aba)) desenhar();
+}
+
+/* Dia mais recente, a partir dos clientes da tela. */
+function analisarClientes(lista) {
+  const movs = [];
+  const ontem = fotoVazia(), hoje = fotoVazia();
+  const fluxo = {};
+  STATUS.forEach(a => { fluxo[a] = {}; STATUS.forEach(b => { fluxo[a][b] = { cli: 0, eq: 0 }; }); });
+  let novos = 0, expurgados = 0, voltaram = 0, temAnterior = false;
+  lista.forEach(c => {
+    const de = c.statusDiaAnterior || c.prevStatus || '';
+    if (c.statusDiaAnterior) temAnterior = true;
+    const expH = ehExpurgado(c);
+    const expO = c.statusDiaAnterior && c.expDiaAnterior ? String(c.expDiaAnterior).toUpperCase() === 'SIM' : expH;
+    const eq = eqDe(c), eqAntes = Math.max(1, parseInt(c.ativosDiaAnterior, 10) || eq);
+    if (!expH) somaFoto(hoje, c.statusGiro, 1, eq);
+    if (de && !expO) somaFoto(ontem, de, 1, eqAntes);
+    if (!de) { if (!expH) novos++; return; }
+    if (expH && !expO) { expurgados++; return; }
+    if (!expH && expO) { voltaram++; return; }
+    if (expH) return;
+    if (fluxo[de] && fluxo[de][c.statusGiro]) { fluxo[de][c.statusGiro].cli++; fluxo[de][c.statusGiro].eq += eq; }
+    if (de !== c.statusGiro) movs.push({ idCliente: c.idCliente, cliente: c.cliente, setorId: c.setorId, vendedorNome: c.vendedorNome,
+      supId: c.supId, supNome: c.supNome, de, para: c.statusGiro, ativos: eq, tipo: 'MUDOU' });
+  });
+  const cfg = estado.dados.config || {};
+  const diaHoje = (lista.find(c => c.statusData) || {}).statusData || cfg.lastUpdateDateISO || '';
+  return { dia: diaHoje, anterior: null, hoje, ontem, fluxo, movs, novos, expurgados, voltaram, temAnterior, origem: 'clientes' };
+}
+
+/* Um dia vindo da nuvem: fotografia (HistoricoDetalhe) do dia e do dia anterior + quem mudou (Movimentos). */
+function analisarDiaNuvem(resp, dia, escopo) {
+  const dias = resp.dias.map(d => d.data);
+  const anterior = dias[dias.indexOf(dia) - 1] || null;
+  const foto = d => {
+    const f = fotoVazia();
+    const linhas = resp.detalhe.filter(x => x.data === d && (escopo.setor ? x.nivel === 'setor' && x.id === escopo.setor
+      : escopo.mesa ? x.nivel === 'mesa' && x.id === escopo.mesa : x.nivel === 'mesa'));
+    if (!linhas.length) return null;
+    linhas.forEach(x => {
+      somaFoto(f, 'GIRO ZERO', +x.zeroCli || 0, +x.zeroEq || 0);
+      somaFoto(f, 'BAIXO DESEMPENHO', +x.baixoCli || 0, +x.baixoEq || 0);
+      somaFoto(f, 'GIRO EFICIENTE', +x.eficCli || 0, +x.eficEq || 0);
+    });
+    return f;
+  };
+  const noEscopo = m => (!escopo.mesa || m.supId === escopo.mesa) && (!escopo.setor || m.setorId === escopo.setor);
+  const todos = (resp.dia === dia ? resp.movimentos : []).filter(noEscopo);
+  const movs = todos.filter(m => m.tipo === 'MUDOU');
+  const hoje = foto(dia) || fotoVazia(), ontem = anterior ? foto(anterior) : null;
+  const fluxo = {};
+  STATUS.forEach(a => { fluxo[a] = {}; STATUS.forEach(b => { fluxo[a][b] = { cli: 0, eq: 0 }; }); });
+  const saiu = {}; STATUS.forEach(s => { saiu[s] = { cli: 0, eq: 0 }; });
+  todos.forEach(m => {
+    if (!saiu[m.de]) return;
+    const eq = +m.ativos || 1;
+    if (['MUDOU', 'EXPURGADO', 'SAIU_DA_BASE'].includes(m.tipo)) { saiu[m.de].cli++; saiu[m.de].eq += eq; }
+    if (m.tipo === 'MUDOU' && fluxo[m.de][m.para]) { fluxo[m.de][m.para].cli++; fluxo[m.de][m.para].eq += eq; }
+  });
+  if (ontem) STATUS.forEach(s => { fluxo[s][s] = { cli: Math.max(0, ontem.cli[s] - saiu[s].cli), eq: Math.max(0, ontem.eq[s] - saiu[s].eq) }; });
+  return { dia, anterior, hoje, ontem, fluxo, movs, novos: todos.filter(m => m.tipo === 'NOVO').length,
+    expurgados: todos.filter(m => m.tipo === 'EXPURGADO').length, voltaram: todos.filter(m => m.tipo === 'VOLTOU').length,
+    temAnterior: !!ontem, origem: 'nuvem' };
+}
+
+/* Números do dia a partir dos movimentos: saíram/entraram no zero, viraram eficientes, por setor e mesa. */
+function resumoMovs(A) {
+  const k = { saiuZero: { cli: 0, eq: 0 }, entrouZero: { cli: 0, eq: 0 }, paraEfic: { cli: 0, eq: 0 }, saiuEfic: { cli: 0, eq: 0 },
+    melhorou: { cli: 0, eq: 0 }, piorou: { cli: 0, eq: 0 } };
+  const porSetor = new Map(), porMesa = new Map();
+  const grupo = (mapa, id, nome) => mapa.get(id) || mapa.set(id, { id, nome, saiuZero: 0, saiuZeroCli: 0, entrouZero: 0, entrouZeroCli: 0, paraEfic: 0, saldo: 0 }).get(id);
+  A.movs.forEach(m => {
+    const eq = +m.ativos || 1;
+    const add = (o) => { o.cli++; o.eq += eq; };
+    if (m.de === 'GIRO ZERO') add(k.saiuZero);
+    if (m.para === 'GIRO ZERO') add(k.entrouZero);
+    if (m.para === 'GIRO EFICIENTE') add(k.paraEfic);
+    if (m.de === 'GIRO EFICIENTE') add(k.saiuEfic);
+    add(ORDEM_ST[m.para] > ORDEM_ST[m.de] ? k.melhorou : k.piorou);
+    [grupo(porSetor, m.setorId, m.vendedorNome), grupo(porMesa, m.supId, m.supNome)].forEach(g => {
+      if (m.de === 'GIRO ZERO') { g.saiuZero += eq; g.saiuZeroCli++; g.saldo += eq; }
+      if (m.para === 'GIRO ZERO') { g.entrouZero += eq; g.entrouZeroCli++; g.saldo -= eq; }
+      if (m.para === 'GIRO EFICIENTE') g.paraEfic += eq;
+    });
+  });
+  const ord = l => [...l.values()].sort((a, b) => b.saldo - a.saldo || b.saiuZero - a.saiuZero);
+  return Object.assign(k, { porSetor: ord(porSetor), porMesa: ord(porMesa) });
+}
+
+/* Qual dia mostrar: o mais recente (clientes) ou um anterior escolhido (nuvem). */
+function analiseEscolhida(escopo, lista) {
+  const resp = estado.comp && estado.comp.resp;
+  const dias = resp && resp.dias ? resp.dias.map(d => d.data) : [];
+  const recente = analisarClientes(lista);
+  if (!recente.dia && dias.length) recente.dia = dias[dias.length - 1];
+  const idx = dias.indexOf(recente.dia);
+  recente.anterior = idx > 0 ? dias[idx - 1] : (dias.length && dias[dias.length - 1] !== recente.dia ? dias[dias.length - 1] : null);
+  const escolhido = estado.ui.diaComp;
+  if (escolhido && escolhido !== recente.dia && resp && resp.dia === escolhido) return { A: analisarDiaNuvem(resp, escolhido, escopo), dias, recente: recente.dia };
+  return { A: recente, dias, recente: recente.dia };
+}
+
+/* ---------- desenhos ---------- */
+// Fluxo "de onde para onde" (ontem → hoje), em refrigeradores. Faixas da cor do status de origem para o de destino.
+function graficoFluxo(A, { alto = false } = {}) {
+  if (!A.ontem || !A.ontem.totEq) return `<div class="vazio"><b>Ainda não há dia anterior para comparar</b>O fluxo aparece a partir da segunda base colada (um dia depois do outro).</div>`;
+  const estreito = !alto && window.innerWidth < 600;
+  const W = estreito ? 420 : 640, H = alto ? 360 : estreito ? 330 : 300, m = { t: 18, b: 16 }, nw = 14, gap = 12, labW = estreito ? 86 : 128;
+  const x0 = labW, x1 = W - labW;
+  const totE = STATUS.reduce((a, s) => a + STATUS.reduce((b, t) => b + A.fluxo[s][t].eq, 0), 0);
+  const totD = STATUS.reduce((a, t) => a + STATUS.reduce((b, s) => b + A.fluxo[s][t].eq, 0), 0);
+  const tot = Math.max(totE, totD, 1);
+  const k = (H - m.t - m.b - gap * 2) / tot;
+  const alturaE = s => STATUS.reduce((a, t) => a + A.fluxo[s][t].eq, 0) * k;
+  const alturaD = t => STATUS.reduce((a, s) => a + A.fluxo[s][t].eq, 0) * k;
+  const posE = {}, posD = {};
+  let yE = m.t, yD = m.t;
+  STATUS.forEach(s => { posE[s] = yE; yE += alturaE(s) + gap; posD[s] = yD; yD += alturaD(s) + gap; });
+  const offE = Object.assign({}, posE), offD = Object.assign({}, posD);
+  let fitas = '', defs = '', rot = '';
+  STATUS.forEach((s, i) => STATUS.forEach((t, j) => {
+    const v = A.fluxo[s][t].eq; if (!v) return;
+    const h = Math.max(1.2, v * k);
+    const a = offE[s], b = offD[t]; offE[s] += v * k; offD[t] += v * k;
+    const id = `fx${i}${j}${alto ? 'a' : ''}`;
+    defs += `<linearGradient id="${id}" x1="0" x2="1"><stop offset="0" stop-color="${COR_STATUS[s]}"/><stop offset="1" stop-color="${COR_STATUS[t]}"/></linearGradient>`;
+    const cx = (x0 + nw + x1) / 2;
+    fitas += `<path d="M${x0 + nw} ${a} C${cx} ${a} ${cx} ${b} ${x1} ${b} L${x1} ${b + h} C${cx} ${b + h} ${cx} ${a + h} ${x0 + nw} ${a + h} Z" fill="url(#${id})" opacity="${s === t ? .22 : .7}"><title>${ST_CURTO[s]} → ${ST_CURTO[t]}: ${v} refrigeradores · ${A.fluxo[s][t].cli} clientes</title></path>`;
+    // número da faixa logo depois da origem (cada faixa começa numa altura diferente, então não encavala)
+    if (s !== t && h >= 9) rot += `<text class="fx-num" x="${x0 + nw + 10}" y="${a + h / 2 + 4.5}">${v}</text>`;
+  }));
+  const nos = STATUS.map(s => `<rect x="${x0}" y="${posE[s]}" width="${nw}" height="${Math.max(2, alturaE(s))}" rx="3" fill="${COR_STATUS[s]}"/>
+      <rect x="${x1}" y="${posD[s]}" width="${nw}" height="${Math.max(2, alturaD(s))}" rx="3" fill="${COR_STATUS[s]}"/>
+      <text class="fx-rot" x="${x0 - 8}" y="${posE[s] + alturaE(s) / 2 - 2}" text-anchor="end">${ST_CURTO[s]}</text>
+      <text class="fx-val" x="${x0 - 8}" y="${posE[s] + alturaE(s) / 2 + 15}" text-anchor="end">${nf(A.ontem.eq[s])}</text>
+      <text class="fx-rot" x="${x1 + nw + 8}" y="${posD[s] + alturaD(s) / 2 - 2}">${ST_CURTO[s]}</text>
+      <text class="fx-val" x="${x1 + nw + 8}" y="${posD[s] + alturaD(s) / 2 + 15}">${nf(A.hoje.eq[s])}</text>`).join('');
+  return `<svg class="grafico fluxo" viewBox="0 0 ${W} ${H}" role="img" aria-label="Refrigeradores de ${esc(diaCurto(A.anterior) || 'ontem')} para ${esc(diaCurto(A.dia) || 'hoje')} por status">
+    <defs>${defs}</defs>${fitas}${nos}${rot}
+    <text class="fx-cab" x="${x0 + nw / 2}" y="10" text-anchor="middle">${esc(diaCurto(A.anterior) || 'Antes')}</text>
+    <text class="fx-cab" x="${x1 + nw / 2}" y="10" text-anchor="middle">${esc(diaCurto(A.dia) || 'Hoje')}</text></svg>`;
+}
+
+function cartoesDia(A, K) {
+  const zO = A.ontem ? A.ontem.eq['GIRO ZERO'] : null, zH = A.hoje.eq['GIRO ZERO'];
+  const card = (cls, rot, eq, cli, extra = '') => `<div class="kpi ${cls}"><span>${rot}</span><b>${nf(eq)}</b><small>refrigeradores · ${plural(cli, 'cliente')}${extra}</small></div>`;
+  return `<div class="kpis">
+    ${card(K.saiuZero.eq ? 'bom' : '', 'Saíram do giro zero', K.saiuZero.eq, K.saiuZero.cli)}
+    ${card(K.entrouZero.eq ? 'ruim' : '', 'Entraram no giro zero', K.entrouZero.eq, K.entrouZero.cli)}
+    ${card(K.paraEfic.eq ? 'bom' : '', 'Viraram eficientes', K.paraEfic.eq, K.paraEfic.cli)}
+    <div class="kpi ${zO == null ? '' : zH <= zO ? 'bom' : 'ruim'}"><span>Giro zero agora</span><b>${nf(zH)}</b>
+      <small>refrigeradores${zO == null ? '' : ` · ${zH - zO > 0 ? '▲' : zH - zO < 0 ? '▼' : '='} ${nf(Math.abs(zH - zO))} desde ${esc(diaCurto(A.anterior) || 'o dia anterior')}`}</small></div>
+  </div>`;
+}
+
+function tabelaStatusDia(A) {
+  const linha = s => {
+    const o = A.ontem ? A.ontem.eq[s] : null, h = A.hoje.eq[s], d = o == null ? null : h - o;
+    const po = A.ontem && A.ontem.totEq ? pct(o, A.ontem.totEq) : null, ph = pct(h, A.hoje.totEq || 1);
+    const bom = d == null || d === 0 || s === 'BAIXO DESEMPENHO' ? '' : (s === 'GIRO ZERO' ? d < 0 : d > 0) ? 'bom' : 'ruim';
+    return `<tr><th><i style="--c:${COR_STATUS[s]}"></i>${ST_CURTO[s]}</th>
+      <td>${o == null ? '—' : nf(o)}<small>${po == null ? '' : nf(po, 1) + '%'}</small></td>
+      <td><b>${nf(h)}</b><small>${nf(ph, 1)}%</small></td>
+      <td class="${bom}">${d == null ? '—' : sinal(d)}</td></tr>`;
+  };
+  return `<table class="tabela-dia"><thead><tr><th>Status</th><th>${esc(diaCurto(A.anterior) || 'Antes')}</th><th>${esc(diaCurto(A.dia) || 'Hoje')}</th><th>Diferença</th></tr></thead>
+    <tbody>${STATUS.map(linha).join('')}
+    <tr class="total"><th>Total</th><td>${A.ontem ? nf(A.ontem.totEq) : '—'}</td><td><b>${nf(A.hoje.totEq)}</b></td><td>${A.ontem ? sinal(A.hoje.totEq - A.ontem.totEq) : '—'}</td></tr></tbody></table>
+    <p class="nota" style="margin:10px 0 0">Refrigeradores (ativos em campo), sem expurgos. ${A.novos ? plural(A.novos, 'cliente novo') + ' na base · ' : ''}${A.expurgados ? plural(A.expurgados, 'cliente') + ' expurgado' + (A.expurgados === 1 ? '' : 's') + ' no dia · ' : ''}${plural(A.hoje.totCli, 'cliente')} hoje.</p>`;
+}
+
+function listaMovs(A) {
+  const u = estado.ui, tipo = u.listaDia || 'saiuZero';
+  const filtros = { saiuZero: m => m.de === 'GIRO ZERO', entrouZero: m => m.para === 'GIRO ZERO', paraEfic: m => m.para === 'GIRO EFICIENTE', todos: () => true };
+  const nomes = { saiuZero: 'Saíram do zero', entrouZero: 'Entraram no zero', paraEfic: 'Viraram eficientes', todos: 'Todos' };
+  const lista = A.movs.filter(filtros[tipo]).sort((a, b) => String(a.setorId).localeCompare(String(b.setorId)) || b.ativos - a.ativos);
+  return `<div class="segmentado seg-lista" role="group" aria-label="Quem mudou">
+      ${Object.keys(nomes).map(k => `<button type="button" data-lista-dia="${k}" aria-pressed="${tipo === k}">${nomes[k]} <small>${A.movs.filter(filtros[k]).length}</small></button>`).join('')}</div>
+    ${lista.length ? `<div class="lista-mov">${lista.slice(0, 200).map(m => `<div class="mov">
+        <div><b>${esc(m.cliente)}</b><span>Setor ${esc(m.setorId)} · ${esc(m.vendedorNome || '')}</span></div>
+        <div class="mov-st"><span class="selo-status" data-s="${esc(m.de)}">${ST_CURTO[m.de] || esc(m.de)}</span>→<span class="selo-status" data-s="${esc(m.para)}">${ST_CURTO[m.para] || esc(m.para)}</span></div>
+        <div class="mov-eq"><b>${m.ativos}</b><small>refrig.</small></div></div>`).join('')}</div>`
+    : `<div class="vazio"><b>Ninguém aqui</b>Nenhum cliente nessa situação ${A.anterior ? 'de ' + esc(diaCurto(A.anterior)) + ' para ' + esc(diaCurto(A.dia)) : 'nesta atualização'}.</div>`}`;
+}
+
+function rankingDia(grupos, tipo) {
+  const lista = grupos.filter(g => g.saiuZero || g.entrouZero);
+  if (!lista.length) return '<div class="vazio"><b>Sem mudanças no giro zero</b>Ninguém entrou nem saiu do giro zero neste dia.</div>';
+  const max = Math.max(...lista.map(g => Math.max(g.saiuZero, g.entrouZero)), 1);
+  return `<div class="rank-dia">${lista.map(g => `<button class="rd" ${tipo === 'setor' ? `data-ver-setor="${esc(g.id)}"` : `data-ver-mesa="${esc(g.id)}"`}>
+      <span class="rd-nome"><b>${esc(g.id || '—')}</b> ${esc(g.nome || '')}</span>
+      <span class="rd-barras"><i class="sai" style="width:${g.saiuZero / max * 100}%"></i><i class="entra" style="width:${g.entrouZero / max * 100}%"></i></span>
+      <span class="rd-num"><b class="${g.saldo >= 0 ? 'bom' : 'ruim'}">${sinal(g.saldo)}</b><small>${g.saiuZero} saíram · ${g.entrouZero} entraram</small></span></button>`).join('')}</div>
+    <div class="legenda-g"><span style="--c:var(--efic)"><i></i>Refrigeradores que saíram do zero</span><span style="--c:var(--zero)"><i></i>Entraram no zero</span></div>`;
+}
+
+function vistaDiaADia() {
+  const s = estado.sessao, u = estado.ui;
+  if (!estado.comp || estado.comp.chave !== (estado.dados.dataVersion + '|' + (u.diaComp && u.diaComp !== '' ? u.diaComp : ''))) {
+    carregarComparativo(u.diaComp || '');
+  }
+  const escopo = { mesa: s.perfil === 'SUPERVISOR' ? s.codigo : u.mesa, setor: s.perfil === 'VENDEDOR' ? s.codigo : u.setor };
+  const lista = estado.dados.clientes.filter(c => (!escopo.mesa || c.supId === escopo.mesa) && (!escopo.setor || c.setorId === escopo.setor));
+  const { A, dias, recente } = analiseEscolhida(escopo, lista);
+  const K = resumoMovs(A);
+  const chips = dias.length > 1 ? `<div class="linha-filtros dias" role="group" aria-label="Dia">${icone('agenda')}
+      ${dias.slice().reverse().slice(0, 20).map(d => `<button type="button" class="chip" data-dia-comp="${d === recente ? '' : esc(d)}" aria-pressed="${(u.diaComp || recente) === d}">${d === recente ? 'Último · ' : ''}${esc(diaCurto(d))}</button>`).join('')}</div>` : '';
+  const carregando = estado.comp && estado.comp.carregando && u.diaComp ? '<div class="esqueleto" style="height:120px"></div>' : '';
+  return `${chips}
+    <p class="nota-dia">${A.anterior ? `<b>${esc(diaCurto(A.dia))}</b> comparado com <b>${esc(diaCurto(A.anterior))}</b>` : A.temAnterior || A.movs.length ? 'Comparado com a atualização anterior' : 'Primeira base: a comparação começa na próxima atualização'} · refrigeradores sem expurgos</p>
+    ${carregando || `${cartoesDia(A, K)}
+    <div class="grade-2">
+      <section class="painel"><h3>De onde para onde</h3><p class="nota">Refrigeradores por status, de um dia para o outro. Faixa colorida = quem mudou.</p>${graficoFluxo(A)}</section>
+      <section class="painel"><h3>Refrigeradores por status</h3><p class="nota">Quanto tinha, quanto tem e a diferença</p>${tabelaStatusDia(A)}</section>
+    </div>
+    <section class="painel"><h3>Quem mudou de status</h3><p class="nota">Cliente, setor e quantos refrigeradores${A.movs.length > 200 ? ' (mostrando 200)' : ''}</p>${listaMovs(A)}</section>
+    ${s.perfil !== 'VENDEDOR' ? `<div class="grade-2">
+      ${s.perfil === 'ADMIN' && !u.mesa ? `<section class="painel"><h3>Mesas no dia</h3><p class="nota">Saldo de refrigeradores fora do giro zero</p>${rankingDia(K.porMesa, 'mesa')}</section>` : ''}
+      <section class="painel"><h3>Setores no dia</h3><p class="nota">Saldo = saíram do zero − entraram no zero (refrigeradores). Toque para abrir a carteira.</p>${rankingDia(K.porSetor, 'setor')}</section>
+    </div>` : ''}`}`;
+}
+
+/* Refrigeradores em giro zero dia a dia (barras com o número em cima), a partir da fotografia de cada dia. */
+function graficoZeroPorDia(escopo, { alto = false } = {}) {
+  const resp = estado.comp && estado.comp.resp;
+  if (!resp || !resp.detalhe || !resp.detalhe.length) return '';
+  const pontos = resp.dias.map(d => {
+    const l = resp.detalhe.filter(x => x.data === d.data && (escopo.setor ? x.nivel === 'setor' && x.id === escopo.setor : escopo.mesa ? x.nivel === 'mesa' && x.id === escopo.mesa : x.nivel === 'mesa'));
+    return l.length ? { d: d.data, z: l.reduce((a, x) => a + (+x.zeroEq || 0), 0), t: l.reduce((a, x) => a + (+x.equip || 0), 0) } : null;
+  }).filter(Boolean).slice(-16);
+  if (pontos.length < 2) return '';
+  const W = 640, H = alto ? 300 : 220, m = { e: 8, d: 8, t: 26, b: 26 };
+  const max = Math.max(...pontos.map(p => p.z), 1);
+  const bw = (W - m.e - m.d) / pontos.length;
+  const barras = pontos.map((p, i) => {
+    const h = (H - m.t - m.b) * p.z / max, x = m.e + i * bw + bw * .18, y = H - m.b - h;
+    return `<rect x="${x}" y="${y}" width="${bw * .64}" height="${Math.max(1, h)}" rx="5" fill="var(--zero)" opacity="${i === pontos.length - 1 ? 1 : .55}"><title>${diaCurto(p.d)}: ${p.z} refrigeradores em giro zero de ${p.t}</title></rect>
+      <text class="bar-num" x="${x + bw * .32}" y="${y - 7}" text-anchor="middle">${p.z}</text>
+      <text x="${x + bw * .32}" y="${H - 8}" text-anchor="middle">${diaCurto(p.d)}</text>`;
+  }).join('');
+  return `<svg class="grafico barras-dia" viewBox="0 0 ${W} ${H}" role="img" aria-label="Refrigeradores em giro zero por dia">${barras}</svg>`;
+}
+
+/* ============================== APRESENTAR (matinal / governança) ==============================
+   Slides 16:9 com números grandes, montados com os dados da base. Na aba aparecem em lista (prévia);
+   "Apresentar" abre em tela cheia (setas, espaço, deslizar o dedo; Esc sai). "Copiar resumo" gera o texto do WhatsApp. */
+function escopoApresentacao() {
+  const s = estado.sessao, u = estado.ui;
+  const mesa = s.perfil === 'SUPERVISOR' ? s.codigo : (u.apMesa || '');
+  const clientes = estado.dados.clientes.filter(c => !mesa || c.supId === mesa);
+  const nomeMesa = mesa ? ((clientes.find(c => c.supNome) || {}).supNome || '') : '';
+  return { mesa, clientes, titulo: mesa ? 'Mesa ' + mesa + (nomeMesa ? ' · ' + nomeMesa : '') : 'Operação inteira' };
+}
+
+function dadosApresentacao() {
+  const E = escopoApresentacao();
+  const validos = E.clientes.filter(c => !ehExpurgado(c));
+  const { A } = analiseEscolhida({ mesa: E.mesa, setor: '' }, E.clientes);
+  const K = resumoMovs(A);
+  const grupos = E.mesa ? agrupar(validos, 'setorId', 'vendedorNome') : agrupar(validos, 'supId', 'supNome');
+  const porGrupo = grupos.map(g => {
+    const f = fotoVazia(); g.clientes.forEach(c => somaFoto(f, c.statusGiro, 1, eqDe(c)));
+    const r = resumo(g.clientes);
+    return { id: g.id, nome: g.nome, f, zeroPct: pct(f.eq['GIRO ZERO'], f.totEq), eficPct: pct(f.eq['GIRO EFICIENTE'], f.totEq), faltaHL: r.faltaHL };
+  });
+  const amarelos = E.clientes.filter(c => c.vendaInformada);
+  const cfg = estado.dados.config || {};
+  return { E, A, K, porGrupo, amarelos, hlAmarelos: amarelos.reduce((a, c) => a + hlVenda(c), 0), cfg,
+    nivel: E.mesa ? 'setor' : 'mesa', dia: diaCurto(A.dia) || diaCurto(cfg.lastUpdateDateISO) };
+}
+
+const pp = (a, b) => { const d = a - b; return (d > 0 ? '▲ ' : d < 0 ? '▼ ' : '= ') + nf(Math.abs(d), 1) + ' p.p.'; };
+
+function slidesApresentacao(D) {
+  const { A, K, E } = D;
+  const h = A.hoje, o = A.ontem;
+  const pH = s => pct(h.eq[s], h.totEq || 1), pO = s => (o && o.totEq ? pct(o.eq[s], o.totEq) : null);
+  const cab = (titulo, sub) => `<header class="sl-cab"><div><small>${esc(E.titulo)} · ${esc(D.dia)}</small><h2>${titulo}</h2>${sub ? `<p>${sub}</p>` : ''}</div>
+    <svg class="logo-hnk" role="img" aria-label="Heineken"><use href="#logo-heineken"/></svg></header>`;
+  const big = (s, rotulo) => {
+    const ant = pO(s), melhor = ant == null ? '' : (s === 'GIRO ZERO' ? pH(s) <= ant : s === 'GIRO EFICIENTE' ? pH(s) >= ant : pH(s) <= ant) ? 'bom' : 'ruim';
+    return `<div class="sl-big" style="--c:${COR_STATUS[s]}"><span>${rotulo}</span><b>${nf(pH(s), 1)}<em>%</em></b>
+      <p><strong>${nf(h.eq[s])}</strong> refrigeradores · ${nf(h.cli[s])} clientes</p>${ant == null ? '' : `<small class="${melhor}">${pp(pH(s), ant)} desde ${esc(diaCurto(A.anterior) || 'ontem')}</small>`}</div>`;
+  };
+  const ranking = D.porGrupo.slice().sort((a, b) => b.zeroPct - a.zeroPct || b.f.eq['GIRO ZERO'] - a.f.eq['GIRO ZERO']).slice(0, 8);
+  const maxZ = Math.max(...ranking.map(g => g.zeroPct), 1);
+  const cobrar = D.porGrupo.slice().sort((a, b) => b.f.eq['GIRO ZERO'] - a.f.eq['GIRO ZERO'] || b.faltaHL - a.faltaHL).filter(g => g.f.eq['GIRO ZERO']).slice(0, 6);
+  const destaques = (E.mesa ? K.porSetor : K.porMesa).filter(g => g.saldo > 0).slice(0, 5);
+  const amarSet = agrupar(D.amarelos, 'setorId', 'vendedorNome').map(g => ({ id: g.id, nome: g.nome, n: g.clientes.length, hl: g.clientes.reduce((a, c) => a + hlVenda(c), 0) }))
+    .sort((a, b) => b.hl - a.hl).slice(0, 6);
+  const hist = estado.dados.historico || [];
+  const nomeNivel = D.nivel === 'mesa' ? 'mesa' : 'setor';
+  const slides = [];
+
+  slides.push(`<div class="sl sl-capa"><svg class="logo-hnk" role="img" aria-label="Heineken"><use href="#logo-heineken"/></svg>
+    <div><small>Matinal · governança</small><h1>Giro de<br>refrigeração</h1><p>${esc(E.titulo)}</p></div>
+    <div class="sl-data"><b>${esc(D.dia)}</b><span>${esc(D.cfg.baseAtualizadaEm ? 'base de ' + D.cfg.baseAtualizadaEm : 'última base')}</span>
+      <span>${nf(h.totEq)} refrigeradores · ${nf(h.totCli)} clientes</span></div></div>`);
+
+  slides.push(`<div class="sl">${cab('Como estamos hoje', `${nf(h.totEq)} refrigeradores em ${nf(h.totCli)} clientes, sem expurgos`)}
+    <div class="sl-tres">${big('GIRO ZERO', 'Giro zero')}${big('BAIXO DESEMPENHO', 'Baixo desempenho')}${big('GIRO EFICIENTE', 'Giro eficiente')}</div>
+    <div class="sl-pilha">${STATUS.map(s => `<i style="width:${pH(s)}%;--c:${COR_STATUS[s]}"><span>${nf(pH(s), 0)}%</span></i>`).join('')}</div></div>`);
+
+  slides.push(`<div class="sl">${cab('Dia a dia: quem mudou', A.anterior ? `${esc(diaCurto(A.anterior))} → ${esc(diaCurto(A.dia))} · em refrigeradores` : 'Comparado com a atualização anterior')}
+    <div class="sl-dia"><div class="sl-kpis">
+      <div class="bom"><b>${nf(K.saiuZero.eq)}</b><span>saíram do giro zero</span><small>${plural(K.saiuZero.cli, 'cliente')}</small></div>
+      <div class="ruim"><b>${nf(K.entrouZero.eq)}</b><span>entraram no giro zero</span><small>${plural(K.entrouZero.cli, 'cliente')}</small></div>
+      <div class="bom"><b>${nf(K.paraEfic.eq)}</b><span>viraram eficientes</span><small>${plural(K.paraEfic.cli, 'cliente')}</small></div>
+    </div><div class="sl-fluxo">${graficoFluxo(A, { alto: true })}</div></div></div>`);
+
+  slides.push(`<div class="sl">${cab('Evolução do mês', 'Percentual de refrigeradores em cada status, a cada atualização')}
+    <div class="sl-graf">${graficoLinhas(hist, { alto: true })}</div></div>`);
+
+  const barrasZero = graficoZeroPorDia({ mesa: E.mesa, setor: '' }, { alto: true });
+  if (barrasZero) slides.push(`<div class="sl">${cab('Refrigeradores em giro zero', 'Quantos estavam em giro zero em cada dia de base')}<div class="sl-graf">${barrasZero}</div></div>`);
+
+  slides.push(`<div class="sl">${cab(`Ranking por ${nomeNivel}`, `% dos refrigeradores em giro zero · do maior para o menor`)}
+    <div class="sl-rank">${ranking.map((g, i) => `<div class="sl-rl"><span class="p">${i + 1}</span><span class="n"><b>${esc(g.id)}</b> ${esc(g.nome || '')}</span>
+      <span class="b"><i style="width:${g.zeroPct / maxZ * 100}%"></i></span><span class="v"><b>${nf(g.zeroPct, 1)}%</b><small>${g.f.eq['GIRO ZERO']} de ${g.f.totEq}</small></span></div>`).join('')}</div></div>`);
+
+  slides.push(`<div class="sl">${cab('Foco de hoje: quem cobrar', `${nomeNivel === 'mesa' ? 'Mesas' : 'Setores'} com mais refrigeradores em giro zero`)}
+    <div class="sl-cards">${cobrar.map(g => `<div class="sl-card"><small>${nomeNivel === 'mesa' ? 'Mesa' : 'Setor'} ${esc(g.id)}</small><b>${esc(g.nome || '')}</b>
+      <strong>${g.f.eq['GIRO ZERO']}</strong><span>refrigeradores em giro zero</span><em>faltam ${nf(g.faltaHL, 1)} HL para a meta</em></div>`).join('') || '<p class="sl-vazio">Ninguém em giro zero. 👏</p>'}</div></div>`);
+
+  slides.push(`<div class="sl">${cab('Destaques do dia', `Quem mais tirou refrigeradores do giro zero${A.anterior ? ' de ' + esc(diaCurto(A.anterior)) + ' para ' + esc(diaCurto(A.dia)) : ''}`)}
+    <div class="sl-cards">${destaques.map((g, i) => `<div class="sl-card dest"><small>${i === 0 ? '🏆 ' : ''}${nomeNivel === 'mesa' ? 'Mesa' : 'Setor'} ${esc(g.id)}</small><b>${esc(g.nome || '')}</b>
+      <strong>+${g.saldo}</strong><span>refrigeradores fora do giro zero</span><em>${g.saiuZeroCli} cliente${g.saiuZeroCli === 1 ? '' : 's'} saíram do zero</em></div>`).join('') || '<p class="sl-vazio">Nenhuma saída do giro zero neste dia.</p>'}</div></div>`);
+
+  slides.push(`<div class="sl">${cab('Vendas informadas (amarelos)', 'Aguardando faturamento para sair do status')}
+    <div class="sl-amar"><div class="sl-big" style="--c:var(--amarelo)"><span>Clientes</span><b>${nf(D.amarelos.length)}</b><p><strong>${nf(D.hlAmarelos, 1)}</strong> HL informados</p></div>
+      <div class="sl-rank">${amarSet.map(g => `<div class="sl-rl"><span class="n"><b>${esc(g.id)}</b> ${esc(g.nome || '')}</span><span class="v"><b>${g.n}</b><small>${nf(g.hl, 2)} HL</small></span></div>`).join('') || '<p class="sl-vazio">Nenhuma venda aguardando.</p>'}</div></div></div>`);
+  return slides;
+}
+
+function textoResumo(D) {
+  const { A, K, E } = D, h = A.hoje;
+  const p = s => nf(pct(h.eq[s], h.totEq || 1), 1) + '%';
+  const top = D.porGrupo.slice().sort((a, b) => b.f.eq['GIRO ZERO'] - a.f.eq['GIRO ZERO']).filter(g => g.f.eq['GIRO ZERO']).slice(0, 5);
+  const linhas = [
+    `*Giro de refrigeração · ${D.dia}*`,
+    `${E.titulo}`,
+    '',
+    `🧊 *${nf(h.totEq)} refrigeradores* em ${nf(h.totCli)} clientes (sem expurgos)`,
+    `🔴 Giro zero: *${p('GIRO ZERO')}* (${nf(h.eq['GIRO ZERO'])} refrig.)`,
+    `🟠 Baixo desempenho: *${p('BAIXO DESEMPENHO')}* (${nf(h.eq['BAIXO DESEMPENHO'])})`,
+    `🟢 Eficiente: *${p('GIRO EFICIENTE')}* (${nf(h.eq['GIRO EFICIENTE'])})`,
+    '',
+    `📊 *Dia a dia*${A.anterior ? ` (${diaCurto(A.anterior)} → ${diaCurto(A.dia)})` : ''}`,
+    `✅ Saíram do giro zero: *${K.saiuZero.eq}* refrig. (${plural(K.saiuZero.cli, 'cliente')})`,
+    `⚠️ Entraram no giro zero: *${K.entrouZero.eq}* refrig. (${plural(K.entrouZero.cli, 'cliente')})`,
+    `⭐ Viraram eficientes: *${K.paraEfic.eq}* refrig.`,
+  ];
+  if (top.length) {
+    linhas.push('', `🎯 *Mais giro zero (${D.nivel === 'mesa' ? 'mesas' : 'setores'})*`);
+    top.forEach(g => linhas.push(`• ${g.id} ${g.nome || ''}: ${g.f.eq['GIRO ZERO']} refrig. (${nf(g.zeroPct, 1)}%)`));
+  }
+  if (D.amarelos.length) linhas.push('', `🟡 Vendas informadas aguardando faturamento: ${D.amarelos.length} clientes · ${nf(D.hlAmarelos, 1)} HL`);
+  return linhas.join('\n');
+}
+
+function vistaApresentar() {
+  const s = estado.sessao, u = estado.ui;
+  if (!estado.comp || estado.comp.chave !== (estado.dados.dataVersion + '|' + (u.diaComp || ''))) carregarComparativo(u.diaComp || '');
+  const D = dadosApresentacao();
+  const slides = slidesApresentacao(D);
+  estado.slides = slides;
+  const mesas = s.perfil === 'ADMIN' ? [...new Map(estado.dados.clientes.filter(c => c.supId).map(c => [c.supId, c.supNome])).entries()].sort((a, b) => a[0].localeCompare(b[0])) : [];
+  const resumoTxt = textoResumo(D);
+  return `<div class="vista">
+    <div class="cab-vista"><div><h2>Apresentar</h2><p>Matinal e governança · ${esc(D.E.titulo)} · base de ${esc(D.dia)}</p></div>
+      <button class="btn btn-pri" data-abrir-slides="0">${icone('tela')}Apresentar em tela cheia</button></div>
+    <div class="linha-filtros">
+      ${s.perfil === 'ADMIN' ? `<label class="chip">Mostrar <select data-filtro="apMesa"><option value="">Operação inteira</option>${mesas.map(([id, n]) =>
+        `<option value="${esc(id)}" ${u.apMesa === id ? 'selected' : ''}>Mesa ${esc(id)} · ${esc(n)}</option>`).join('')}</select></label>` : ''}
+      <button class="btn btn-sec" data-copiar-resumo>${icone('check')}Copiar resumo</button>
+      <a class="btn btn-sec" href="https://wa.me/?text=${encodeURIComponent(resumoTxt)}" target="_blank" rel="noopener">Enviar no WhatsApp</a>
+      <button class="btn btn-sec" data-imprimir-slides>Salvar em PDF</button>
+    </div>
+    <div class="slides-lista">${slides.map((sl, i) => `<button class="slide-previa" data-abrir-slides="${i}" aria-label="Abrir slide ${i + 1} em tela cheia"><div class="slide">${sl}</div><span>${i + 1}</span></button>`).join('')}</div>
+    <details class="painel resumo-txt"><summary>Ver o texto do resumo</summary><pre>${esc(resumoTxt)}</pre></details>
+  </div>`;
+}
+
+/* ---------- tela cheia ---------- */
+let slideAtual = 0;
+function abrirSlides(i) {
+  slideAtual = Math.max(0, Math.min((estado.slides || []).length - 1, i));
+  let deck = $('#deck');
+  if (!deck) {
+    deck = document.createElement('div');
+    deck.id = 'deck';
+    deck.innerHTML = `<div class="deck-palco"><div class="slide" id="deckSlide"></div></div>
+      <div class="deck-barra"><button class="btn-icone" data-deck="-1" aria-label="Slide anterior">‹</button><span id="deckNum"></span>
+      <button class="btn-icone" data-deck="1" aria-label="Próximo slide">›</button><button class="btn-icone" data-deck="sair" aria-label="Sair da apresentação">✕</button></div>`;
+    document.body.appendChild(deck);
+    let x0 = null;
+    deck.addEventListener('pointerdown', e => { x0 = e.clientX; });
+    deck.addEventListener('pointerup', e => {
+      if (x0 == null) return; const dx = e.clientX - x0; x0 = null;
+      if (Math.abs(dx) > 50) mudarSlide(dx < 0 ? 1 : -1);
+    });
+    deck.addEventListener('click', e => {
+      const b = e.target.closest('[data-deck]');
+      if (!b) return;
+      if (b.dataset.deck === 'sair') fecharSlides(); else mudarSlide(Number(b.dataset.deck));
+    });
+  }
+  deck.hidden = false;
+  document.body.classList.add('com-deck');
+  if (deck.requestFullscreen && !document.fullscreenElement) deck.requestFullscreen().catch(() => {});
+  mostrarSlide();
+}
+function mostrarSlide() {
+  const n = (estado.slides || []).length;
+  $('#deckSlide').innerHTML = estado.slides[slideAtual] || '';
+  $('#deckNum').textContent = (slideAtual + 1) + ' / ' + n;
+  $('#deckSlide').classList.remove('entra'); void $('#deckSlide').offsetWidth; $('#deckSlide').classList.add('entra');
+}
+function mudarSlide(d) { const n = (estado.slides || []).length; slideAtual = Math.max(0, Math.min(n - 1, slideAtual + d)); mostrarSlide(); }
+function fecharSlides() {
+  const deck = $('#deck'); if (deck) deck.hidden = true;
+  document.body.classList.remove('com-deck');
+  if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+}
+document.addEventListener('keydown', e => {
+  if (!document.body.classList.contains('com-deck')) return;
+  if (['ArrowRight', 'PageDown', ' '].includes(e.key)) { e.preventDefault(); mudarSlide(1); }
+  else if (['ArrowLeft', 'PageUp'].includes(e.key)) { e.preventDefault(); mudarSlide(-1); }
+  else if (e.key === 'Escape') fecharSlides();
+});
+document.addEventListener('fullscreenchange', () => { if (!document.fullscreenElement && document.body.classList.contains('com-deck') && $('#deck') && !$('#deck').hidden) { /* continua em tela grande */ } });
+
+async function copiarTexto(t) {
+  try { await navigator.clipboard.writeText(t); return true; } catch (e) { /* segue para o plano B */ }
+  const ta = document.createElement('textarea'); ta.value = t; ta.style.position = 'fixed'; ta.style.opacity = '0'; document.body.appendChild(ta);
+  ta.select(); let ok = false; try { ok = document.execCommand('copy'); } catch (e) { ok = false; }
+  ta.remove(); return ok;
 }
 
 /* ============================== VISTA: EQUIPE ============================== */
@@ -1873,6 +2536,21 @@ document.addEventListener('click', async e => {
   if (d.expurgos) { estado.ui.expurgos = d.expurgos; estado.ui.pagina = 1; return desenhar(); }
   if (d.visita !== undefined) { estado.ui.visita = d.visita; gravar('giro_visita', d.visita); estado.ui.pagina = 1; return desenhar(); }
   if (d.ordemEquipe) { estado.ui.ordemEquipe = d.ordemEquipe; return desenhar(); }
+  if (d.evo) { estado.ui.evo = d.evo; gravar('giro_evo', d.evo); return desenhar(); }
+  if (d.diaComp !== undefined) { estado.ui.diaComp = d.diaComp; return desenhar(); }
+  if (d.listaDia) { estado.ui.listaDia = d.listaDia; return desenhar(); }
+  if (d.abrirSlides !== undefined) return abrirSlides(Number(d.abrirSlides) || 0);
+  if (d.copiarResumo !== undefined) {
+    copiarTexto(textoResumo(dadosApresentacao())).then(ok => avisar(ok ? 'Resumo copiado. É só colar no WhatsApp.' : 'Não deu para copiar. Abra “Ver o texto do resumo” e copie de lá.', !ok));
+    return;
+  }
+  if (d.imprimirSlides !== undefined) {
+    let el = $('#impressao'); if (!el) { el = document.createElement('div'); el.id = 'impressao'; document.body.appendChild(el); }
+    el.innerHTML = (estado.slides || []).map(x => `<div class="slide">${x}</div>`).join('');
+    document.body.classList.add('imprimindo');
+    setTimeout(() => { window.print(); document.body.classList.remove('imprimindo'); }, 60);
+    return;
+  }
   if (d.mais !== undefined) { estado.ui.pagina++; return desenhar(); }
   if (d.vender) return abrirVenda(d.vender);
   if (d.limpar) {
@@ -2034,7 +2712,9 @@ const Demo = (() => {
             prevStatus: status, prevHL: real, vendaInformada: amarelo, vendaCaixas: amarelo ? 2 + Math.floor(r() * 12) : 0, vendaPrevisao: amarelo ? 'Amanhã' : '',
             vendaObs: amarelo ? 'Pedido fechado, aguardando faturamento.' : '', vendaAutor: amarelo ? 'Setor ' + setor : '', vendaData: amarelo ? new Date(Date.now() - r() * 864e5).toISOString() : '',
             saidaConfirmada: ini !== status && status === 'GIRO EFICIENTE', mes: 'Nov', regional: 'DIR REG NORDESTE N', idCentro: '0026', idOrg: '5087', operacao: 'CDA BELEM', unir: '',
-            visita: ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'][k % 5] });
+            visita: ['Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta'][k % 5],
+            statusDiaAnterior: k % 9 === 0 ? (status === 'GIRO ZERO' ? 'BAIXO DESEMPENHO' : 'GIRO ZERO') : k % 13 === 0 && status !== 'GIRO EFICIENTE' ? 'GIRO EFICIENTE' : status,
+            ativosDiaAnterior: ativos });
         }
       }
     }

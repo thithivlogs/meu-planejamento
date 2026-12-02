@@ -177,6 +177,25 @@ setores achados aparecem logo abaixo da busca (sem o gráfico no meio); tocar ab
 os setores da mesa dele (a nuvem só manda esses clientes). Corrigido: cliente sem mesa na base criava uma opção vazia no
 seletor "Mesa" que escondia o "Todas" (agora mesa/setor vazio fica fora dos seletores e aparece como "Sem mesa na base").
 
+### 2.6 Comparativo diário, gráficos com números e aba Apresentar (02/12/2026)
+
+- Pedido: substituir a planilha manual "Comparativo de Giro Diário" (empilhava a base de cada dia e comparava por
+  cliente: SEM HISTÓRICO / PERMANECEU / EXPURGADO / "A > B", somando **refrigeradores = ativos em campo**, sem expurgos).
+- **Servidor 3.4.0:** a cada base colada, `registrarComparativo` grava na aba **Movimentos** quem mudou de status em
+  relação ao **dia anterior** (tipos MUDOU, NOVO, EXPURGADO, VOLTOU, SAIU_DA_BASE) e na aba **HistoricoDetalhe** a
+  fotografia do dia por mesa e por setor (clientes e refrigeradores por status). Guarda 95 dias. Clientes ganhou no fim
+  `statusDiaAnterior`, `ativosDiaAnterior`, `expDiaAnterior`, `statusData` (colar de novo no mesmo dia não perde a
+  comparação). Dia = carimbo do admin ("02/12") ou hoje (`diaDaBase`). Ação `comparativo` {data?} com recorte por perfil
+  (45 dias). `baseAtualizadaEm` passou a ir para o site. Testes: `testes/comparativo.test.js`.
+- **Site:** aba Evolução com **Dia a dia | Mês**. Dia a dia: cartões (saíram/entraram no zero, viraram eficientes, giro
+  zero agora, em refrigeradores e clientes), fluxo "de onde para onde" (sankey), tabela de refrigeradores por status com
+  diferença, lista de quem mudou, saldo por setor e mesa, escolha do dia (dias anteriores vêm da nuvem). O dia mais
+  recente é calculado na hora pelos clientes (funciona até com servidor antigo, usando `prevStatus`).
+  Gráfico de linhas com o número em cada ponto; barras "refrigeradores em giro zero por dia".
+- **Aba Apresentar** (supervisor e admin): slides 16:9 (capa, como estamos, dia a dia, evolução, giro zero por dia,
+  ranking, quem cobrar, destaques, amarelos), tela cheia com setas/deslizar, "Copiar resumo" e "Enviar no WhatsApp"
+  (texto com os números), "Salvar em PDF" (um slide por página). Admin escolhe operação inteira ou uma mesa.
+
 ## 3. Acesso (sem login de plataforma)
 
 - Entrada simples, sem conta Google nem cadastro: a pessoa escolhe o perfil e digita o código.
