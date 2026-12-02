@@ -611,6 +611,10 @@ dialog.folha.fechando::backdrop { opacity: 0; transition: opacity .2s; }
 /* ============================== APRESENTAR ============================== */
 .slides-lista { display: grid; gap: 14px; }
 .seg-nomes { flex: none; }
+.periodo-ap { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 6px; }
+.seg-periodo { flex-wrap: wrap; max-width: 100%; }
+.seg-periodo button { padding: 0 14px; white-space: nowrap; flex: 1 1 auto; }
+.aviso-per { color: var(--baixo); }
 .linha-filtros > .btn { white-space: nowrap; flex: none; }
 .seg-nomes button { padding: 0 14px; white-space: nowrap; }
 @media (min-width: 900px) { .slides-lista { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
@@ -1035,7 +1039,8 @@ const estado = {
   aba: 'carteira',
   ui: { embalagem: ler('giro_embalagem', ''), status: null, expurgos: 'fora', busca: '', ordem: 'prioridade', setor: '', mesa: '', pagina: 1, ordemEquipe: 'zero',
         visita: ler('giro_visita', ''), evo: ler('giro_evo', 'dia'), diaComp: '', listaDia: 'saiuZero', apMesa: '',
-        apNomes: ler('giro_ap_nomes', false) },   // apresentação: por padrão só números de setor e mesa (sem nomes)   // '' = todos os dias, 'hoje' ou 'seg', 'ter'…
+        apNomes: ler('giro_ap_nomes', false),   // apresentação: por padrão só números de setor e mesa (sem nomes)
+        apPer: ler('giro_ap_per', 'dia'), apDe: '', apAte: '' },   // período da apresentação: dia, semana, semanaAnt, mes ou pers (De/Até)   // apresentação: por padrão só números de setor e mesa (sem nomes)   // '' = todos os dias, 'hoje' ou 'seg', 'ter'…
   ultimaAtualizacao: null,
   carregando: false,
   animarBarra: true,
@@ -1874,21 +1879,22 @@ function analisarClientes(lista) {
 }
 
 /* Um dia vindo da nuvem: fotografia (HistoricoDetalhe) do dia e do dia anterior + quem mudou (Movimentos). */
+function fotoDia(resp, d, escopo) {
+  const f = fotoVazia();
+  const linhas = (resp.detalhe || []).filter(x => x.data === d && (escopo.setor ? x.nivel === 'setor' && x.id === escopo.setor
+    : escopo.mesa ? x.nivel === 'mesa' && x.id === escopo.mesa : x.nivel === 'mesa'));
+  if (!linhas.length) return null;
+  linhas.forEach(x => {
+    somaFoto(f, 'GIRO ZERO', +x.zeroCli || 0, +x.zeroEq || 0);
+    somaFoto(f, 'BAIXO DESEMPENHO', +x.baixoCli || 0, +x.baixoEq || 0);
+    somaFoto(f, 'GIRO EFICIENTE', +x.eficCli || 0, +x.eficEq || 0);
+  });
+  return f;
+}
 function analisarDiaNuvem(resp, dia, escopo) {
   const dias = resp.dias.map(d => d.data);
   const anterior = dias[dias.indexOf(dia) - 1] || null;
-  const foto = d => {
-    const f = fotoVazia();
-    const linhas = resp.detalhe.filter(x => x.data === d && (escopo.setor ? x.nivel === 'setor' && x.id === escopo.setor
-      : escopo.mesa ? x.nivel === 'mesa' && x.id === escopo.mesa : x.nivel === 'mesa'));
-    if (!linhas.length) return null;
-    linhas.forEach(x => {
-      somaFoto(f, 'GIRO ZERO', +x.zeroCli || 0, +x.zeroEq || 0);
-      somaFoto(f, 'BAIXO DESEMPENHO', +x.baixoCli || 0, +x.baixoEq || 0);
-      somaFoto(f, 'GIRO EFICIENTE', +x.eficCli || 0, +x.eficEq || 0);
-    });
-    return f;
-  };
+  const foto = d => fotoDia(resp, d, escopo);
   const noEscopo = m => (!escopo.mesa || m.supId === escopo.mesa) && (!escopo.setor || m.setorId === escopo.setor);
   const todos = (resp.dia === dia ? resp.movimentos : []).filter(noEscopo);
   const movs = todos.filter(m => m.tipo === 'MUDOU');
@@ -1946,6 +1952,114 @@ function analiseEscolhida(escopo, lista) {
   return { A: recente, dias, recente: recente.dia };
 }
 
+/* ---------- período (apresentação) ----------
+   Último dia (padrão), esta semana (segunda até a última base), semana passada, mês ou "Escolher" (De/Até).
+   Compara a fotografia da base de antes do período (D0) com a do fim (D2) e soma quem mudou de D1 a D2,
+   contando cada cliente uma vez só (status do começo → status do fim). Precisa do servidor 3.5.0. */
+const chaveData = s => { const p = String(s || '').split('/'); return p.length === 3 ? (+p[2]) * 10000 + (+p[1]) * 100 + (+p[0]) : 0; };
+const dataDe = s => { const p = String(s).split('/'); return new Date(+p[2], p[1] - 1, +p[0]); };
+const PERIODOS = [['dia', 'Último dia'], ['semana', 'Esta semana'], ['semanaAnt', 'Semana passada'], ['mes', 'Mês'], ['pers', 'Escolher']];
+
+function diasConhecidos() {
+  const r = (estado.compPer && estado.compPer.resp) || (estado.comp && estado.comp.resp);
+  return r && r.dias ? r.dias.map(d => d.data).sort((a, b) => chaveData(a) - chaveData(b)) : [];
+}
+
+/* {D0, D1, D2, rotulo, recente} do período escolhido; null = último dia (o de sempre). */
+function periodoApresentacao() {
+  const u = estado.ui, dias = diasConhecidos();
+  if (!u.apPer || u.apPer === 'dia' || !dias.length) return null;
+  const ultimo = dias[dias.length - 1];
+  let D1, D2;
+  if (u.apPer === 'pers') {
+    D2 = dias.includes(u.apAte) ? u.apAte : ultimo;
+    D1 = dias.includes(u.apDe) ? u.apDe : D2;
+    if (chaveData(D1) > chaveData(D2)) [D1, D2] = [D2, D1];
+  } else {
+    const f = dataDe(ultimo);
+    let ini = u.apPer === 'mes' ? new Date(f.getFullYear(), f.getMonth(), 1) : new Date(f.getFullYear(), f.getMonth(), f.getDate() - ((f.getDay() + 6) % 7));
+    let fim = f;
+    if (u.apPer === 'semanaAnt') { fim = new Date(ini.getFullYear(), ini.getMonth(), ini.getDate() - 1); ini = new Date(fim.getFullYear(), fim.getMonth(), fim.getDate() - 6); }
+    const dentro = dias.filter(d => dataDe(d) >= ini && dataDe(d) <= fim);
+    if (!dentro.length) return { vazio: true, rotulo: PERIODOS.find(x => x[0] === u.apPer)[1] };
+    D1 = dentro[0]; D2 = dentro[dentro.length - 1];
+  }
+  const nome = u.apPer === 'pers' ? (D1 === D2 ? 'Dia' : 'Período') : PERIODOS.find(x => x[0] === u.apPer)[1];
+  const rotulo = nome + ' · ' + (D1 === D2 ? diaCurto(D1) : diaCurto(D1) + ' a ' + diaCurto(D2));
+  let D0 = dias[dias.indexOf(D1) - 1] || null;
+  // Período que começa na primeira base guardada: compara com o primeiro dia dele (as mudanças contam a partir do segundo)
+  if (!D0 && D1 !== D2) { D0 = D1; D1 = dias[dias.indexOf(D1) + 1]; }
+  return { D0, D1, D2, recente: D2 === ultimo, rotulo };
+}
+
+const chavePeriodo = P => (estado.dados && estado.dados.dataVersion) + '|' + P.D1 + '|' + P.D2;
+async function carregarPeriodo(P) {
+  const chave = chavePeriodo(P);
+  if (estado.compPer && estado.compPer.chave === chave) return;
+  estado.compPer = Object.assign({}, estado.compPer, { chave, carregando: true, erro: '' });
+  try {
+    const r = await chamar('comparativo', { de: P.D1, ate: P.D2 });
+    estado.compPer = { chave, resp: r };
+  } catch (e) {
+    estado.compPer = { chave, erro: e.message };
+  }
+  if (estado.aba === 'apresentar') desenhar();
+}
+
+function analisarPeriodo(resp, P, escopo, lista) {
+  const k1 = chaveData(P.D1), k2 = chaveData(P.D2);
+  const noEscopo = m => (!escopo.mesa || m.supId === escopo.mesa) && (!escopo.setor || m.setorId === escopo.setor);
+  const evs = (resp.movimentos || []).map((m, i) => [m, i]).filter(([m]) => noEscopo(m) && chaveData(m.data) >= k1 && chaveData(m.data) <= k2)
+    .sort((a, b) => chaveData(a[0].data) - chaveData(b[0].data) || a[1] - b[1]).map(x => x[0]);
+  const porCli = new Map();
+  evs.forEach(m => { if (!porCli.has(m.idCliente)) porCli.set(m.idCliente, []); porCli.get(m.idCliente).push(m); });
+  const movs = [], saiu = {};
+  STATUS.forEach(s => { saiu[s] = { cli: 0, eq: 0 }; });
+  let novos = 0, expurgados = 0, voltaram = 0;
+  porCli.forEach(l => {
+    const ini = l[0], fim = l[l.length - 1];
+    const de = ['NOVO', 'VOLTOU'].includes(ini.tipo) ? '' : ini.de;          // fora da conta no começo do período
+    const para = ['EXPURGADO', 'SAIU_DA_BASE'].includes(fim.tipo) ? '' : fim.para;   // fora da conta no fim
+    if (de && saiu[de] && de !== para) { saiu[de].cli++; saiu[de].eq += +ini.ativos || 1; }
+    if (!de && para) { if (ini.tipo === 'VOLTOU') voltaram++; else novos++; return; }
+    if (de && !para) { if (fim.tipo === 'EXPURGADO') expurgados++; return; }
+    if (!de || de === para) return;                                           // voltou ao mesmo status: não conta
+    movs.push(Object.assign({}, fim, { de, para, ativos: +fim.ativos || 1, tipo: 'MUDOU' }));
+  });
+  const hoje = (P.recente ? analisarClientes(lista).hoje : fotoDia(resp, P.D2, escopo)) || fotoVazia();
+  const ontem = P.D0 ? fotoDia(resp, P.D0, escopo) : null;
+  const fluxo = {};
+  STATUS.forEach(a => { fluxo[a] = {}; STATUS.forEach(b => { fluxo[a][b] = { cli: 0, eq: 0 }; }); });
+  movs.forEach(m => { if (fluxo[m.de] && fluxo[m.de][m.para]) { fluxo[m.de][m.para].cli++; fluxo[m.de][m.para].eq += m.ativos; } });
+  if (ontem) STATUS.forEach(s => { fluxo[s][s] = { cli: Math.max(0, ontem.cli[s] - saiu[s].cli), eq: Math.max(0, ontem.eq[s] - saiu[s].eq) }; });
+  return { dia: P.D2, anterior: P.D0, inicio: P.D1, periodo: P, hoje, ontem, fluxo, movs, novos, expurgados, voltaram,
+    temAnterior: !!ontem, origem: 'periodo' };
+}
+
+/* Fotografia de um dia passado (HistoricoDetalhe) como "clientes" por setor e status, para o quadro e os rankings. */
+function clientesDaFoto(resp, dia, mesa) {
+  const nomeMesa = {};
+  (resp.detalhe || []).forEach(x => { if (x.data === dia && x.nivel === 'mesa') nomeMesa[x.id] = x.nome; });
+  const out = [];
+  (resp.detalhe || []).filter(x => x.data === dia && x.nivel === 'setor' && (!mesa || x.supId === mesa)).forEach(x => {
+    [['GIRO ZERO', 'zero'], ['BAIXO DESEMPENHO', 'baixo'], ['GIRO EFICIENTE', 'efic']].forEach(([st, k]) => {
+      const cli = +x[k + 'Cli'] || 0, eq = +x[k + 'Eq'] || 0;
+      if (cli || eq) out.push({ supId: x.supId, supNome: nomeMesa[x.supId] || '', setorId: x.id, vendedorNome: x.nome, statusGiro: st, expurgado: 'NAO', _cli: cli, _eq: eq });
+    });
+  });
+  return out;
+}
+
+/* Linha do tempo do período (% de refrigeradores por status em cada dia de base), no formato do gráfico de linhas. */
+function histDoPeriodo(resp, de, ate, escopo) {
+  return resp.dias.map(d => d.data).filter(d => chaveData(d) >= chaveData(de) && chaveData(d) <= chaveData(ate)).map(d => {
+    const f = fotoDia(resp, d, escopo);
+    if (!f || !f.totEq) return null;
+    const p = s => +(f.eq[s] / f.totEq * 100).toFixed(2);
+    return { dateLabel: diaCurto(d), zeroPct: p('GIRO ZERO'), baixoPct: p('BAIXO DESEMPENHO'), eficPct: p('GIRO EFICIENTE') };
+  }).filter(Boolean);
+}
+
 /* ---------- desenhos ---------- */
 // Mudanças de status em lista: "Giro zero → Baixo: 12 clientes · 15 refrigeradores", melhoras primeiro.
 // Tocar numa linha mostra esses clientes na lista "Quem mudou".
@@ -1959,10 +2073,11 @@ function listaTransicoes(A, { slide = false } = {}) {
   if (!A.temAnterior && !A.movs.length && !A.ontem) return `<div class="vazio"><b>Ainda não há base anterior para comparar</b>As mudanças aparecem a partir da segunda base colada.</div>`;
   const linha = ([de, para]) => {
     const n = contaTransicao(A, de, para);
-    return `<button type="button" class="tr${n.cli ? '' : ' zero'}" ${slide ? 'tabindex="-1"' : `data-lista-dia="${de}>${para}"`}>
+    const tag = slide ? 'div' : 'button';   // no slide não pode ser botão: a prévia do slide já é um botão
+    return `<${tag} ${slide ? '' : 'type="button" '}class="tr${n.cli ? '' : ' zero'}" ${slide ? '' : `data-lista-dia="${de}>${para}"`}>
       <span class="tr-st"><span class="selo-status" data-s="${de}">${ST_CURTO[de]}</span><span class="tr-seta" aria-hidden="true">→</span><span class="selo-status" data-s="${para}">${ST_CURTO[para]}</span></span>
       <span class="tr-n"><b>${nf(n.cli)}</b><small>cliente${n.cli === 1 ? '' : 's'}</small></span>
-      <span class="tr-n eq"><b>${nf(n.eq)}</b><small>refrig.</small></span></button>`;
+      <span class="tr-n eq"><b>${nf(n.eq)}</b><small>refrig.</small></span></${tag}>`;
   };
   const ficaram = A.ontem ? STATUS.map(st => `${ST_CURTO[st]}: ${nf(A.fluxo[st][st].cli)}`).join(' · ') : '';
   return `<div class="trans">
@@ -1976,7 +2091,7 @@ function listaTransicoes(A, { slide = false } = {}) {
 function quadroMesaSetor(lista, { slide = false, modo = 'eq', nomes = true } = {}) {
   const validos = lista.filter(c => !ehExpurgado(c));
   if (!validos.length) return '';
-  const val = c => (modo === 'eq' ? eqDe(c) : 1);
+  const val = c => (c._eq != null ? (modo === 'eq' ? c._eq : c._cli) : modo === 'eq' ? eqDe(c) : 1);
   const conta = l => {
     const o = { tt: 0, ok: 0, baixo: 0, zero: 0 };
     l.forEach(c => { const v = val(c); o.tt += v; if (c.statusGiro === 'GIRO EFICIENTE') o.ok += v; else if (c.statusGiro === 'GIRO ZERO') o.zero += v; else o.baixo += v; });
@@ -2110,13 +2225,12 @@ function vistaDiaADia() {
 }
 
 /* Refrigeradores em giro zero dia a dia (barras com o número em cima), a partir da fotografia de cada dia. */
-function graficoZeroPorDia(escopo, { alto = false } = {}) {
-  const resp = estado.comp && estado.comp.resp;
+function graficoZeroPorDia(escopo, { alto = false, resp = estado.comp && estado.comp.resp, de = '', ate = '' } = {}) {
   if (!resp || !resp.detalhe || !resp.detalhe.length) return '';
-  const pontos = resp.dias.map(d => {
+  const pontos = resp.dias.filter(d => (!de || chaveData(d.data) >= chaveData(de)) && (!ate || chaveData(d.data) <= chaveData(ate))).map(d => {
     const l = resp.detalhe.filter(x => x.data === d.data && (escopo.setor ? x.nivel === 'setor' && x.id === escopo.setor : escopo.mesa ? x.nivel === 'mesa' && x.id === escopo.mesa : x.nivel === 'mesa'));
     return l.length ? { d: d.data, z: l.reduce((a, x) => a + (+x.zeroEq || 0), 0), t: l.reduce((a, x) => a + (+x.equip || 0), 0) } : null;
-  }).filter(Boolean).slice(-16);
+  }).filter(Boolean).slice(-23);
   if (pontos.length < 2) return '';
   const W = 640, H = alto ? 300 : 220, m = { e: 8, d: 8, t: 26, b: 26 };
   const max = Math.max(...pontos.map(p => p.z), 1);
@@ -2143,19 +2257,33 @@ function escopoApresentacao() {
 
 function dadosApresentacao() {
   const E = escopoApresentacao();
-  const validos = E.clientes.filter(c => !ehExpurgado(c));
-  const { A } = analiseEscolhida({ mesa: E.mesa, setor: '' }, E.clientes);
+  const escopo = { mesa: E.mesa, setor: '' };
+  // Período: null = último dia (como sempre). Com período, usa a resposta 3.5.0 da nuvem; sem ela, avisa e mostra o último dia.
+  const P = periodoApresentacao();
+  let A = null, aviso = '', carregandoPer = false, respPer = null;
+  if (P && P.vazio) aviso = `Nenhuma base em “${P.rotulo}”. Mostrando o último dia.`;
+  else if (P) {
+    const cp = estado.compPer;
+    if (cp && cp.chave === chavePeriodo(P) && cp.resp && cp.resp.periodo) { respPer = cp.resp; A = analisarPeriodo(respPer, P, escopo, E.clientes); }
+    else if (cp && cp.chave === chavePeriodo(P) && (cp.erro || cp.resp)) aviso = cp.resp ? 'Para ver semana, mês ou outro período, atualize o script da planilha para a versão 3.5.0. Mostrando o último dia.' : 'Não deu para buscar o período na nuvem (' + cp.erro + '). Mostrando o último dia.';
+    else carregandoPer = true;
+  }
+  const per = A ? P : null;
+  if (!A) A = analiseEscolhida(escopo, E.clientes).A;
   const K = resumoMovs(A);
+  const passado = per && !per.recente;          // período que termina antes da última base: fotografia da nuvem
+  const base = passado ? clientesDaFoto(respPer, per.D2, E.mesa) : E.clientes;
+  const validos = base.filter(c => !ehExpurgado(c));
   const grupos = E.mesa ? agrupar(validos, 'setorId', 'vendedorNome') : agrupar(validos, 'supId', 'supNome');
   const porGrupo = grupos.map(g => {
-    const f = fotoVazia(); g.clientes.forEach(c => somaFoto(f, c.statusGiro, 1, eqDe(c)));
-    const r = resumo(g.clientes);
-    return { id: g.id, nome: g.nome, f, zeroPct: pct(f.eq['GIRO ZERO'], f.totEq), eficPct: pct(f.eq['GIRO EFICIENTE'], f.totEq), faltaHL: r.faltaHL };
+    const f = fotoVazia(); g.clientes.forEach(c => somaFoto(f, c.statusGiro, c._cli != null ? c._cli : 1, c._eq != null ? c._eq : eqDe(c)));
+    return { id: g.id, nome: g.nome, f, zeroPct: pct(f.eq['GIRO ZERO'], f.totEq), eficPct: pct(f.eq['GIRO EFICIENTE'], f.totEq), faltaHL: passado ? null : resumo(g.clientes).faltaHL };
   });
   const amarelos = E.clientes.filter(c => c.vendaInformada);
   const cfg = estado.dados.config || {};
   return { E, A, K, porGrupo, amarelos, nomes: !!estado.ui.apNomes, hlAmarelos: amarelos.reduce((a, c) => a + hlVenda(c), 0), cfg,
-    nivel: E.mesa ? 'setor' : 'mesa', dia: diaCurto(A.dia) || diaCurto(cfg.lastUpdateDateISO) };
+    nivel: E.mesa ? 'setor' : 'mesa', per, passado, base, respPer, aviso, carregandoPer,
+    dia: per ? per.rotulo : diaCurto(A.dia) || diaCurto(cfg.lastUpdateDateISO) };
 }
 
 const pp = (a, b) => { const d = a - b; return (d > 0 ? '▲ ' : d < 0 ? '▼ ' : '= ') + nf(Math.abs(d), 1) + ' p.p.'; };
@@ -2175,6 +2303,9 @@ function slidesApresentacao(D) {
   const maxZ = Math.max(...ranking.map(g => g.zeroPct), 1);
   const cobrar = D.porGrupo.slice().sort((a, b) => b.f.eq['GIRO ZERO'] - a.f.eq['GIRO ZERO'] || b.faltaHL - a.faltaHL).filter(g => g.f.eq['GIRO ZERO']).slice(0, 6);
   const destaques = (E.mesa ? K.porSetor : K.porMesa).filter(g => g.saldo > 0).slice(0, 5);
+  const per = D.per, fimTxt = per ? diaCurto(per.D2) : '';
+  // "27/11 → 02/12": de onde a comparação parte até onde chega
+  const deAte = A.anterior ? `${esc(diaCurto(A.anterior))} → ${esc(diaCurto(A.dia))}` : '';
   const amarSet = agrupar(D.amarelos, 'setorId', 'vendedorNome').map(g => ({ id: g.id, nome: g.nome, n: g.clientes.length, hl: g.clientes.reduce((a, c) => a + hlVenda(c), 0) }))
     .sort((a, b) => b.hl - a.hl).slice(0, 6);
   const hist = estado.dados.historico || [];
@@ -2185,24 +2316,30 @@ function slidesApresentacao(D) {
 
   slides.push(`<div class="sl sl-capa"><svg class="logo-hnk" role="img" aria-label="Heineken"><use href="#logo-heineken"/></svg>
     <div><small>Matinal · governança</small><h1>Giro de<br>refrigeração</h1><p>${esc(E.titulo)}</p></div>
-    <div class="sl-data"><b>${esc(D.dia)}</b><span>${esc(D.cfg.baseAtualizadaEm ? 'base de ' + D.cfg.baseAtualizadaEm : 'última base')}</span>
+    <div class="sl-data"><b>${esc(D.dia)}</b><span>${per ? (A.anterior ? 'comparado com a base de ' + esc(diaCurto(A.anterior)) : 'desde a primeira base') : esc(D.cfg.baseAtualizadaEm ? 'base de ' + D.cfg.baseAtualizadaEm : 'última base')}</span>
       <span>${nf(h.totEq)} refrigeradores · ${nf(h.totCli)} clientes</span></div></div>`);
 
-  slides.push(`<div class="sl">${cab('Como estamos hoje', `${nf(h.totEq)} refrigeradores em ${nf(h.totCli)} clientes, sem expurgos`)}
+  slides.push(`<div class="sl">${cab(D.passado ? 'Como estávamos em ' + esc(fimTxt) : 'Como estamos hoje', `${nf(h.totEq)} refrigeradores em ${nf(h.totCli)} clientes, sem expurgos`)}
     <div class="sl-tres">${big('GIRO ZERO', 'Giro zero')}${big('BAIXO DESEMPENHO', 'Baixo desempenho')}${big('GIRO EFICIENTE', 'Giro eficiente')}</div>
     <div class="sl-pilha">${STATUS.map(s => `<i style="width:${pH(s)}%;--c:${COR_STATUS[s]}"><span>${nf(pH(s), 0)}%</span></i>`).join('')}</div></div>`);
 
-  slides.push(`<div class="sl">${cab('Dia a dia: quem mudou', A.anterior ? `${esc(diaCurto(A.anterior))} → ${esc(diaCurto(A.dia))} · em refrigeradores` : 'Comparado com a atualização anterior')}
+  slides.push(`<div class="sl">${cab(per ? 'No período: quem mudou' : 'Dia a dia: quem mudou', per
+      ? `${deAte || 'Desde a primeira base até ' + esc(fimTxt)} · cada cliente contado uma vez (status do começo → do fim) · em refrigeradores`
+      : deAte ? `${deAte} · em refrigeradores` : 'Comparado com a atualização anterior')}
     <div class="sl-dia"><div class="sl-kpis">
       <div class="bom"><b>${nf(K.saiuZero.eq)}</b><span>saíram do giro zero</span><small>${plural(K.saiuZero.cli, 'cliente')}</small></div>
       <div class="medio"><b>${nf(K.paraBaixo.eq)}</b><span>entraram em baixo desempenho</span><small>${plural(K.paraBaixo.cli, 'cliente')}</small></div>
       <div class="bom"><b>${nf(K.paraEfic.eq)}</b><span>entraram em giro eficiente</span><small>${plural(K.paraEfic.cli, 'cliente')}</small></div>
     </div><div class="sl-fluxo">${listaTransicoes(A, { slide: true })}</div></div></div>`);
 
-  slides.push(`<div class="sl">${cab('Evolução do mês', 'Percentual de refrigeradores em cada status, a cada atualização')}
+  const histPer = per ? histDoPeriodo(D.respPer, A.anterior || per.D1, per.D2, { mesa: E.mesa, setor: '' }) : [];
+  if (per && histPer.length >= 2) slides.push(`<div class="sl">${cab('Evolução no período', `% de refrigeradores em cada status, por dia de base · ${deAte || esc(D.dia)}`)}
+    <div class="sl-graf">${graficoLinhas(histPer, { alto: true })}</div></div>`);
+  else slides.push(`<div class="sl">${cab('Evolução do mês', 'Percentual de refrigeradores em cada status, a cada atualização')}
     <div class="sl-graf">${graficoLinhas(hist, { alto: true })}</div></div>`);
 
-  const barrasZero = graficoZeroPorDia({ mesa: E.mesa, setor: '' }, { alto: true });
+  const barrasZero = per ? graficoZeroPorDia({ mesa: E.mesa, setor: '' }, { alto: true, resp: D.respPer, de: A.anterior || per.D1, ate: per.D2 })
+    : graficoZeroPorDia({ mesa: E.mesa, setor: '' }, { alto: true });
   if (barrasZero) slides.push(`<div class="sl">${cab('Refrigeradores em giro zero', 'Quantos estavam em giro zero em cada dia de base')}<div class="sl-graf">${barrasZero}</div></div>`);
 
   slides.push(`<div class="sl">${cab(`Ranking por ${nomeNivel}`, `% dos refrigeradores em giro zero · do maior para o menor`)}
@@ -2210,17 +2347,17 @@ function slidesApresentacao(D) {
       <span class="b"><i style="width:${g.zeroPct / maxZ * 100}%"></i></span><span class="v"><b>${nf(g.zeroPct, 1)}%</b><small>${g.f.eq['GIRO ZERO']} de ${g.f.totEq}</small></span></div>`).join('')}</div></div>`);
 
   slides.push(`<div class="sl sl-q">${cab(E.mesa ? 'Status da mesa por setor' : 'Status por mesa', '')}
-    <div class="sl-quadro">${quadroMesaSetor(E.clientes, { slide: true, nomes: D.nomes })}</div></div>`);
+    <div class="sl-quadro">${quadroMesaSetor(D.base, { slide: true, nomes: D.nomes })}</div></div>`);
 
-  slides.push(`<div class="sl">${cab('Foco de hoje: quem cobrar', `${nomeNivel === 'mesa' ? 'Mesas' : 'Setores'} com mais refrigeradores em giro zero`)}
+  slides.push(`<div class="sl">${cab(D.passado ? 'Quem tinha mais giro zero' : 'Foco de hoje: quem cobrar', `${nomeNivel === 'mesa' ? 'Mesas' : 'Setores'} com mais refrigeradores em giro zero${D.passado ? ' em ' + esc(fimTxt) : ''}`)}
     <div class="sl-cards">${cobrar.map(g => `<div class="sl-card"><small>${D.nomes ? (nomeNivel === 'mesa' ? 'Mesa ' : 'Setor ') + esc(g.id) : '&nbsp;'}</small><b>${rotulo(g)}</b>
-      <strong>${g.f.eq['GIRO ZERO']}</strong><span>refrigeradores em giro zero</span><em>faltam ${nf(g.faltaHL, 1)} HL para a meta</em></div>`).join('') || '<p class="sl-vazio">Ninguém em giro zero. 👏</p>'}</div></div>`);
+      <strong>${g.f.eq['GIRO ZERO']}</strong><span>refrigeradores em giro zero</span>${g.faltaHL == null ? '' : `<em>faltam ${nf(g.faltaHL, 1)} HL para a meta</em>`}</div>`).join('') || '<p class="sl-vazio">Ninguém em giro zero. 👏</p>'}</div></div>`);
 
-  slides.push(`<div class="sl">${cab('Destaques do dia', `Quem mais tirou refrigeradores do giro zero${A.anterior ? ' de ' + esc(diaCurto(A.anterior)) + ' para ' + esc(diaCurto(A.dia)) : ''}`)}
+  slides.push(`<div class="sl">${cab(per ? 'Destaques do período' : 'Destaques do dia', `Quem mais tirou refrigeradores do giro zero${A.anterior ? ' de ' + esc(diaCurto(A.anterior)) + ' para ' + esc(diaCurto(A.dia)) : ''}`)}
     <div class="sl-cards">${destaques.map((g, i) => `<div class="sl-card dest"><small>${i === 0 ? '🏆 Destaque' : '&nbsp;'}${D.nomes ? ' · ' + (nomeNivel === 'mesa' ? 'Mesa ' : 'Setor ') + esc(g.id) : ''}</small><b>${rotulo(g)}</b>
-      <strong>+${g.saldo}</strong><span>refrigeradores fora do giro zero</span><em>${g.saiuZeroCli} cliente${g.saiuZeroCli === 1 ? '' : 's'} saíram do zero</em></div>`).join('') || '<p class="sl-vazio">Nenhuma saída do giro zero neste dia.</p>'}</div></div>`);
+      <strong>+${g.saldo}</strong><span>refrigeradores fora do giro zero</span><em>${g.saiuZeroCli} cliente${g.saiuZeroCli === 1 ? '' : 's'} saíram do zero</em></div>`).join('') || `<p class="sl-vazio">Nenhuma saída do giro zero ${per ? 'no período' : 'neste dia'}.</p>`}</div></div>`);
 
-  slides.push(`<div class="sl">${cab('Vendas informadas (amarelos)', 'Aguardando faturamento para sair do status')}
+  slides.push(`<div class="sl">${cab('Vendas informadas (amarelos)', 'Aguardando faturamento para sair do status' + (D.passado ? ' · situação de agora' : ''))}
     <div class="sl-amar"><div class="sl-big" style="--c:var(--amarelo)"><span>Clientes</span><b>${nf(D.amarelos.length)}</b><p><strong>${nf(D.hlAmarelos, 1)}</strong> HL informados</p></div>
       <div class="sl-rank">${amarSet.map(g => `<div class="sl-rl"><span class="n"><b>Setor ${esc(g.id)}</b>${NM(g.nome)}</span><span class="v"><b>${g.n}</b><small>${nf(g.hl, 2)} HL</small></span></div>`).join('') || '<p class="sl-vazio">Nenhuma venda aguardando.</p>'}</div></div></div>`);
   return slides;
@@ -2234,18 +2371,18 @@ function textoResumo(D) {
     `*Giro de refrigeração · ${D.dia}*`,
     `${E.titulo}`,
     '',
-    `🧊 *${nf(h.totEq)} refrigeradores* em ${nf(h.totCli)} clientes (sem expurgos)`,
+    `🧊 *${nf(h.totEq)} refrigeradores* em ${nf(h.totCli)} clientes (sem expurgos${D.passado ? ', em ' + diaCurto(D.per.D2) : ''})`,
     `🔴 Giro zero: *${p('GIRO ZERO')}* (${nf(h.eq['GIRO ZERO'])} refrig.)`,
     `🟠 Baixo desempenho: *${p('BAIXO DESEMPENHO')}* (${nf(h.eq['BAIXO DESEMPENHO'])})`,
     `🟢 Eficiente: *${p('GIRO EFICIENTE')}* (${nf(h.eq['GIRO EFICIENTE'])})`,
     '',
-    `📊 *Dia a dia*${A.anterior ? ` (${diaCurto(A.anterior)} → ${diaCurto(A.dia)})` : ''}`,
+    `📊 *${D.per ? 'No período' : 'Dia a dia'}*${A.anterior ? ` (${diaCurto(A.anterior)} → ${diaCurto(A.dia)})` : ''}`,
     `✅ Saíram do giro zero: *${K.saiuZero.eq}* refrig. (${plural(K.saiuZero.cli, 'cliente')})`,
     `🟠 Entraram em baixo desempenho: *${K.paraBaixo.eq}* refrig. (${plural(K.paraBaixo.cli, 'cliente')})`,
     `🟢 Entraram em giro eficiente: *${K.paraEfic.eq}* refrig. (${plural(K.paraEfic.cli, 'cliente')})`,
   ];
   if (top.length) {
-    linhas.push('', `🎯 *Mais giro zero (${D.nivel === 'mesa' ? 'mesas' : 'setores'})*`);
+    linhas.push('', `🎯 *Mais giro zero (${D.nivel === 'mesa' ? 'mesas' : 'setores'}${D.passado ? ', em ' + diaCurto(D.per.D2) : ''})*`);
     top.forEach(g => linhas.push(`• ${D.nivel === 'mesa' ? 'Mesa' : 'Setor'} ${g.id}${D.nomes && g.nome ? ' ' + g.nome : ''}: ${g.f.eq['GIRO ZERO']} refrig. (${nf(g.zeroPct, 1)}%)`));
   }
   if (D.amarelos.length) linhas.push('', `🟡 Vendas informadas aguardando faturamento: ${D.amarelos.length} clientes · ${nf(D.hlAmarelos, 1)} HL`);
@@ -2255,14 +2392,29 @@ function textoResumo(D) {
 function vistaApresentar() {
   const s = estado.sessao, u = estado.ui;
   if (!estado.comp || estado.comp.chave !== (estado.dados.dataVersion + '|' + (u.diaComp || ''))) carregarComparativo(u.diaComp || '');
+  const P = periodoApresentacao();
+  if (P && !P.vazio) carregarPeriodo(P);
   const D = dadosApresentacao();
   const slides = slidesApresentacao(D);
+  const dias = diasConhecidos().slice().reverse();
+  const opDia = (sel) => dias.map(d => `<option value="${esc(d)}" ${sel === d ? 'selected' : ''}>${esc(diaCurto(d))}</option>`).join('');
+  const Pp = P && !P.vazio ? P : null;
+  const seletorPeriodo = `<div class="periodo-ap">
+      <div class="segmentado seg-periodo" role="group" aria-label="Período da apresentação">${PERIODOS.map(([k, n]) =>
+        `<button type="button" data-ap-per="${k}" aria-pressed="${(u.apPer || 'dia') === k}">${n}</button>`).join('')}</div>
+      ${u.apPer === 'pers' ? (dias.length ? `<label class="chip">De <select data-filtro="apDe">${opDia(Pp ? Pp.D1 : u.apDe)}</select></label>
+        <label class="chip">Até <select data-filtro="apAte">${opDia(Pp ? Pp.D2 : u.apAte)}</select></label>` : '') : ''}
+    </div>
+    ${!dias.length && u.apPer !== 'dia' ? '<p class="nota-dia">Os períodos aparecem quando a nuvem tiver mais de um dia de base guardado.</p>'
+      : D.aviso ? `<p class="nota-dia aviso-per">${esc(D.aviso)}</p>`
+      : D.per ? `<p class="nota-dia"><b>${esc(D.per.rotulo)}</b> · ${D.A.anterior ? `comparado com a base de <b>${esc(diaCurto(D.A.anterior))}</b>` : 'desde a primeira base guardada'} · ${plural(diasConhecidos().filter(d => chaveData(d) >= chaveData(D.per.D1) && chaveData(d) <= chaveData(D.per.D2)).length, 'dia')} de base</p>` : ''}`;
   estado.slides = slides;
   const mesas = s.perfil === 'ADMIN' ? [...new Map(estado.dados.clientes.filter(c => c.supId).map(c => [c.supId, c.supNome])).entries()].sort((a, b) => a[0].localeCompare(b[0])) : [];
   const resumoTxt = textoResumo(D);
   return `<div class="vista">
-    <div class="cab-vista"><div><h2>Apresentar</h2><p>Matinal e governança · ${esc(D.E.titulo)} · base de ${esc(D.dia)} · ${D.nomes ? 'com nomes' : 'só números de setor e mesa'}</p></div>
+    <div class="cab-vista"><div><h2>Apresentar</h2><p>Matinal e governança · ${esc(D.E.titulo)} · ${D.per ? esc(D.dia) : 'base de ' + esc(D.dia)} · ${D.nomes ? 'com nomes' : 'só números de setor e mesa'}</p></div>
       <button class="btn btn-pri" data-abrir-slides="0">${icone('tela')}Apresentar em tela cheia</button></div>
+    ${seletorPeriodo}
     <div class="linha-filtros">
       ${s.perfil === 'ADMIN' ? `<label class="chip">Mostrar <select data-filtro="apMesa"><option value="">Operação inteira</option>${mesas.map(([id, n]) =>
         `<option value="${esc(id)}" ${u.apMesa === id ? 'selected' : ''}>Mesa ${esc(id)} · ${esc(n)}</option>`).join('')}</select></label>` : ''}
@@ -2272,7 +2424,7 @@ function vistaApresentar() {
       <a class="btn btn-sec" href="https://wa.me/?text=${encodeURIComponent(resumoTxt)}" target="_blank" rel="noopener">Enviar no WhatsApp</a>
       <button class="btn btn-sec" data-imprimir-slides>Salvar em PDF</button>
     </div>
-    <div class="slides-lista">${slides.map((sl, i) => `<button class="slide-previa" data-abrir-slides="${i}" aria-label="Abrir slide ${i + 1} em tela cheia"><div class="slide">${sl}</div><span>${i + 1}</span></button>`).join('')}</div>
+    ${D.carregandoPer ? '<p class="nota-dia">Buscando o período na nuvem…</p><div class="esqueleto" style="height:220px"></div>' : `<div class="slides-lista">${slides.map((sl, i) => `<button class="slide-previa" data-abrir-slides="${i}" aria-label="Abrir slide ${i + 1} em tela cheia"><div class="slide">${sl}</div><span>${i + 1}</span></button>`).join('')}</div>`}
     <details class="painel resumo-txt"><summary>Ver o texto do resumo</summary><pre>${esc(resumoTxt)}</pre></details>
   </div>`;
 }
@@ -2702,6 +2854,15 @@ document.addEventListener('click', async e => {
     return;
   }
   if (d.quadro) { estado.ui.quadro = d.quadro; return desenhar(); }
+  if (d.apPer) {
+    estado.ui.apPer = d.apPer;
+    if (d.apPer === 'pers') {   // começa com a última semana de bases já escolhida
+      const ds = diasConhecidos();
+      if (!estado.ui.apAte) estado.ui.apAte = ds[ds.length - 1] || '';
+      if (!estado.ui.apDe) estado.ui.apDe = ds[Math.max(0, ds.length - 6)] || '';
+    } else gravar('giro_ap_per', d.apPer);
+    return desenhar();
+  }
   if (d.apNomes !== undefined) { estado.ui.apNomes = d.apNomes === '1'; gravar('giro_ap_nomes', estado.ui.apNomes); return desenhar(); }
   if (d.abrirSlides !== undefined) return abrirSlides(Number(d.abrirSlides) || 0);
   if (d.copiarResumo !== undefined) {

@@ -19,7 +19,7 @@
 
 // ============================== CONFIGURAÇÕES ==============================
 
-var VERSAO_API = '3.4.0';
+var VERSAO_API = '3.5.0';
 var ARQUIVO_DO_SITE = 'Site';             // (opcional) arquivo HTML com o site dentro do Apps Script; tem prioridade
 // De onde o site é baixado quando não existe o arquivo "Site". Atualizações do site chegam sozinhas (em até 10 min).
 var URL_BASE_GITHUB = 'https://raw.githubusercontent.com/thithivlogs/meu-planejamento/claude/giro-foto-site-improvements-dnxhu6/';
@@ -714,6 +714,7 @@ function registrarComparativo(clientes, removidos, dia) {
 
 /**
  * Comparativo diário para o site. corpo.data (dd/MM/yyyy) escolhe o dia; sem data = o último.
+ * Período (3.5.0): corpo.de e corpo.ate (dd/MM/yyyy) devolvem as mudanças de todos os dias entre as duas datas.
  * Devolve: dias (resumo de cada dia), movimentos do dia escolhido e a fotografia por mesa/setor (últimos 45 dias).
  * Vendedor vê o setor dele; supervisor, a mesa dele; admin, tudo.
  */
@@ -749,6 +750,11 @@ function acaoComparativo(corpo, sessao) {
   });
   detalhe.forEach(function (d) { if (!porDia[d.data]) porDia[d.data] = { data: d.data, mudaram: 0 }; });
   var dias = Object.keys(porDia).map(function (k) { return porDia[k]; }).sort(function (a, b) { return chaveDia(a.data) - chaveDia(b.data); });
+  if (corpo.de && corpo.ate) {
+    var k1 = chaveDia(corpo.de), k2 = chaveDia(corpo.ate);
+    return { ok: true, dias: dias, dia: corpo.ate, periodo: { de: corpo.de, ate: corpo.ate },
+      movimentos: movs.filter(function (m) { var k = chaveDia(m.data); return k >= k1 && k <= k2; }), detalhe: detalhe };
+  }
   var escolhido = corpo.data && porDia[corpo.data] ? corpo.data : (dias.length ? dias[dias.length - 1].data : '');
   return { ok: true, dias: dias, dia: escolhido,
     movimentos: movs.filter(function (m) { return m.data === escolhido; }), detalhe: detalhe };

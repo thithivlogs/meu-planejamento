@@ -210,6 +210,15 @@ seletor "Mesa" que escondia o "Todas" (agora mesa/setor vazio fica fora dos sele
   no slide. Com nomes a última mesa estourava → nome do vendedor na mesma linha do setor (com …) e `ajustarQuadros()`
   mede o slide já desenhado e diminui a letra até caber (começa em 1,4cqw); mesas distribuídas comparando a ordem
   normal e "maiores primeiro".
+- **Período na apresentação (02/12, servidor 3.5.0):** aba Apresentar com **Último dia · Esta semana · Semana passada ·
+  Mês · Escolher (De/Até)** (modo lembrado em `giro_ap_per`). `comparativo` aceita `de`/`ate` (dd/MM/yyyy) e devolve os
+  movimentos do intervalo. O site compara a fotografia da base **antes** do período (D0) com a do fim (D2) e conta
+  cada cliente **uma vez** (status do começo → status do fim; voltar ao mesmo status não conta). Período que começa na
+  primeira base guardada compara com o primeiro dia dele. Se o fim não é a última base, quadro, ranking e "quem tinha
+  mais giro zero" vêm do HistoricoDetalhe daquele dia (`clientesDaFoto`), sem "faltam HL"; amarelos são sempre os de
+  agora. Gráficos de linha e barras ficam só com os dias do período. Servidor antigo: aviso e último dia.
+  Corrigido junto: na prévia dos slides a lista "quem foi para onde" tinha botões dentro do botão da prévia (o slide 3
+  se desmontava); no slide as linhas agora são `div`.
 
 ## 3. Acesso (sem login de plataforma)
 

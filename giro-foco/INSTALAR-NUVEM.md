@@ -59,6 +59,12 @@ O visual novo do site e do FDS vem do GitHub sozinho (até 10 min de cache). Só
 título da aba precisam do código novo: cole o `Codigo.gs` (confira `VERSAO_API = '3.2.0'`), salve e publique uma
 **Nova versão** em Gerenciar implantações (lápis). Não precisa rodar nada nem autorizar de novo.
 
+### Versão 3.5.0 — período na apresentação
+
+Cole o `Codigo.gs` 3.5.0 e publique uma **Nova versão**. A ação `comparativo` passa a aceitar `de`/`até` e devolve as
+mudanças de todos os dias do período. Sem ela, a aba Apresentar avisa e mostra só o último dia. Não precisa autorizar
+de novo nem criar abas.
+
 ### Versão 3.4.0 — comparativo diário (dia a dia) e apresentação
 
 Cole o `Codigo.gs` 3.4.0 e publique uma **Nova versão**. Na próxima base colada aparecem sozinhas as abas

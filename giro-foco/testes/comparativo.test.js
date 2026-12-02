@@ -83,3 +83,21 @@ test('supervisor e vendedor só veem a própria mesa/setor; dia anterior continu
   assert.equal(ontem.dia, '01/12/' + ano);
   assert.equal(ontem.movimentos.filter(m => m.tipo === 'MUDOU').length, 0);
 });
+
+test('período (de/até): devolve as mudanças de todos os dias entre as datas', () => {
+  const { amb, adm, base, importar } = preparar();
+  const ano = new Date().getFullYear();
+  importar(base(), '27/11');
+  let b = base(); const z = b.filter(c => c.statusGiro === 'GIRO ZERO' && c.expurgado !== 'SIM');
+  z[0].statusGiro = 'BAIXO DESEMPENHO'; importar(b, '28/11');
+  b = base(); b.find(c => c.idCliente === z[0].idCliente).statusGiro = 'GIRO EFICIENTE'; z[1].statusGiro = 'GIRO EFICIENTE';
+  b.find(c => c.idCliente === z[1].idCliente).statusGiro = 'GIRO EFICIENTE'; importar(b, '01/12');
+  const r = amb.post({ acao: 'comparativo', token: adm, de: '28/11/' + ano, ate: '01/12/' + ano });
+  assert.equal(r.ok, true, r.erro);
+  assert.deepEqual(js(r.periodo), { de: '28/11/' + ano, ate: '01/12/' + ano });
+  const mud = r.movimentos.filter(m => m.tipo === 'MUDOU');
+  assert.equal(mud.length, 3, 'z0 zero→baixo (28/11), z0 baixo→eficiente e z1 zero→eficiente (01/12)');
+  assert.equal(r.dias.length, 3);
+  const so28 = amb.post({ acao: 'comparativo', token: adm, de: '28/11/' + ano, ate: '28/11/' + ano });
+  assert.equal(so28.movimentos.filter(m => m.tipo === 'MUDOU').length, 1);
+});
