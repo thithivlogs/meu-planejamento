@@ -611,6 +611,11 @@ dialog.folha.fechando::backdrop { opacity: 0; transition: opacity .2s; }
 /* ============================== APRESENTAR ============================== */
 .slides-lista { display: grid; gap: 14px; }
 .seg-nomes { flex: none; }
+.previa-erro { color: var(--zero-texto); }
+.previa-amostra { margin-top: 8px; overflow-x: auto; }
+.previa-amostra table { border-collapse: collapse; font-size: 12.5px; width: 100%; }
+.previa-amostra th, .previa-amostra td { text-align: left; padding: 4px 8px 4px 0; white-space: nowrap; border-bottom: 1px solid var(--linha); }
+.previa-amostra small { color: var(--tinta-3); }
 .periodo-ap { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin: 4px 0 6px; }
 .seg-periodo { flex-wrap: wrap; max-width: 100%; }
 .seg-periodo button { padding: 0 14px; white-space: nowrap; flex: 1 1 auto; }
@@ -2581,10 +2586,15 @@ function vistaAdmin() {
         <p class="nota">Copie as linhas da planilha da empresa (com o cabeçalho) e cole aqui. Vendas informadas e observações são mantidas.</p>
         <div class="pilha-form">
           <textarea class="entrada" id="colarBase" rows="6" placeholder="Cole aqui (Ctrl+V)">${esc(estado.importacao ? estado.importacao.texto : '')}</textarea>
-          ${linhasPrevia ? `<div class="previa">${linhasPrevia.length ? `<span><b>${linhasPrevia.length}</b> clientes lidos · <b>${linhasPrevia.filter(r => !ehExpurgado(r)).length}</b> válidos · ${linhasPrevia.filter(ehExpurgado).length} expurgos</span>` : '<span>Nenhuma linha reconhecida. Confira se copiou o cabeçalho junto.</span>'}</div>` : ''}
+          ${linhasPrevia ? `<div class="previa">${linhasPrevia.erro ? `<span class="previa-erro" role="alert"><b>Não dá para publicar.</b> ${esc(linhasPrevia.erro)}</span>`
+            : linhasPrevia.length ? `<span><b>${linhasPrevia.length}</b> clientes lidos · <b>${linhasPrevia.filter(r => !ehExpurgado(r)).length}</b> válidos · ${linhasPrevia.filter(ehExpurgado).length} expurgos${linhasPrevia.comCabecalho ? '' : ' · sem linha de títulos (ordem deduzida)'}</span>
+              <div class="previa-amostra"><table><thead><tr><th>Código</th><th>Cliente</th><th>Mesa</th><th>Setor</th><th>Status</th><th>Refrig.</th></tr></thead><tbody>
+              ${linhasPrevia.slice(0, 3).map(l => `<tr><td>${esc(l.idCliente)}</td><td>${esc(l.cliente)}</td><td>${esc(l.supId || '—')}</td><td>${esc(l.setorId || '—')}</td><td>${ST_CURTO[l.statusGiro] || esc(l.statusGiro)}</td><td>${l.ativos}</td></tr>`).join('')}</tbody></table>
+              <small>Confira as 3 primeiras linhas antes de publicar.</small></div>`
+            : '<span>Nenhuma linha reconhecida. Confira se copiou o cabeçalho junto.</span>'}</div>` : ''}
           <label class="lembrar"><input type="checkbox" id="substituirTudo" checked> Substituir a base inteira (clientes que não vieram saem da lista)</label>
           <label class="campo"><span>Texto da atualização (opcional)</span><input class="entrada" id="carimbo" placeholder="Ex.: 19/11 às 09:30"></label>
-          <button class="btn btn-pri" data-publicar ${linhasPrevia && linhasPrevia.length ? '' : 'disabled'}>Publicar base</button>
+          <button class="btn btn-pri" data-publicar ${linhasPrevia && linhasPrevia.length && !linhasPrevia.erro ? '' : 'disabled'}>Publicar base</button>
         </div>
       </section>
       <section class="painel">
@@ -2686,8 +2696,15 @@ async function carregarAcessos() {
 function lerColagem(texto) {
   const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').replace(/[^a-z0-9%]/g, ' ').replace(/\s+/g, ' ').trim();
   const numBR = v => { const s = String(v || '').trim(); if (!s) return 0; const n = parseFloat(/,/.test(s) ? s.replace(/\./g, '').replace(',', '.') : s); return isNaN(n) ? 0 : n; };
-  let mapa = { mes: 0, regional: 1, idCentro: 2, idOrg: 3, operacao: 4, statusGiro: 5, matriz: 6, idCliente: 7, cliente: 8, cnpj: 9, idGrupo: 10,
+  // Sem a linha de títulos, a ordem das colunas é deduzida pela quantidade delas:
+  // 23 colunas = layout antigo (com Mês, CNPJ, grupo…); 19 colunas = layout novo (com Act.equip, Separado e Visita).
+  const MAPA_ANTIGO = { mes: 0, regional: 1, idCentro: 2, idOrg: 3, operacao: 4, statusGiro: 5, matriz: 6, idCliente: 7, cliente: 8, cnpj: 9, idGrupo: 10,
     grupo: 11, categoria: 12, supId: 13, supNome: 14, setorId: 15, vendedorNome: 16, ativos: 17, realHL: 18, metaHL: 19, retornoPct: 20, unir: 21, expurgado: 22 };
+  const MAPA_NOVO = { regional: 0, idCentro: 1, idOrg: 2, operacao: 3, statusGiro: 4, matriz: 5, idCliente: 6, cliente: 7, supId: 8, supNome: 9,
+    setorId: 10, vendedorNome: 11, ativos: 12, realHL: 13, metaHL: 14, retornoPct: 15, separado: 16, expurgado: 17, visita: 18 };
+  let mapa = null, comCabecalho = false;
+  let semStatus = 0, idEstranho = 0;
+  const exemplosRuins = [];
   const regras = [
     ['mes', h => h === 'mes'], ['regional', h => h.includes('regional')], ['idCentro', h => h.includes('id centro')], ['idOrg', h => h.includes('organizacao')],
     ['operacao', h => h.includes('operacao')], ['statusGiro', h => h.includes('status giro') || h === 'status'], ['matriz', h => h.includes('matriz')],
@@ -2711,15 +2728,20 @@ function lerColagem(texto) {
     if (junto.includes('status giro') || junto.includes('id cliente') || junto.includes('ativos em campo')) {
       const novo = {};   // só as colunas que existem neste cabeçalho
       cols.forEach((c, i) => { const h = norm(c); const r = regras.find(([k, t]) => novo[k] === undefined && t(h)); if (r) novo[r[0]] = i; });
-      mapa = novo;
+      mapa = novo; comCabecalho = true;
       return;
     }
+    if (!mapa) mapa = cols.length >= 22 ? MAPA_ANTIGO : MAPA_NOVO;
     const tem = k => mapa[k] !== undefined;
     const g = k => cols[mapa[k]] !== undefined ? cols[mapa[k]] : '';
     const st = g('statusGiro').toUpperCase();
     const statusGiro = st.includes('ZERO') ? 'GIRO ZERO' : st.includes('EFICIENTE') ? 'GIRO EFICIENTE' : 'BAIXO DESEMPENHO';
     const idCliente = g('idCliente');
     if (!idCliente) return;
+    // Conferência: status tem que ser um status de giro e o código do cliente tem que ser número.
+    // Se não for, as colunas estão trocadas (ex.: colou sem o título numa ordem diferente) e nada é publicado.
+    if (!/ZERO|BAIXO|DESEMPENHO|EFICIENTE/.test(st)) { semStatus++; if (exemplosRuins.length < 2) exemplosRuins.push('status "' + g('statusGiro') + '"'); }
+    if (!/^\d+$/.test(idCliente.replace(/\s/g, ''))) { idEstranho++; if (exemplosRuins.length < 2) exemplosRuins.push('código do cliente "' + idCliente + '"'); }
     const ativos = Math.max(1, parseInt(g('ativos'), 10) || 1);
     const realHL = numBR(g('realHL')), metaHL = numBR(g('metaHL')) || ativos * 2;
     const exp = g('expurgado').toUpperCase();
@@ -2730,6 +2752,12 @@ function lerColagem(texto) {
     if (tem('expurgado')) o.expurgado = ['SIM', 'S', 'EXPURGADO', 'TRUE', '1'].includes(exp) ? 'SIM' : 'NAO';
     linhas.push(o);
   });
+  linhas.comCabecalho = comCabecalho;
+  const ruins = Math.max(semStatus, idEstranho);
+  if (linhas.length && ruins > Math.max(2, linhas.length * .02)) {
+    linhas.erro = `As colunas não bateram: ${ruins} de ${linhas.length} linhas vieram com ${exemplosRuins.join(' e ')}. `
+      + (comCabecalho ? 'Confira se a linha de títulos é a da planilha da empresa.' : 'Copie de novo junto com a linha de títulos (Regional, ID Centro, Status Giro…).');
+  }
   return linhas;
 }
 
@@ -2915,8 +2943,16 @@ document.addEventListener('click', async e => {
   if (d.confirmarAmarelos !== undefined) return acaoAdmin(b, 'confirmarAmarelos', {}, r => r.confirmados + ' saída(s) confirmada(s).', 'Confirmar a saída de todos os clientes em amarelo? O volume informado será somado ao real.');
   if (d.publicar !== undefined) {
     const imp = estado.importacao;
-    return acaoAdmin(b, 'importarBase', { linhas: imp.linhas, substituirTudo: $('#substituirTudo').checked, carimbo: $('#carimbo').value },
-      r => { estado.importacao = null; return `Base publicada: ${r.total} clientes (${r.validos} válidos). ${r.sairamDoZero} saíram do zero.`; });
+    if (!imp || !imp.linhas.length || imp.linhas.erro) return;
+    // Pergunta antes se a base nova tira muitos clientes de uma vez (sinal de colagem errada ou incompleta).
+    const substituir = $('#substituirTudo').checked;
+    const novos = new Set(imp.linhas.map(l => l.idCliente));
+    const atuais = estado.dados.clientes.length;
+    const saem = substituir ? estado.dados.clientes.filter(c => !novos.has(c.idCliente)).length : 0;
+    const pergunta = atuais >= 20 && saem > atuais * .3
+      ? `Atenção: ${saem} dos ${atuais} clientes de hoje não estão nesta colagem e vão SAIR da base (com as vendas informadas deles). Publicar mesmo assim?` : '';
+    return acaoAdmin(b, 'importarBase', { linhas: imp.linhas, substituirTudo: substituir, carimbo: $('#carimbo').value },
+      r => { estado.importacao = null; return `Base publicada: ${r.total} clientes (${r.validos} válidos). ${r.sairamDoZero} saíram do zero.`; }, pergunta);
   }
   if (d.salvarSenhas !== undefined) {
     const modo = p => ($(`input[name="${p}Modo"]:checked`) || {}).value;

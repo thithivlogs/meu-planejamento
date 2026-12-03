@@ -59,3 +59,22 @@ test('nuvem: base nova grava Visita/Separado e mantém o CNPJ e a categoria que 
   const dados = amb.post({ acao: 'dados', token: vend });
   assert.equal(dados.clientes.find(c => c.idCliente === '1002').visita, 'Seg/Qui');
 });
+
+test('colado SEM a linha de títulos (19 colunas): ordem nova deduzida, sem trocar nome por código', () => {
+  const semTitulo = NOVO.split('\n').slice(1).join('\n');
+  const l = ctx.lerColagem(semTitulo);
+  assert.equal(l.erro, undefined, l.erro);
+  assert.equal(l.comCabecalho, false);
+  assert.equal(l[0].idCliente, '1001'); assert.equal(l[0].cliente, 'BAR TESTE UM');
+  assert.equal(l[0].supId, '31470'); assert.equal(l[0].setorId, '15623'); assert.equal(l[0].statusGiro, 'BAIXO DESEMPENHO');
+  assert.equal(l[1].statusGiro, 'GIRO EFICIENTE'); assert.equal(l[1].ativos, 2); assert.equal(l[1].visita, 'Seg/Qui');
+});
+
+test('colunas trocadas: avisa e não deixa publicar (código do cliente com nome, status que não é de giro)', () => {
+  // cabeçalho antigo em cima de linhas do layout novo = tudo deslocado
+  const titulosAntigos = 'Mês\tRegional\tID Centro\tID Organização de vendas\tOperação\tStatus Giro\tMatriz Potencial\tID Cliente\tCliente\tCNPJ/CPF\tID Grupo de clientes\tGrupo de clientes\tCategoria de Cliente\tSupervisor Vendas\tDesc. Sup. Vendas\tSetor de Vendas\tDesc. Setor de Vendas\tAtivos em Campo\tReal HL\tMeta HL\tRetorno %\tUNIR\tEXPURGADO';
+  const linhas = NOVO.split('\n').slice(1);
+  const l = ctx.lerColagem([titulosAntigos, ...linhas, ...linhas, ...linhas].join('\n'));
+  assert.ok(l.erro, 'deveria acusar colunas trocadas');
+  assert.match(l.erro, /código do cliente "BAR TESTE UM"|status "BRONZE"/);
+});

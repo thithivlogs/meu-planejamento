@@ -172,6 +172,14 @@ colunas sozinha). No site: etiqueta "Visita: Terça"/"Visita hoje" no cartão e 
 na carteira (lembrado no aparelho, `giro_visita`); "Separado" vira etiqueta quando preenchido (significado a confirmar
 com o usuário). Testes: `testes/colagem.test.js`.
 
+**Colagem sem a linha de títulos (03/12/2026, incidente):** o admin colou a base nova **sem o cabeçalho** e o site
+usou a ordem antiga de 23 colunas → código do cliente = nome, mesa = Real HL, setor = Retorno, status = Matriz (tudo
+"baixo"); 639 clientes reais saíram e depois um "Novo ciclo" zerou o Historico. Recuperação: restaurar a versão da
+planilha de 02/12 19:23 (Histórico de versões) e colar de novo. Correção no site: sem títulos, a ordem é deduzida pela
+quantidade de colunas (19 = nova, 22+ = antiga); conferência bloqueia "Publicar" se mais de 2% das linhas vierem com
+status que não é de giro ou código de cliente que não é número; prévia mostra as 3 primeiras linhas (código, cliente,
+mesa, setor, status, refrig.); e pergunta antes de publicar se mais de 30% dos clientes atuais vão sair da base.
+
 **Busca de setor na aba Equipe (02/12/2026):** campo "Buscar setor ou vendedor" (admin: "…ou mesa"); com texto, os
 setores achados aparecem logo abaixo da busca (sem o gráfico no meio); tocar abre a carteira do setor. Supervisor só acha
 os setores da mesa dele (a nuvem só manda esses clientes). Corrigido: cliente sem mesa na base criava uma opção vazia no
