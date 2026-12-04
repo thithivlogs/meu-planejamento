@@ -152,6 +152,15 @@ Arquivos: `docs/giro-foco/codigo-atual/Codigo-apps-script.gs` (Apps Script) e `a
   `index.html` define a duração de cada cena (total ~1 min 4 s). `?formato=horizontal|vertical` (sem parâmetro: janela
   deitada = horizontal). Vídeos: `Rota-em-Foco-vertical.mp4` e `Rota-em-Foco-horizontal.mp4` (`gravar-video.js <formato>`
   mistura as falas com adelay + loudnorm). FDS falado como "éfe dê ésse" (conferido por transcrição).
+- **3 versões por público (04/12, pedido do usuário: "mostra muito pouco sobre o FDS"):** `video.html` (objeto `VERSOES`:
+  formato, falas e cenas de cada versão). **Vendedor** e **Supervisor** em pé (story), **Equipe** deitada (apresentação),
+  ~1 min cada, bem mais FDS (clientes do dia, tocar na garrafa, ativados pela base, WhatsApp; ranking da mesa, mapa de
+  pontos parados, plano de ação) + dia a dia, quadro por setor e matinal. Falas em `voz-vendedor/`, `voz-supervisor/`,
+  `voz-equipe/` (mesma voz Luan). `gravar-video.js vendedor|supervisor|equipe` → `Rota-em-Foco-<versão>.mp4`;
+  `montar.js` também gera `Rota-em-Foco-videos.html` (as 3 num arquivo só). Roteiros com falas em `ROTEIRO.md`.
+  `capturar-telas.js` ganhou o supervisor (mesa 31470, 4 setores), FDS com Envio_Anterior (ativados) e 2 dias de base
+  (dia a dia); roda em `TZ=America/Belem` (senão o "dia da visita" do FDS não bate). Junto: no celular o **quadro por
+  mesa e setor** do site agora cabe inteiro na largura (antes a coluna Giro Zero ficava escondida à direita).
 
 ### 2.2 Formato da base colada pelo admin (planilha da empresa, copiada do Excel)
 

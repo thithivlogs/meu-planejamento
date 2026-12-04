@@ -607,6 +607,8 @@ dialog.folha.fechando::backdrop { opacity: 0; transition: opacity .2s; }
 .qd td.zr.alto { color: var(--zero-texto); font-weight: 800; opacity: 1; }
 .qd tr.tot td { background: var(--verde-50); font-weight: 800; color: var(--tinta); opacity: 1; }
 .qd tr.tot td.ok.p { color: var(--efic-texto); }
+/* celular: o quadro inteiro cabe na largura (antes a coluna Giro Zero ficava escondida à direita) */
+@media (max-width: 480px) { .qd-mesa { padding: 8px 6px 4px; } .qd table { font-size: 12px; } .qd th { font-size: 10px; padding: 5px 3px; } .qd td { padding: 5px 3px; } .qd td.st small { max-width: 80px; font-size: 10px; } }
 
 /* ============================== APRESENTAR ============================== */
 .slides-lista { display: grid; gap: 14px; }
