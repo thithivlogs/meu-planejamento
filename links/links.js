@@ -1,16 +1,16 @@
 'use strict';
 /* BASE — Links
- * Links guardados no Supabase (tabela public.links), sincronizados em tempo real
- * entre todos os aparelhos em que você entra com a mesma conta.
- * O login é o mesmo do BASE Planejamento (mesma sessão no mesmo site).
+ * Links guardados numa planilha do seu Google (Apps Script em links/apps-script/Code.gs)
+ * e sincronizados entre todos os aparelhos conectados a ela (computador, celular, tablet).
+ * Funciona em redes que liberam o Google (ex.: computador da empresa).
  */
 
 const cfg = window.APP_CONFIG || {};
 const DEMO = window.BASE_DEMO || null;   // prévia sem nuvem (dados só no aparelho)
-const configured = DEMO ? true :/^https:\/\/.+\.supabase\.co$/.test(cfg.supabaseUrl || '') && cfg.supabaseAnonKey && !String(cfg.supabaseAnonKey).startsWith('SUA_');
 const DISPLAY_NAME = cfg.displayName || 'Thih';
-const SESSION_KEY = 'base_session';          // compartilhada com o BASE Planejamento
-const CACHE_KEY = 'base_links_cache_v1';
+const CONN_KEY = 'base_links_sheets_v1';     // link do App da Web + senha, só neste aparelho
+const CACHE_KEY = 'base_links_cache_v2';
+const MAX_IMAGE = 45000;                     // cabe numa célula do Google Planilhas (limite 50 mil)
 const THEME_KEY = 'base_links_theme';
 const RAIL_KEY = 'base_links_rail';
 
@@ -188,36 +188,48 @@ const svg = (name, size = 18) => `<svg viewBox="0 0 24 24" width="${size}" heigh
 
 /* ---------- estado ---------- */
 let session = null;
+let conn = null;
+let sheetUrl = '';
 let links = [];
 let loaded = false;
 let setupMissing = false;
 const ui = { filter: 'all', query: '', sort: 'order' };
 const sync = { state: 'idle', at: null, live: false };
 
-/* ---------- Supabase (REST + Auth) ---------- */
-function saveSession(data) {
-  session = data;
-  try { if (data) localStorage.setItem(SESSION_KEY, JSON.stringify(data)); else localStorage.removeItem(SESSION_KEY); } catch {}
+/* ---------- conexão com a planilha (Google Apps Script) ---------- */
+function urlId(u) { let h = 5381; for (const ch of u) h = ((h * 33) ^ ch.charCodeAt(0)) >>> 0; return 'gs-' + h.toString(36); }
+const validSheetsUrl = u => /^https:\/\/script\.google(usercontent)?\.com\/\S+$/.test(u || '');
+function readConn() {
+  try { const c = JSON.parse(localStorage.getItem(CONN_KEY) || 'null'); if (validSheetsUrl(c?.url) && c?.key) return c; } catch {}
+  return null;
 }
-let refreshing = null;
-async function refreshSession() {
-  if (!session?.refresh_token) throw new Error('Sessão expirada.');
-  if (!refreshing) {
-    refreshing = (async () => {
-      let res;
-      try {
-        res = await fetch(`${cfg.supabaseUrl}/auth/v1/token?grant_type=refresh_token`, {
-          method: 'POST', headers: { apikey: cfg.supabaseAnonKey, 'Content-Type': 'application/json' },
-          body: JSON.stringify({ refresh_token: session.refresh_token })
-        });
-      } catch { const e = new Error('Sem conexão.'); e.offline = true; throw e; }
-      const data = await res.json().catch(() => ({}));
-      if (!res.ok) { saveSession(null); throw new Error('Sua sessão expirou. Entre novamente.'); }
-      saveSession({ ...data, expires_at: Math.floor(Date.now() / 1000) + data.expires_in });
-      realtime.updateToken();
-    })().finally(() => { refreshing = null; });
+function useConn(c) {
+  conn = c;
+  session = c ? { user: { id: urlId(c.url), email: 'Google Planilhas' } } : null;
+  try { if (c) localStorage.setItem(CONN_KEY, JSON.stringify(c)); else localStorage.removeItem(CONN_KEY); } catch {}
+}
+const GS_ERRORS = {
+  unauthorized: 'Senha incorreta.',
+  unclaimed: 'Esta planilha ainda não tem senha.',
+  short_key: 'A senha precisa ter pelo menos 6 caracteres.',
+  already_claimed: 'Esta planilha já tem senha. Use a senha que você criou.',
+  bad_json: 'Pedido inválido.'
+};
+async function gs(action, data = {}, c = conn) {
+  if (!c?.url) throw new Error('Planilha não conectada.');
+  let res;
+  try {
+    // text/plain evita a checagem prévia (CORS) que o Apps Script não responde.
+    res = await fetch(c.url, { method: 'POST', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ ...data, action, key: c.key }), redirect: 'follow', cache: 'no-store' });
+  } catch {
+    const e = new Error(navigator.onLine === false ? 'Sem internet.' : 'Não consegui falar com a planilha. Confira a internet, se o link é o do App da Web e se o acesso está como “Qualquer pessoa”.');
+    e.offline = true; throw e;
   }
-  return refreshing;
+  const raw = await res.text();
+  let j;
+  try { j = JSON.parse(raw); } catch { const e = new Error('A planilha respondeu algo inesperado. Confira se o link é o do “App da Web” (termina em /exec) e se o acesso está como “Qualquer pessoa”.'); e.code = 'bad_response'; throw e; }
+  if (j?.error) { const e = new Error(GS_ERRORS[j.error] || j.error); e.code = j.error; throw e; }
+  return j;
 }
 /* Prévia: imita a nuvem guardando os links só neste aparelho. */
 const DEMO_KEY = 'base_links_demo_v1';
@@ -235,153 +247,81 @@ function demoApi(path, options = {}) {
   if (m === 'DELETE') { rows = rows.filter(x => x.id !== id); save(); return null; }
   return null;
 }
-async function api(path, options = {}, retry = true) {
-  if (DEMO) return demoApi(path, options);
-  if (session?.expires_at && Date.now() / 1000 > session.expires_at - 60) {
-    try { await refreshSession(); } catch (e) { if (!e.offline) { showAuth(); throw e; } }
-  }
-  const headers = {
-    apikey: cfg.supabaseAnonKey, 'Content-Type': 'application/json',
-    Authorization: `Bearer ${session?.access_token || cfg.supabaseAnonKey}`, ...options.headers
-  };
-  let res;
-  try { res = await fetch(`${cfg.supabaseUrl}${path}`, { ...options, headers }); }
-  catch { const e = new Error('Sem conexão com a nuvem. Nada foi alterado.'); e.offline = true; throw e; }
-  const raw = await res.text();
-  let data = null;
-  if (raw) { try { data = JSON.parse(raw); } catch { data = raw; } }
-  if (res.status === 401 && retry && session?.refresh_token) {
-    try { await refreshSession(); } catch (e) { if (!e.offline) showAuth(); throw e; }
-    return api(path, options, false);
-  }
-  if (!res.ok) {
-    const e = new Error(data?.msg || data?.message || data?.error_description || 'Não foi possível falar com a nuvem.');
-    e.status = res.status; e.code = data?.code; throw e;
-  }
-  return data;
-}
-async function restoreSession() {
-  try {
-    const old = JSON.parse(localStorage.getItem(SESSION_KEY) || 'null');
-    if (!old?.refresh_token) return;
-    session = old;
-    if (old.expires_at && Date.now() / 1000 > old.expires_at - 60) {
-      try { await refreshSession(); } catch (e) { if (!e.offline) session = null; }
-    }
-  } catch { session = null; }
-}
-
 /* ---------- cache local (abre instantâneo; a nuvem é a fonte da verdade) ---------- */
 function saveCache() {
-  try { localStorage.setItem(CACHE_KEY, JSON.stringify({ user: session?.user?.id, at: Date.now(), links })); } catch {}
+  try { localStorage.setItem(CACHE_KEY, JSON.stringify({ user: session?.user?.id, at: Date.now(), rev, links })); } catch {}
 }
 function readCache() {
   try {
     const c = JSON.parse(localStorage.getItem(CACHE_KEY) || 'null');
-    if (c && c.user === session?.user?.id && Array.isArray(c.links)) { links = c.links; loaded = true; sync.at = c.at; return true; }
+    if (c && c.user === session?.user?.id && Array.isArray(c.links)) { links = c.links; rev = c.rev || null; loaded = true; sync.at = c.at; return true; }
   } catch {}
   return false;
 }
 
 /* ---------- carregar / salvar ---------- */
-let loadSeq = 0;
+let loadSeq = 0, rev = null, lastLoad = 0;
+function applyList(j) {
+  if (!j || !Array.isArray(j.links)) return false;
+  links = j.links; rev = j.rev ?? rev; loaded = true;
+  if (j.sheet) sheetUrl = j.sheet;
+  saveCache();
+  return true;
+}
 async function loadLinks(quiet = false) {
   if (!session) return;
   const seq = ++loadSeq;
-  setSync('syncing');
+  lastLoad = Date.now();
+  if (!quiet || !loaded) setSync('syncing');
   try {
-    const data = await api('/rest/v1/links?select=*&order=position.asc,created_at.asc');
-    if (seq !== loadSeq) return;
-    links = Array.isArray(data) ? data : [];
-    loaded = true; setupMissing = false;
-    saveCache();
+    let changed = true;
+    if (DEMO) { links = demoApi('/rest/v1/links') || []; loaded = true; saveCache(); }
+    else {
+      const j = await gs('list', { since: loaded && rev ? rev : '' });
+      if (seq !== loadSeq) return;
+      if (j.unchanged) { changed = false; rev = j.rev; } else applyList(j);
+    }
     setSync('ok');
-    render();
+    if (changed) render();
   } catch (e) {
     if (seq !== loadSeq) return;
-    if (e.offline) { setSync('offline'); if (!quiet) toast('Sem internet: mostrando a última cópia salva.', { error: true }); render(); return; }
-    if (e.code === '42P01' || e.code === 'PGRST205' || /relation .*links|could not find the table/i.test(e.message)) {
-      setupMissing = true; loaded = true; setSync('error'); render(); return;
-    }
+    if (e.code === 'unauthorized' || e.code === 'unclaimed') { const url = conn?.url; disconnect(); return showConnect(e.code === 'unauthorized' ? 'A senha desta planilha mudou. Entre com a senha nova.' : 'A senha da planilha foi apagada. Crie uma nova.', url); }
+    if (e.offline) { setSync('offline'); if (!quiet) toast(e.message, { error: true }); render(); return; }
     setSync('error');
     if (!quiet) toast(e.message, { error: true });
   }
 }
-let reloadTimer = null;
-function scheduleReload() { clearTimeout(reloadTimer); reloadTimer = setTimeout(() => loadLinks(true), 350); }
 
 async function mutate(fn, okMessage) {
+  setSync('syncing');
   try {
     const out = await fn();
+    ++loadSeq;
+    if (!DEMO && applyList(out)) { setSync('ok'); render(); } else await loadLinks(true);
     if (okMessage) toast(okMessage);
-    await loadLinks(true);
-    return out ?? true;
+    return true;
   } catch (e) {
-    toast(e.offline ? 'Sem internet: a alteração não foi salva. Tente de novo.' : e.message, { error: true });
+    setSync(e.offline ? 'offline' : 'ok');
+    toast(e.offline ? 'Sem conexão com a planilha: a alteração não foi salva. Tente de novo.' : e.message, { error: true });
     return false;
   }
 }
 const nextPosition = () => links.reduce((m, l) => Math.max(m, l.position || 0), -1) + 1;
-const insertLinks = rows => api('/rest/v1/links', { method: 'POST', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(rows.map(r => ({ ...r, user_id: session.user.id }))) });
-const patchLink = (id, payload) => api(`/rest/v1/links?id=eq.${encodeURIComponent(id)}`, { method: 'PATCH', headers: { Prefer: 'return=minimal' }, body: JSON.stringify(payload) });
-const deleteLink = id => api(`/rest/v1/links?id=eq.${encodeURIComponent(id)}`, { method: 'DELETE' });
+const linkPath = id => `/rest/v1/links?id=eq.${encodeURIComponent(id)}`;
+const insertLinks = rows => DEMO ? demoApi('/rest/v1/links', { method: 'POST', body: JSON.stringify(rows) }) : gs('insert', { rows });
+const patchLink = (id, payload) => DEMO ? demoApi(linkPath(id), { method: 'PATCH', body: JSON.stringify(payload) }) : gs('update', { id, patch: payload });
+const deleteLink = id => DEMO ? demoApi(linkPath(id), { method: 'DELETE' }) : gs('delete', { id });
+const bulkLinks = (updates, rows) => DEMO
+  ? (updates.forEach(([id, p]) => demoApi(linkPath(id), { method: 'PATCH', body: JSON.stringify(p) })), rows.length && demoApi('/rest/v1/links', { method: 'POST', body: JSON.stringify(rows) }), null)
+  : gs('bulk', { updates, rows });
 
 function recordOpen(id) {
   const l = links.find(x => x.id === id); if (!l) return;
   l.click_count = (l.click_count || 0) + 1; l.last_opened_at = new Date().toISOString();
   saveCache();
-  api('/rest/v1/rpc/open_link', { method: 'POST', body: JSON.stringify({ link_id: id }) }).catch(() => {});
+  if (DEMO) demoApi('/rest/v1/rpc/open_link', { method: 'POST', body: JSON.stringify({ link_id: id }) });
+  else gs('open', { id }).catch(() => {});
 }
-
-/* ---------- tempo real (Supabase Realtime via WebSocket) ---------- */
-const realtime = {
-  ws: null, ref: 0, joinRef: null, hb: null, retry: 0, timer: null, topic: 'realtime:base-links',
-  connect() {
-    this.stop(false);
-    if (DEMO || !session || !configured || !('WebSocket' in window)) return;
-    const url = `${cfg.supabaseUrl.replace(/^http/, 'ws')}/realtime/v1/websocket?apikey=${encodeURIComponent(cfg.supabaseAnonKey)}&vsn=1.0.0`;
-    let ws;
-    try { ws = new WebSocket(url); } catch { return; }
-    this.ws = ws;
-    ws.onopen = () => {
-      this.joinRef = String(++this.ref);
-      ws.send(JSON.stringify({
-        topic: this.topic, event: 'phx_join', ref: this.joinRef, join_ref: this.joinRef,
-        payload: { config: { broadcast: { self: false }, presence: { key: '' }, postgres_changes: [{ event: '*', schema: 'public', table: 'links', filter: `user_id=eq.${session.user.id}` }] }, access_token: session.access_token }
-      }));
-      this.hb = setInterval(() => this.send('phoenix', 'heartbeat', {}), 25000);
-    };
-    ws.onmessage = ev => {
-      let m; try { m = JSON.parse(ev.data); } catch { return; }
-      if (m.event === 'phx_reply' && m.ref === this.joinRef) {
-        const ok = m.payload?.status === 'ok';
-        this.retry = ok ? 0 : this.retry; sync.live = ok; renderSync();
-      }
-      if (m.event === 'postgres_changes') scheduleReload();
-      if (m.event === 'system' && m.payload?.status === 'error') { sync.live = false; renderSync(); }
-    };
-    ws.onclose = () => {
-      clearInterval(this.hb); sync.live = false; renderSync();
-      if (this.ws !== ws || !session) return;
-      const delay = Math.min(30000, 1500 * 2 ** this.retry++);
-      this.timer = setTimeout(() => this.connect(), delay);
-    };
-    ws.onerror = () => {};
-  },
-  send(topic, event, payload) {
-    if (this.ws?.readyState !== 1) return;
-    const msg = { topic, event, payload, ref: String(++this.ref) };
-    if (topic !== 'phoenix') msg.join_ref = this.joinRef;
-    this.ws.send(JSON.stringify(msg));
-  },
-  updateToken() { if (session) this.send(this.topic, 'access_token', { access_token: session.access_token }); },
-  stop(clearState = true) {
-    clearTimeout(this.timer); clearInterval(this.hb);
-    const ws = this.ws; this.ws = null;
-    if (ws) { try { ws.close(); } catch {} }
-    if (clearState) sync.live = false;
-  }
-};
 
 /* ---------- toast ---------- */
 let toastTimer = null;
@@ -401,50 +341,99 @@ function authHero() {
     <div>
       <h1>Todos os seus links,<br><em>em qualquer aparelho.</em></h1>
       <ul class="auth-points">
-        <li>${svg('cloud', 18)} Salva na nuvem e aparece no computador, no celular e no tablet</li>
+        <li>${svg('cloud', 18)} Guardado numa planilha do seu Google: aparece no computador, no celular e no tablet</li>
         <li>${svg('check', 18)} Logo oficial de cada site, automaticamente</li>
         <li>${svg('star', 18)} Favoritos, mais usados e busca instantânea</li>
       </ul>
     </div>
-    <p class="auth-foot">Mesma conta do BASE Planejamento.</p>
+    <p class="auth-foot">Funciona onde o Google funciona, inclusive no computador do trabalho.</p>
   </section>`;
 }
-function showAuth(message = '') {
-  realtime.stop();
+function showConnect(message = '', prefillUrl = '') {
   const root = $('#app');
-  if (!configured) {
-    root.innerHTML = `<div class="auth">${authHero()}<div class="auth-side"><div class="auth-card"><h2>Falta configurar a nuvem</h2><p class="muted">Preencha <code>config.js</code> com a URL e a chave publicável do Supabase e rode <code>schema.sql</code>.</p></div></div></div>`;
-    return;
-  }
+  const fixedUrl = validSheetsUrl(cfg.sheetsUrl) ? cfg.sheetsUrl : '';
   root.innerHTML = `
   <div class="auth">
     ${authHero()}
     <div class="auth-side">
     <form class="auth-card" id="auth-form" novalidate>
-      <h2>Entrar</h2>
-      <p class="muted">O que você salvar aqui aparece em todos os seus aparelhos.</p>
-      <label>E-mail<input type="email" name="email" required autocomplete="email" placeholder="voce@exemplo.com"></label>
-      <label>Senha<input type="password" name="password" required minlength="6" autocomplete="current-password" placeholder="Sua senha"></label>
-      <button class="btn primary" type="submit">Entrar ${svg('arrow', 16)}</button>
-      <button class="btn ghost" type="button" id="signup">Criar uma conta</button>
+      <h2>Conectar</h2>
+      <p class="muted">Seus links ficam numa planilha do seu Google. Conecte este aparelho uma vez e pronto.</p>
+      ${fixedUrl ? '' : `<label>Link da planilha (App da Web)<input type="url" name="url" inputmode="url" required autocomplete="off" placeholder="https://script.google.com/macros/s/…/exec" value="${esc(prefillUrl)}"></label>`}
+      <label>Senha de acesso<input type="password" name="key" required minlength="6" autocomplete="current-password" placeholder="Sua senha"></label>
+      <label class="new-only" hidden>Repita a senha<input type="password" name="key2" minlength="6" autocomplete="new-password" placeholder="A mesma senha"></label>
+      <button class="btn primary" type="submit" id="connect-btn">Conectar ${svg('arrow', 16)}</button>
+      <button class="btn ghost" type="button" id="guide-btn">${svg('box', 16)} Como criar a planilha (5 min)</button>
       <div id="auth-message" class="auth-message" role="status">${esc(message)}</div>
     </form>
     </div>
   </div>`;
-  const form = $('#auth-form');
-  const run = async mode => {
-    const email = form.email.value.trim(), password = form.password.value, msg = $('#auth-message');
-    if (!form.reportValidity()) return;
-    msg.textContent = 'Aguarde…';
+  const form = $('#auth-form'), msg = $('#auth-message'), btn = $('#connect-btn');
+  let creating = false;
+  form.onsubmit = async e => {
+    e.preventDefault();
+    const url = fixedUrl || (normalizeUrl(form.url.value) || '');
+    const key = form.key.value;
+    if (!validSheetsUrl(url)) { msg.textContent = 'Cole o link do App da Web: começa com https://script.google.com/ e termina em /exec.'; form.url?.focus(); return; }
+    if (key.length < 6) { msg.textContent = 'A senha precisa ter pelo menos 6 caracteres.'; form.key.focus(); return; }
+    const c = { url, key };
+    btn.disabled = true; msg.textContent = 'Conectando à planilha…';
     try {
-      const result = await api(mode === 'login' ? '/auth/v1/token?grant_type=password' : '/auth/v1/signup', { method: 'POST', body: JSON.stringify({ email, password }) });
-      if (!result?.access_token) { msg.textContent = 'Conta criada. Confirme pelo link enviado ao seu e-mail e depois entre.'; return; }
-      saveSession({ ...result, expires_at: Math.floor(Date.now() / 1000) + result.expires_in });
+      if (!creating) {
+        const hello = await gs('hello', {}, c);
+        if (hello.app !== 'base-links') throw new Error('Esse link não é do BASE Links. Confira se colou o código certo no Apps Script.');
+        if (!hello.claimed) {
+          creating = true;
+          form.querySelector('.new-only').hidden = false;
+          btn.innerHTML = `Criar senha e conectar ${svg('arrow', 16)}`;
+          msg.textContent = 'Planilha nova! A senha que você digitou vai proteger seus links. Repita no campo abaixo para confirmar.';
+          form.key2.focus();
+          return;
+        }
+        const j = await gs('list', {}, c);
+        useConn(c); applyList(j);
+      } else {
+        if (form.key2.value !== key) { msg.textContent = 'As senhas não são iguais.'; form.key2.focus(); return; }
+        const j = await gs('claim', {}, c);
+        useConn(c); applyList(j);
+      }
+      msg.textContent = '';
       start();
-    } catch (e) { msg.textContent = e.offline ? 'Sem conexão. Tente novamente.' : (e.message === 'Invalid login credentials' ? 'E-mail ou senha incorretos.' : e.message); }
+    } catch (err) { msg.textContent = err.message; }
+    finally { btn.disabled = false; }
   };
-  form.onsubmit = e => { e.preventDefault(); run('login'); };
-  $('#signup').onclick = () => run('signup');
+  $('#guide-btn').onclick = guideModal;
+}
+function guideModal() {
+  openModal(`
+    <div class="modal-head"><div><h2>Criar sua planilha</h2><p class="muted">Uns 5 minutos, no computador. É grátis e fica na sua conta Google.</p></div><button type="button" class="icon-btn" data-close aria-label="Fechar">${svg('x')}</button></div>
+    <ol class="steps">
+      <li>Abra <a href="https://sheets.new" target="_blank" rel="noopener">uma planilha nova</a> e dê o nome <b>BASE Links</b>.</li>
+      <li>No menu, vá em <b>Extensões → Apps Script</b>. Apague o que estiver lá, cole o código (botão abaixo) e clique em <b>Salvar</b>.</li>
+      <li>Clique em <b>Implantar → Nova implantação</b>. Na engrenagem ao lado de “Selecione o tipo”, escolha <b>App da Web</b>.</li>
+      <li>Em <b>Executar como</b> deixe <b>Eu</b>; em <b>Quem pode acessar</b> escolha <b>Qualquer pessoa</b>. Clique em <b>Implantar</b> e autorize com sua conta. Se aparecer “O Google não verificou este app”, clique em <b>Avançado → Acessar</b> (o app é seu).</li>
+      <li>Copie o <b>URL do app da Web</b> (termina em <code>/exec</code>), cole na tela de conexão e crie sua senha.</li>
+    </ol>
+    <div class="row"><button type="button" class="btn primary" id="copy-gs">${svg('copy', 16)} Copiar código</button><a class="btn ghost" href="apps-script/Code.gs" target="_blank" rel="noopener">Ver código</a></div>
+    <p class="muted note">“Qualquer pessoa” só permite que o site converse com a planilha. Sem a sua senha ninguém lê nem altera nada.</p>`, modal => {
+    $('#copy-gs', modal).onclick = async () => {
+      try { const t = await (await fetch('apps-script/Code.gs', { cache: 'no-store' })).text(); await copyText(t, 'Código copiado. Agora cole no Apps Script.'); }
+      catch { toast('Não consegui copiar. Use “Ver código” e copie de lá.', { error: true }); }
+    };
+  });
+}
+function deviceLink() {
+  const raw = btoa(unescape(encodeURIComponent(JSON.stringify({ u: conn.url, k: conn.key })))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  return `${location.origin}${location.pathname}#conectar=${raw}`;
+}
+function consumeConnectLink() {
+  const m = location.hash.match(/^#conectar=([\w-]+)/); if (!m) return null;
+  history.replaceState(null, '', location.pathname + location.search);
+  try {
+    const o = JSON.parse(decodeURIComponent(escape(atob(m[1].replace(/-/g, '+').replace(/_/g, '/')))));
+    if (validSheetsUrl(o.u) && o.k) return { url: o.u, key: o.k };
+  } catch {}
+  return null;
 }
 const brandMark = () => `<span class="brand-mark">${svg('link', 18)}</span>`;
 
@@ -487,7 +476,6 @@ function setRail(on, save = true) {
 }
 
 function renderShell() {
-  const email = session?.user?.email || '';
   const k = isMac ? '⌘K' : 'Ctrl K';
   $('#app').innerHTML = `
   <div class="app">
@@ -506,8 +494,8 @@ function renderShell() {
         <button class="side-link" data-action="theme" id="theme-btn" role="switch"></button>
         <div class="profile">
           <span class="avatar" data-tip="${esc(DISPLAY_NAME)}">${esc(initials(DISPLAY_NAME))}</span>
-          <span class="profile-text"><b>${esc(DISPLAY_NAME)}</b><small>${DEMO ? 'Prévia neste aparelho' : esc(email)}</small></span>
-          ${DEMO ? `<button class="icon-btn" data-action="reset-demo" data-tip="Recomeçar prévia" aria-label="Recomeçar prévia">${svg('sync', 16)}</button>` : `<button class="icon-btn" data-action="logout" data-tip="Sair" aria-label="Sair">${svg('logout', 16)}</button>`}
+          <span class="profile-text"><b>${esc(DISPLAY_NAME)}</b><small>${DEMO ? 'Prévia neste aparelho' : 'Conectado ao Google Planilhas'}</small></span>
+          ${DEMO ? `<button class="icon-btn" data-action="reset-demo" data-tip="Recomeçar prévia" aria-label="Recomeçar prévia">${svg('sync', 16)}</button>` : `<button class="icon-btn" data-action="logout" data-tip="Desconectar este aparelho" aria-label="Desconectar este aparelho">${svg('logout', 16)}</button>`}
         </div>
       </div>
     </aside>
@@ -675,7 +663,7 @@ function iconSources(l) {
 // Imagem escolhida por você: link http(s) ou foto enviada do aparelho (data:image). Ignora o ícone quebrado antigo do Canva.
 function customImage(value) {
   const v = String(value || '').trim();
-  if (/^data:image\/(png|jpe?g|webp|gif|svg\+xml);base64,/i.test(v) && v.length < 300000) return v;
+  if (/^data:image\/(png|jpe?g|webp|gif|svg\+xml);base64,/i.test(v) && v.length < MAX_IMAGE) return v;
   if (/^https?:\/\//i.test(v) && !/google\.com\/s2\/favicons/i.test(v)) return v;
   return '';
 }
@@ -743,7 +731,7 @@ function hero() {
   const cats = categories().map(c => ({ c, n: links.filter(l => l.category === c).length })).filter(x => x.n);
   const max = Math.max(1, ...cats.map(x => x.n));
   const C = +(Math.PI * 52).toFixed(2);
-  const tag = DEMO ? 'prévia' : sync.live ? 'ao vivo' : 'na nuvem';
+  const tag = DEMO ? 'prévia' : 'na planilha';
   return `<section class="hero">
     <div class="hero-main">
       <div class="eyebrow"><span class="dot"></span>${DEMO ? 'Prévia · salvo só neste aparelho' : 'Sincronizado no computador, celular e tablet'}</div>
@@ -1007,12 +995,17 @@ async function fileToLogo(file) {
   const src = URL.createObjectURL(file);
   try {
     const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Não consegui abrir essa imagem.')); i.src = src; });
-    const S = 128, c = document.createElement('canvas'); c.width = c.height = S;
-    const iw = img.naturalWidth || S, ih = img.naturalHeight || S, r = Math.min(S / iw, S / ih);
-    c.getContext('2d').drawImage(img, (S - iw * r) / 2, (S - ih * r) / 2, iw * r, ih * r);
-    let out = c.toDataURL('image/webp', 0.92);
-    if (!out.startsWith('data:image/webp')) out = c.toDataURL('image/png');
-    return out;
+    for (const S of [128, 96, 72]) {
+      const c = document.createElement('canvas'); c.width = c.height = S;
+      const iw = img.naturalWidth || S, ih = img.naturalHeight || S, r = Math.min(S / iw, S / ih);
+      c.getContext('2d').drawImage(img, (S - iw * r) / 2, (S - ih * r) / 2, iw * r, ih * r);
+      for (const q of [0.92, 0.78]) {
+        let out = c.toDataURL('image/webp', q);
+        if (!out.startsWith('data:image/webp')) out = c.toDataURL('image/png');
+        if (out.length < MAX_IMAGE) return out;
+      }
+    }
+    throw new Error('Essa imagem tem detalhe demais para salvar. Tente outra mais simples.');
   } finally { URL.revokeObjectURL(src); }
 }
 // Busca logos oficiais (Iconify: conjuntos "logos" e "simple-icons").
@@ -1061,7 +1054,7 @@ function stripMeta(l, keepId = false) {
 async function toggleFavorite(id) {
   const l = links.find(x => x.id === id); if (!l) return;
   l.favorite = !l.favorite; renderNav(); renderContent();
-  try { await patchLink(id, { favorite: l.favorite }); saveCache(); setSync('ok'); }
+  try { const j = await patchLink(id, { favorite: l.favorite }); ++loadSeq; if (!DEMO && applyList(j)) render(); else saveCache(); setSync('ok'); }
   catch (e) { l.favorite = !l.favorite; render(); toast(e.offline ? 'Sem internet: favorito não salvo.' : e.message, { error: true }); }
 }
 
@@ -1081,7 +1074,7 @@ function backupModal() {
   const here = location.origin + location.pathname;
   const bookmarklet = `javascript:location.href=${JSON.stringify(here + '?url=')}+encodeURIComponent(location.href)+'&title='+encodeURIComponent(document.title)`;
   openModal(`
-    <div class="modal-head"><div><h2>Backup e importação</h2><p class="muted">Seus links já ficam na nuvem; aqui você guarda uma cópia ou traz links de outro lugar.</p></div><button type="button" class="icon-btn" data-close aria-label="Fechar">${svg('x')}</button></div>
+    <div class="modal-head"><div><h2>Backup e importação</h2><p class="muted">Seus links já ficam na sua planilha do Google; aqui você guarda uma cópia, traz links de outro lugar ou conecta outro aparelho.</p></div><button type="button" class="icon-btn" data-close aria-label="Fechar">${svg('x')}</button></div>
     <div class="tile">
       <h3>1. Trazer os endereços completos do Canva</h3>
       <p class="muted">No <b>computador</b>, abra <a href="https://thiagoandde.my.canva.site/base-links" target="_blank" rel="noopener">seu site antigo do Canva</a>, aperte <kbd>F12</kbd> → aba <b>Console</b>, cole o código abaixo e aperte Enter. Ele só lê os links (não muda nada no Canva) e copia tudo. Depois cole no campo “Importar” aqui embaixo.</p>
@@ -1101,12 +1094,18 @@ function backupModal() {
       <button class="btn ghost" id="export-btn">${svg('box', 16)} Baixar backup</button>
     </div>
     ${DEMO ? '' : `<div class="tile">
+      <h3>Conectar outro aparelho</h3>
+      <p class="muted">Abra este link no celular, no tablet ou no computador do trabalho e ele já entra conectado à sua planilha. O link leva a sua senha: mande só para você mesmo (por exemplo, no WhatsApp “Eu”).</p>
+      <div class="row"><button class="btn ghost" id="device-link">${svg('link', 16)} Copiar link de acesso</button>${sheetUrl ? `<a class="btn ghost" href="${esc(sheetUrl)}" target="_blank" rel="noopener">${svg('open', 16)} Abrir a planilha</a>` : ''}</div>
+    </div>
+    <div class="tile">
       <h3>4. Botão “Salvar no BASE” para o navegador</h3>
       <p class="muted">Arraste o botão abaixo para a barra de favoritos. Em qualquer site, clique nele e o link já abre pronto para salvar aqui. No celular, instale este site (menu do navegador → “Adicionar à tela inicial”) e use <b>Compartilhar → BASE Links</b> (Android).</p>
       <a class="btn ghost" href="${esc(bookmarklet)}" onclick="return false" draggable="true">${svg('plus', 16)} Salvar no BASE</a>
     </div>`}`, modal => {
     modal.querySelector('[data-copy-text="snippet"]').onclick = () => copyText(CANVA_SNIPPET, 'Código copiado.');
     $('#export-btn', modal).onclick = exportBackup;
+    const dl = $('#device-link', modal); if (dl) dl.onclick = () => copyText(deviceLink(), 'Link de acesso copiado. Abra no outro aparelho.');
     $('#import-file', modal).onchange = async e => { const file = e.target.files[0]; if (file) $('#import-text', modal).value = await file.text(); };
     $('#import-btn', modal).onclick = async () => {
       const msg = $('#import-msg', modal);
@@ -1142,10 +1141,7 @@ async function importLinks(arr) {
       inserts.push({ name, url, category, keywords: String(raw.keywords || '').slice(0, 300), image: /^https?:/i.test(raw.image || '') && !/google\.com\/s2/.test(raw.image) ? raw.image : '', favorite: raw.favorite === true, needs_review: false, position: pos++ });
     }
   }
-  const ok = await mutate(async () => {
-    for (const [id, p] of updates) await patchLink(id, p);
-    if (inserts.length) await insertLinks(inserts);
-  });
+  const ok = await mutate(() => bulkLinks(updates, inserts));
   return ok ? { updated: updates.length, added: inserts.length, skipped } : null;
 }
 function exportBackup() {
@@ -1219,23 +1215,27 @@ window.addEventListener('resize', () => { closeMenu(); hideTip(); slidePill(); }
 window.addEventListener('scroll', () => { const m = $('#menu-root .menu'); if (m && Math.abs(window.scrollY - Number(m.dataset.y || 0)) > 60) closeMenu(); }, { passive: true });
 
 // Sincroniza ao voltar para a aba/aparelho e de tempos em tempos (reserva caso o tempo real caia).
-const wake = () => { if (session && document.visibilityState === 'visible') { loadLinks(true); if (!realtime.ws) realtime.connect(); } };
+const wake = () => { if (session && document.visibilityState === 'visible' && Date.now() - lastLoad > 4000) loadLinks(true); };
 document.addEventListener('visibilitychange', wake);
 window.addEventListener('focus', wake);
-window.addEventListener('online', () => { wake(); realtime.connect(); });
-setInterval(() => { if (session && document.visibilityState === 'visible' && !sync.live) loadLinks(true); }, 30000);
+window.addEventListener('online', wake);
+setInterval(() => { if (session && document.visibilityState === 'visible') loadLinks(true); }, 20000);
 setInterval(renderSync, 20000);
-window.addEventListener('storage', e => { if (e.key === SESSION_KEY) { const s = JSON.parse(e.newValue || 'null'); if (!s) logout(true); else session = s; } });
+window.addEventListener('storage', e => { if (e.key === CONN_KEY && !DEMO) location.reload(); });
 
-async function logout(silent = false) {
-  if (!silent) { try { await api('/auth/v1/logout', { method: 'POST' }); } catch {} }
-  realtime.stop(); saveSession(null); links = []; loaded = false;
+function disconnect() {
+  useConn(null); links = []; loaded = false; rev = null; sheetUrl = '';
   try { localStorage.removeItem(CACHE_KEY); } catch {}
-  showAuth();
+}
+async function logout() {
+  if (!await ask('Desconectar este aparelho?', 'Seus links continuam salvos na planilha. Para voltar, use o link de acesso ou o link da planilha com a senha.', 'Desconectar')) return;
+  const url = conn?.url;
+  disconnect();
+  showConnect('Aparelho desconectado.', url);
 }
 
 async function start() {
-  if (!session) return showAuth();
+  if (!session) return showConnect();
   if (DEMO) {
     if (!(demoApi('/rest/v1/links') || []).length) await insertLinks(SEED);
     render(); await loadLinks(true);
@@ -1246,15 +1246,19 @@ async function start() {
   render();
   consumeSharedLink();
   await loadLinks(true);
-  realtime.connect();
 }
 
 (async () => {
   if (DEMO) { session = { user: { id: 'demo', email: 'prévia' }, access_token: 'demo' }; return start(); }
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
-  if (!configured) return showAuth();
-  await restoreSession();
-  // Se veio de "Compartilhar"/favorito sem login, o endereço fica na URL até você entrar.
-  if (!session) return showAuth();
-  start();
+  // Link de acesso enviado de outro aparelho (#conectar=…): conecta sozinho.
+  const fromLink = consumeConnectLink();
+  if (fromLink) {
+    try { const j = await gs('list', {}, fromLink); useConn(fromLink); applyList(j); start(); toast('Aparelho conectado à sua planilha.'); return; }
+    catch (e) { return showConnect(e.message, fromLink.url); }
+  }
+  const saved = readConn();
+  if (saved) { useConn(saved); return start(); }
+  // Se veio de "Compartilhar"/favorito sem conexão, o endereço fica na URL até você conectar.
+  showConnect();
 })();

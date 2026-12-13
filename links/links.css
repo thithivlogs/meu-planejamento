@@ -531,3 +531,13 @@ details label { margin-top: 12px; }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { animation: none !important; transition: none !important; scroll-behavior: auto !important; }
 }
+
+/* ---------- guia da planilha ---------- */
+.steps { margin: 6px 0 16px; padding: 0; list-style: none; counter-reset: step; display: grid; gap: 12px; }
+.steps li { counter-increment: step; position: relative; padding-left: 40px; font-size: 14px; line-height: 1.5; color: var(--muted); }
+.steps li b { color: var(--text); }
+.steps li a { color: var(--accent-ink); font-weight: 700; }
+.steps li::before { content: counter(step); position: absolute; left: 0; top: -2px; width: 28px; height: 28px; border-radius: 9px; display: grid; place-items: center; background: var(--forest); color: var(--on-forest); font: 600 14px Fraunces, Georgia, serif; }
+.modal > .row { display: flex; gap: 10px; flex-wrap: wrap; }
+.note { margin: 14px 0 0; font-size: 12.5px; }
+.auth-card .new-only[hidden] { display: none; }
