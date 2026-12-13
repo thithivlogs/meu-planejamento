@@ -6,11 +6,11 @@
  */
 
 const cfg = window.APP_CONFIG || {};
-const configured = /^https:\/\/.+\.supabase\.co$/.test(cfg.supabaseUrl || '') && cfg.supabaseAnonKey && !String(cfg.supabaseAnonKey).startsWith('SUA_');
+const DEMO = window.BASE_DEMO || null;   // prévia sem nuvem (dados só no aparelho)
+const configured = DEMO ? true :/^https:\/\/.+\.supabase\.co$/.test(cfg.supabaseUrl || '') && cfg.supabaseAnonKey && !String(cfg.supabaseAnonKey).startsWith('SUA_');
 const DISPLAY_NAME = cfg.displayName || 'Thih';
 const SESSION_KEY = 'base_session';          // compartilhada com o BASE Planejamento
 const CACHE_KEY = 'base_links_cache_v1';
-const ICON_KEY = 'base_links_icons_v1';
 const THEME_KEY = 'base_links_theme';
 
 const DEFAULT_CATEGORIES = ['Trabalho', 'Financeiro', 'Planejamento', 'Outros'];
@@ -20,6 +20,60 @@ const CATEGORY_META = {
   Planejamento: { label: 'Planejamento', icon: 'calendar', hue: 205 },
   Outros: { label: 'Outros Links', icon: 'link', hue: 318 }
 };
+
+/* Logos oficiais das marcas (conjuntos "logos" e "simple-icons", licença CC0), servidas pelo
+ * Iconify em SVG nítido. Se a marca não está aqui, o site usa o ícone (favicon) do próprio endereço.
+ * [regra do endereço, conjunto, nome, cor] */
+/*BRANDS*/
+const BRANDS = [
+  [/(^|\.)music\.youtube\.com$/, 'simple-icons', 'youtubemusic', '#FF0000'],
+  [/(^|\.)(youtube\.com|youtu\.be)$/, 'logos', 'youtube-icon'],
+  [/(^|\.)spotify\.com$/, 'logos', 'spotify-icon'],
+  [/(^|\.)canva\.com$/, 'simple-icons', 'canva', '#00C4CC'],
+  [/^gemini\.google\.com$/, 'logos', 'google-gemini-icon'],
+  [/^drive\.google\.com$/, 'logos', 'google-drive'],
+  [/^tasks\.google\.com$/, 'simple-icons', 'googletasks', '#2684FC'],
+  [/^script\.google\.com$/, 'simple-icons', 'googleappsscript', '#4285F4'],
+  [/^calendar\.google\.com$/, 'logos', 'google-calendar'],
+  [/^meet\.google\.com$/, 'logos', 'google-meet'],
+  [/^mail\.google\.com$/, 'logos', 'google-gmail'],
+  [/^photos\.google\.com$/, 'logos', 'google-photos'],
+  [/^classroom\.google\.com$/, 'simple-icons', 'googleclassroom', '#0F9D58'],
+  [/^maps\.google\.com$/, 'logos', 'google-maps'],
+  [/^(www\.)?google\.com$/, 'logos', 'google-icon'],
+  [/(^|\.)sharepoint\.com$/, 'simple-icons', 'microsoftsharepoint', '#0078D4'],
+  [/(^|\.)powerbi\.com$/, 'logos', 'microsoft-power-bi'],
+  [/(^|\.)powerapps\.com$/, 'simple-icons', 'powerapps', '#742774'],
+  [/(^|\.)teams\.(microsoft|live)\.com$/, 'logos', 'microsoft-teams'],
+  [/(^|\.)(onedrive\.live\.com|1drv\.ms)$/, 'logos', 'microsoft-onedrive'],
+  [/(^|\.)(outlook\.office\.com|outlook\.live\.com)$/, 'simple-icons', 'microsoftoutlook', '#0078D4'],
+  [/(^|\.)(cloud\.microsoft|office\.com|microsoft365\.com|microsoft\.com)$/, 'logos', 'microsoft-icon'],
+  [/(^|\.)successfactors\.(eu|com)$/, 'logos', 'sap'],
+  [/(^|\.)notion\.(so|site)$/, 'logos', 'notion-icon'],
+  [/(^|\.)(chatgpt\.com|openai\.com)$/, 'logos', 'openai-icon'],
+  [/(^|\.)whatsapp\.com$/, 'logos', 'whatsapp-icon'],
+  [/(^|\.)instagram\.com$/, 'logos', 'instagram-icon'],
+  [/(^|\.)linkedin\.com$/, 'logos', 'linkedin-icon'],
+  [/(^|\.)github\.com$/, 'logos', 'github-icon'],
+  [/(^|\.)figma\.com$/, 'logos', 'figma'],
+  [/(^|\.)trello\.com$/, 'logos', 'trello'],
+  [/(^|\.)slack\.com$/, 'logos', 'slack-icon'],
+  [/(^|\.)netflix\.com$/, 'logos', 'netflix-icon'],
+  [/(^|\.)facebook\.com$/, 'logos', 'facebook'],
+  [/(^|\.)tiktok\.com$/, 'logos', 'tiktok-icon'],
+  [/(^|\.)nubank\.com\.br$/, 'simple-icons', 'nubank', '#820AD1'],
+  [/(^|\.)mercadopago\.com\.br$/, 'simple-icons', 'mercadopago', '#00B1EA'],
+  [/(^|\.)ifood\.com\.br$/, 'simple-icons', 'ifood', '#EA1D2C']
+];
+/*END*/
+function brandFor(host) {
+  const b = host && BRANDS.find(([re]) => re.test(host));
+  return b ? logoUrl(b[1], b[2], b[3]) : '';
+}
+function logoUrl(set, name, color) {
+  if (DEMO) return DEMO.logos?.[`${set}:${name}`] || '';
+  return `https://api.iconify.design/${set}/${name}.svg${color ? `?color=${encodeURIComponent(color)}` : ''}`;
+}
 
 /* Links que estavam no site do Canva (thiagoandde.my.canva.site/base-links).
  * O Canva só mostra o domínio na página; onde o endereço completo não pôde ser
@@ -133,7 +187,6 @@ let loaded = false;
 let setupMissing = false;
 const ui = { filter: 'all', query: '', sort: 'order' };
 const sync = { state: 'idle', at: null, live: false };
-const iconMem = (() => { try { return JSON.parse(localStorage.getItem(ICON_KEY) || '{}'); } catch { return {}; } })();
 
 /* ---------- Supabase (REST + Auth) ---------- */
 function saveSession(data) {
@@ -160,7 +213,24 @@ async function refreshSession() {
   }
   return refreshing;
 }
+/* Prévia: imita a nuvem guardando os links só neste aparelho. */
+const DEMO_KEY = 'base_links_demo_v1';
+function demoApi(path, options = {}) {
+  let rows; try { rows = JSON.parse(localStorage.getItem(DEMO_KEY) || '[]'); } catch { rows = []; }
+  const save = () => { try { localStorage.setItem(DEMO_KEY, JSON.stringify(rows)); } catch {} };
+  const u = new URL(path, 'https://demo.local'), m = (options.method || 'GET').toUpperCase();
+  const body = options.body ? JSON.parse(options.body) : null;
+  const id = (u.searchParams.get('id') || '').replace(/^eq\./, '');
+  if (u.pathname === '/rest/v1/rpc/open_link') { const r = rows.find(x => x.id === body.link_id); if (r) { r.click_count = (r.click_count || 0) + 1; r.last_opened_at = new Date().toISOString(); save(); } return null; }
+  if (u.pathname !== '/rest/v1/links') return null;
+  if (m === 'GET') return rows.sort((a, b) => a.position - b.position || a.created_at.localeCompare(b.created_at));
+  if (m === 'POST') { [].concat(body).forEach((r, i) => rows.push({ click_count: 0, last_opened_at: null, keywords: '', image: '', favorite: false, needs_review: false, position: 0, ...r, id: r.id || `d${Date.now().toString(36)}${i}${Math.random().toString(36).slice(2, 6)}`, created_at: new Date(Date.now() + i).toISOString() })); save(); return null; }
+  if (m === 'PATCH') { const r = rows.find(x => x.id === id); if (r) Object.assign(r, body); save(); return null; }
+  if (m === 'DELETE') { rows = rows.filter(x => x.id !== id); save(); return null; }
+  return null;
+}
 async function api(path, options = {}, retry = true) {
+  if (DEMO) return demoApi(path, options);
   if (session?.expires_at && Date.now() / 1000 > session.expires_at - 60) {
     try { await refreshSession(); } catch (e) { if (!e.offline) { showAuth(); throw e; } }
   }
@@ -262,7 +332,7 @@ const realtime = {
   ws: null, ref: 0, joinRef: null, hb: null, retry: 0, timer: null, topic: 'realtime:base-links',
   connect() {
     this.stop(false);
-    if (!session || !configured || !('WebSocket' in window)) return;
+    if (DEMO || !session || !configured || !('WebSocket' in window)) return;
     const url = `${cfg.supabaseUrl.replace(/^http/, 'ws')}/realtime/v1/websocket?apikey=${encodeURIComponent(cfg.supabaseAnonKey)}&vsn=1.0.0`;
     let ws;
     try { ws = new WebSocket(url); } catch { return; }
@@ -391,9 +461,9 @@ function renderShell() {
       <div class="side-foot">
         <div class="sync" id="sync"></div>
         <button class="side-link" data-action="backup">${svg('box')} Backup e importar</button>
-        <a class="side-link" href="../">${svg('planner')} BASE Planejamento</a>
+        ${DEMO ? '' : `<a class="side-link" href="../">${svg('planner')} BASE Planejamento</a>`}
         <button class="side-link" data-action="theme" id="theme-btn"></button>
-        <button class="side-link" data-action="logout" title="${esc(email)}">${svg('logout')} Sair</button>
+        ${DEMO ? `<button class="side-link" data-action="reset-demo">${svg('sync')} Recomeçar prévia</button>` : `<button class="side-link" data-action="logout" title="${esc(email)}">${svg('logout')} Sair</button>`}
       </div>
     </aside>
     <div class="backdrop" id="backdrop"></div>
@@ -499,9 +569,11 @@ function searchLinks(q) {
 function iconSources(l) {
   const host = hostOf(l.url);
   const list = [];
-  const custom = String(l.image || '').trim();
-  if (/^https?:\/\//i.test(custom) && !/google\.com\/s2\/favicons/i.test(custom)) list.push(custom);
-  if (host) {
+  const custom = customImage(l.image);
+  if (custom) list.push(custom);
+  const brand = brandFor(host);
+  if (brand) list.push(brand);
+  if (host && !DEMO) {
     const g = d => `https://www.google.com/s2/favicons?domain=${encodeURIComponent(d)}&sz=128`;
     list.push(g(host));
     const root = rootDomain(host);
@@ -510,22 +582,28 @@ function iconSources(l) {
   }
   return list;
 }
+// Imagem escolhida por você: link http(s) ou foto enviada do aparelho (data:image). Ignora o ícone quebrado antigo do Canva.
+function customImage(value) {
+  const v = String(value || '').trim();
+  if (/^data:image\/(png|jpe?g|webp|gif|svg\+xml);base64,/i.test(v) && v.length < 300000) return v;
+  if (/^https?:\/\//i.test(v) && !/google\.com\/s2\/favicons/i.test(v)) return v;
+  return '';
+}
 function iconHtml(l) {
-  const key = (l.image && !/google\.com\/s2/.test(l.image) ? l.image : hostOf(l.url)) || l.id;
-  return `<span class="ico" style="--h:${catHue(l.category)}"><b>${esc(initials(l.name))}</b><img alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer" data-key="${esc(key)}" data-icons="${esc(JSON.stringify(iconSources(l)))}"></span>`;
+  const own = customImage(l.image) && /^data:/.test(l.image) ? ' data-own="1"' : '';
+  return `<span class="ico" style="--h:${catHue(l.category)}"><b>${esc(initials(l.name))}</b><img alt="" loading="lazy" decoding="async" referrerpolicy="no-referrer"${own} data-icons="${esc(JSON.stringify(iconSources(l)))}"></span>`;
 }
 function hydrateIcons(root) {
   $$('img[data-icons]', root).forEach(img => {
     let list; try { list = JSON.parse(img.dataset.icons); } catch { list = []; }
-    const key = img.dataset.key;
-    let i = Math.max(0, list.indexOf(iconMem[key]));
+    let i = 0;
     if (!list.length) return;
     const tryNext = () => { if (i < list.length) img.src = list[i]; };
     img.onload = () => {
       // O Google devolve um "globo" genérico de 16px quando não acha o ícone: pula para a próxima fonte.
       if (/google\.com\/s2\/favicons/.test(img.src) && img.naturalWidth <= 16 && i < list.length - 1) { i++; tryNext(); return; }
       img.classList.add('ok');
-      if (iconMem[key] !== list[i]) { iconMem[key] = list[i]; try { localStorage.setItem(ICON_KEY, JSON.stringify(iconMem)); } catch {} }
+      if (i === 0 && img.dataset.own) img.classList.add('fill');
     };
     img.onerror = () => { i++; tryNext(); };
     tryNext();
@@ -616,7 +694,7 @@ function renderSync() {
   const el = $('#sync'); if (!el) return;
   const map = {
     syncing: ['syncing', 'Sincronizando…'],
-    ok: [sync.live ? 'live' : 'ok', sync.live ? `Ao vivo · sincronizado ${timeAgo(sync.at)}` : `Sincronizado ${timeAgo(sync.at)}`],
+    ok: DEMO ? ['ok', 'Prévia · salvo só neste aparelho'] : [sync.live ? 'live' : 'ok', sync.live ? `Ao vivo · sincronizado ${timeAgo(sync.at)}` : `Sincronizado ${timeAgo(sync.at)}`],
     offline: ['off', `Sem internet · cópia de ${timeAgo(sync.at) || 'antes'}`],
     error: ['err', 'Erro ao sincronizar'],
     idle: ['ok', 'Conectando…']
@@ -631,7 +709,8 @@ function renderTheme() {
   const b = $('#theme-btn'); if (!b) return;
   const dark = document.documentElement.dataset.theme !== 'light';
   b.innerHTML = `${svg(dark ? 'sun' : 'moon')} ${dark ? 'Tema claro' : 'Tema escuro'}`;
-  document.querySelector('meta[name="theme-color"]').content = dark ? '#0b0718' : '#f6f3fc';
+  const meta = document.querySelector('meta[name="theme-color"]');
+  if (meta) meta.content = dark ? '#0b0718' : '#f6f3fc';
 }
 
 /* ---------- menu de opções do card ---------- */
@@ -669,9 +748,22 @@ function linkForm(l = null, prefill = {}) {
   const cats = categories();
   openModal(`
     <form id="link-form" novalidate>
-      <div class="modal-head"><div><h2>${editing ? 'Editar link' : 'Adicionar novo link'}</h2><p class="muted">Salvo na nuvem e enviado para todos os seus aparelhos.</p></div><button type="button" class="icon-btn" data-close aria-label="Fechar">${svg('x')}</button></div>
+      <div class="modal-head"><div><h2>${editing ? 'Editar link' : 'Adicionar novo link'}</h2><p class="muted">${DEMO ? 'Na prévia, salvo só neste aparelho.' : 'Salvo na nuvem e enviado para todos os seus aparelhos.'}</p></div><button type="button" class="icon-btn" data-close aria-label="Fechar">${svg('x')}</button></div>
       <label>Endereço (URL)<input name="url" type="url" inputmode="url" required placeholder="https://…" value="${esc(v.url)}" autocomplete="off"></label>
-      <div class="preview" id="preview"></div>
+      <div class="logo-field">
+        <span id="logo-prev"></span>
+        <div class="logo-info">
+          <div><b>Logo</b> <span class="muted" id="logo-state"></span></div>
+          <div class="logo-btns">
+            <label class="mini" tabindex="0">${svg('box', 14)} Enviar imagem<input type="file" accept="image/*" id="logo-file" hidden></label>
+            <button type="button" class="mini" id="logo-search-btn">${svg('search', 14)} Buscar marca</button>
+            <button type="button" class="mini" id="logo-url-btn">${svg('link', 14)} Colar link</button>
+            <button type="button" class="mini" id="logo-auto">Automático</button>
+          </div>
+        </div>
+      </div>
+      <div id="logo-panel"></div>
+      <input type="hidden" name="image" value="${esc(customImage(v.image))}">
       <label>Nome do link<input name="name" required maxlength="200" placeholder="Ex.: Power BI do time" value="${esc(v.name)}"></label>
       <label>Categoria
         <input name="category" required maxlength="60" list="cat-list" placeholder="Escolha ou crie uma categoria" value="${esc(v.category)}">
@@ -679,20 +771,51 @@ function linkForm(l = null, prefill = {}) {
       </label>
       <div class="cat-pick">${cats.map(c => `<button type="button" class="chip ${v.category === c ? 'active' : ''}" data-pick="${esc(c)}">${esc(catLabel(c))}</button>`).join('')}</div>
       <label>Palavras-chave <span class="muted">(opcional, ajudam na busca)</span><input name="keywords" maxlength="300" placeholder="ex.: relatório, mensal, rh" value="${esc(v.keywords)}"></label>
-      <details ${v.image && !/google\.com\/s2/.test(v.image) ? 'open' : ''}><summary>Imagem personalizada (opcional)</summary>
-        <label>URL de uma imagem/ícone<input name="image" type="url" placeholder="Deixe vazio para usar o ícone do próprio site" value="${esc(/google\.com\/s2/.test(v.image || '') ? '' : v.image)}"></label>
-      </details>
       <label class="check"><input type="checkbox" name="favorite" ${v.favorite ? 'checked' : ''}> Mostrar em “Acessos rápidos”</label>
       ${editing && l.needs_review ? `<label class="check warn"><input type="checkbox" name="reviewed"> Este já é o endereço completo</label>` : ''}
       <div class="form-error" id="form-error" role="alert"></div>
       <div class="modal-actions">${editing ? `<button type="button" class="btn danger-ghost" data-delete="${esc(l.id)}">${svg('trash', 16)} Apagar</button>` : ''}<span class="spacer"></span><button type="button" class="btn ghost" data-close>Cancelar</button><button type="submit" class="btn primary" id="save-btn">${editing ? 'Salvar' : 'Adicionar'}</button></div>
     </form>`, modal => {
     const f = $('#link-form', modal);
+    const panel = $('#logo-panel', modal);
     const preview = () => {
       const url = normalizeUrl(f.url.value);
       const fake = { id: 'preview', name: f.name.value || nameFromUrl(url || '') || '?', url: url || '', category: f.category.value || 'Outros', image: f.image.value };
-      $('#preview', modal).innerHTML = url ? `${iconHtml(fake)}<span>${esc(hostOf(url))}</span>` : '';
-      hydrateIcons($('#preview', modal));
+      $('#logo-prev', modal).innerHTML = iconHtml(fake);
+      hydrateIcons($('#logo-prev', modal));
+      $('#logo-state', modal).textContent = f.image.value ? '· escolhida por você' : (brandFor(hostOf(url || '')) ? '· logo oficial da marca' : '· ícone do próprio site');
+      $('#logo-auto', modal).hidden = !f.image.value;
+    };
+    const setImage = value => { f.image.value = value; panel.innerHTML = ''; preview(); };
+    $('#logo-auto', modal).onclick = () => setImage('');
+    $('#logo-file', modal).onchange = async e => {
+      const file = e.target.files[0]; e.target.value = '';
+      if (!file) return;
+      try { setImage(await fileToLogo(file)); } catch (err) { $('#form-error', modal).textContent = err.message; }
+    };
+    $('#logo-url-btn', modal).onclick = () => {
+      panel.innerHTML = `<div class="logo-panel"><input id="logo-url" type="url" inputmode="url" placeholder="Cole o endereço de uma imagem (https://…)"><button type="button" class="btn primary" id="logo-url-ok">Usar</button></div>`;
+      const inp = $('#logo-url', panel); inp.focus();
+      const use = () => { const u = normalizeUrl(inp.value); if (u) setImage(u); else inp.focus(); };
+      $('#logo-url-ok', panel).onclick = use;
+      inp.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); use(); } };
+    };
+    $('#logo-search-btn', modal).onclick = () => {
+      panel.innerHTML = `<div class="logo-panel col"><input id="logo-q" type="search" placeholder="Nome da marca (ex.: youtube, excel, nubank)" value="${esc(f.name.value.split(/\s+/)[0] || '')}"><div class="logo-results" id="logo-results"></div></div>`;
+      const q = $('#logo-q', panel), out = $('#logo-results', panel);
+      let t = null;
+      const run = async () => {
+        const term = q.value.trim();
+        if (!term) { out.innerHTML = ''; return; }
+        out.innerHTML = '<span class="muted">Buscando…</span>';
+        const found = await searchLogos(term);
+        if (q.value.trim() !== term) return;
+        out.innerHTML = found.length ? found.map(u => `<button type="button" class="logo-opt" data-logo="${esc(u)}"><img alt="" src="${esc(u)}" loading="lazy"></button>`).join('') : '<span class="muted">Nada encontrado. Tente outro nome ou envie uma imagem.</span>';
+        $$('[data-logo]', out).forEach(b => b.onclick = () => setImage(b.dataset.logo));
+      };
+      q.oninput = () => { clearTimeout(t); t = setTimeout(run, 250); };
+      q.onkeydown = ev => { if (ev.key === 'Enter') { ev.preventDefault(); run(); } };
+      q.focus(); run();
     };
     f.url.addEventListener('blur', () => {
       const u = normalizeUrl(f.url.value);
@@ -708,12 +831,11 @@ function linkForm(l = null, prefill = {}) {
       e.preventDefault();
       const err = $('#form-error', modal);
       const url = normalizeUrl(f.url.value), name = f.name.value.trim(), category = f.category.value.trim();
-      const image = f.image.value.trim();
+      const image = customImage(f.image.value);
       if (!url) { err.textContent = 'Cole um endereço válido (ex.: https://site.com).'; f.url.focus(); return; }
       if (!name) { err.textContent = 'Dê um nome para o link.'; f.name.focus(); return; }
       if (!category) { err.textContent = 'Escolha ou digite uma categoria.'; f.category.focus(); return; }
-      if (image && !normalizeUrl(image)) { err.textContent = 'A imagem precisa ser um endereço http(s).'; return; }
-      const payload = { name, url, category, keywords: f.keywords.value.trim(), image: image ? normalizeUrl(image) : '', favorite: f.favorite.checked };
+      const payload = { name, url, category, keywords: f.keywords.value.trim(), image, favorite: f.favorite.checked };
       if (editing && l.needs_review) payload.needs_review = !((f.reviewed && f.reviewed.checked) || url !== l.url);
       $('#save-btn', modal).disabled = true;
       const ok = await mutate(() => editing ? patchLink(l.id, payload) : insertLinks([{ ...payload, position: nextPosition() }]), editing ? 'Link atualizado em todos os aparelhos.' : 'Link adicionado em todos os aparelhos.');
@@ -722,9 +844,53 @@ function linkForm(l = null, prefill = {}) {
   });
 }
 
+// Reduz a imagem enviada para 128×128 (leve para sincronizar entre aparelhos).
+async function fileToLogo(file) {
+  if (!/^image\//.test(file.type)) throw new Error('Escolha um arquivo de imagem (PNG, JPG, WebP…).');
+  if (file.size > 15 * 1024 * 1024) throw new Error('Imagem grande demais (máx. 15 MB).');
+  const src = URL.createObjectURL(file);
+  try {
+    const img = await new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = () => rej(new Error('Não consegui abrir essa imagem.')); i.src = src; });
+    const S = 128, c = document.createElement('canvas'); c.width = c.height = S;
+    const iw = img.naturalWidth || S, ih = img.naturalHeight || S, r = Math.min(S / iw, S / ih);
+    c.getContext('2d').drawImage(img, (S - iw * r) / 2, (S - ih * r) / 2, iw * r, ih * r);
+    let out = c.toDataURL('image/webp', 0.92);
+    if (!out.startsWith('data:image/webp')) out = c.toDataURL('image/png');
+    return out;
+  } finally { URL.revokeObjectURL(src); }
+}
+// Busca logos oficiais (Iconify: conjuntos "logos" e "simple-icons").
+async function searchLogos(term) {
+  if (DEMO) {
+    const t = norm(term).replace(/\s+/g, '');
+    return Object.keys(DEMO.logos || {}).filter(k => k.split(':')[1].replace(/-/g, '').includes(t)).map(k => DEMO.logos[k]).slice(0, 24);
+  }
+  try {
+    const res = await fetch(`https://api.iconify.design/search?query=${encodeURIComponent(term)}&prefixes=logos,simple-icons&limit=48`);
+    const data = await res.json();
+    return (data.icons || []).map(id => { const [set, name] = id.split(':'); return logoUrl(set, name); }).slice(0, 24);
+  } catch { return []; }
+}
+
+// Confirmação dentro do site (funciona também em apps e prévias que bloqueiam o confirm do navegador).
+function ask(title, text, okLabel = 'Confirmar', danger = false) {
+  return new Promise(resolve => {
+    const root = document.createElement('div');
+    root.className = 'modal-layer ask-layer';
+    root.innerHTML = `<div class="modal ask" role="alertdialog" aria-modal="true"><h2>${esc(title)}</h2>${text ? `<p class="muted">${esc(text)}</p>` : ''}<div class="modal-actions"><span class="spacer"></span><button type="button" class="btn ghost" data-a="0">Cancelar</button><button type="button" class="btn ${danger ? 'danger' : 'primary'}" data-a="1">${esc(okLabel)}</button></div></div>`;
+    const done = v => { root.remove(); document.removeEventListener('keydown', key, true); resolve(v); };
+    const key = e => { if (e.key === 'Escape') { e.stopPropagation(); done(false); } };
+    root.addEventListener('click', e => { const b = e.target.closest('[data-a]'); if (b) done(b.dataset.a === '1'); else if (e.target === root) done(false); });
+    document.addEventListener('keydown', key, true);
+    document.body.appendChild(root);
+    root.querySelector('[data-a="1"]').focus();
+  });
+}
+
 async function removeLink(id) {
   const l = links.find(x => x.id === id); if (!l) return;
-  if (!confirm(`Apagar “${l.name}”?`)) return;
+  closeMenu();
+  if (!await ask(`Apagar “${l.name}”?`, 'Ele some de todos os seus aparelhos. Dá para desfazer logo em seguida.', 'Apagar', true)) return;
   closeModal(); closeMenu();
   const backup = { ...l };
   const ok = await mutate(() => deleteLink(id));
@@ -743,9 +909,10 @@ async function toggleFavorite(id) {
   catch (e) { l.favorite = !l.favorite; render(); toast(e.offline ? 'Sem internet: favorito não salvo.' : e.message, { error: true }); }
 }
 
-function openAll(cat) {
+async function openAll(cat) {
   const list = sortList(links.filter(l => l.category === cat));
-  if (list.length > 6 && !confirm(`Abrir ${list.length} abas de ${catLabel(cat)}?`)) return;
+  if (DEMO) return toast('Na prévia este botão não abre abas. No site publicado ele abre todos os links da categoria.');
+  if (list.length > 6 && !await ask(`Abrir ${list.length} abas de ${catLabel(cat)}?`, '', 'Abrir todas')) return;
   let blocked = 0;
   list.forEach(l => { const w = window.open(l.url, '_blank', 'noopener'); if (!w) blocked++; recordOpen(l.id); });
   if (blocked) toast('O navegador bloqueou algumas abas. Permita pop-ups para este site e tente de novo.', { error: true });
@@ -777,11 +944,11 @@ function backupModal() {
       <p class="muted">Arquivo .json com todos os ${links.length} links (nome, endereço, categoria, favoritos e palavras-chave).</p>
       <button class="btn ghost" id="export-btn">${svg('box', 16)} Baixar backup</button>
     </div>
-    <div class="tile">
+    ${DEMO ? '' : `<div class="tile">
       <h3>4. Botão “Salvar no BASE” para o navegador</h3>
       <p class="muted">Arraste o botão abaixo para a barra de favoritos. Em qualquer site, clique nele e o link já abre pronto para salvar aqui. No celular, instale este site (menu do navegador → “Adicionar à tela inicial”) e use <b>Compartilhar → BASE Links</b> (Android).</p>
       <a class="btn ghost" href="${esc(bookmarklet)}" onclick="return false" draggable="true">${svg('plus', 16)} Salvar no BASE</a>
-    </div>`, modal => {
+    </div>`}`, modal => {
     modal.querySelector('[data-copy-text="snippet"]').onclick = () => copyText(CANVA_SNIPPET, 'Código copiado.');
     $('#export-btn', modal).onclick = exportBackup;
     $('#import-file', modal).onchange = async e => { const file = e.target.files[0]; if (file) $('#import-text', modal).value = await file.text(); };
@@ -827,6 +994,7 @@ async function importLinks(arr) {
 }
 function exportBackup() {
   const data = { app: 'base-links', version: 1, exported_at: new Date().toISOString(), links: sortList(links).map(l => stripMeta(l)) };
+  if (DEMO) return copyText(JSON.stringify(data), 'Backup copiado (na prévia não dá para baixar arquivo).');
   const blob = new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' });
   const a = document.createElement('a');
   a.href = URL.createObjectURL(blob);
@@ -836,7 +1004,7 @@ function exportBackup() {
 }
 async function copyText(text, ok = 'Copiado.') {
   try { await navigator.clipboard.writeText(text); toast(ok); }
-  catch { prompt('Copie:', text); }
+  catch { toast('Não consegui copiar automaticamente neste aparelho.', { error: true }); }
 }
 
 async function seed() {
@@ -882,6 +1050,7 @@ document.addEventListener('click', e => {
       return renderTheme();
     }
     case 'logout': return logout();
+    case 'reset-demo': return (async () => { if (await ask('Recomeçar a prévia?', 'Volta para os 32 links originais e apaga o que você testou.', 'Recomeçar')) { try { localStorage.removeItem(DEMO_KEY); } catch {} links = []; await insertLinks(SEED); await loadLinks(true); toast('Prévia recomeçada.'); } })();
   }
 });
 document.addEventListener('keydown', e => {
@@ -911,6 +1080,12 @@ async function logout(silent = false) {
 
 async function start() {
   if (!session) return showAuth();
+  if (DEMO) {
+    if (!(demoApi('/rest/v1/links') || []).length) await insertLinks(SEED);
+    render(); await loadLinks(true);
+    toast('Prévia: o que você mudar fica só neste aparelho.');
+    return;
+  }
   if (readCache()) sync.state = 'syncing';
   render();
   consumeSharedLink();
@@ -919,6 +1094,7 @@ async function start() {
 }
 
 (async () => {
+  if (DEMO) { session = { user: { id: 'demo', email: 'prévia' }, access_token: 'demo' }; return start(); }
   if ('serviceWorker' in navigator && location.protocol === 'https:') navigator.serviceWorker.register('sw.js').catch(() => {});
   if (!configured) return showAuth();
   await restoreSession();
