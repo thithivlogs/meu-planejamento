@@ -12,13 +12,14 @@ const DISPLAY_NAME = cfg.displayName || 'Thih';
 const SESSION_KEY = 'base_session';          // compartilhada com o BASE Planejamento
 const CACHE_KEY = 'base_links_cache_v1';
 const THEME_KEY = 'base_links_theme';
+const RAIL_KEY = 'base_links_rail';
 
 const DEFAULT_CATEGORIES = ['Trabalho', 'Financeiro', 'Planejamento', 'Outros'];
 const CATEGORY_META = {
-  Trabalho: { label: 'Trabalho', icon: 'briefcase', hue: 268 },
-  Financeiro: { label: 'Financeiro', icon: 'wallet', hue: 152 },
-  Planejamento: { label: 'Planejamento', icon: 'calendar', hue: 205 },
-  Outros: { label: 'Outros Links', icon: 'link', hue: 318 }
+  Trabalho: { label: 'Trabalho', icon: 'briefcase', hue: 262 },
+  Financeiro: { label: 'Financeiro', icon: 'wallet', hue: 145 },
+  Planejamento: { label: 'Planejamento', icon: 'calendar', hue: 32 },
+  Outros: { label: 'Outros Links', icon: 'link', hue: 192 }
 };
 
 /* Logos oficiais das marcas (conjuntos "logos" e "simple-icons", licença CC0), servidas pelo
@@ -176,7 +177,12 @@ const ICON = {
   menu: '<path d="M4 6h16M4 12h16M4 18h16"/>',
   x: '<path d="M6 6l12 12M18 6 6 18"/>',
   planner: '<path d="M12 3v3M12 18v3M3 12h3M18 12h3M5.6 5.6l2.1 2.1M16.3 16.3l2.1 2.1M5.6 18.4l2.1-2.1M16.3 7.7l2.1-2.1"/>',
-  sync: '<path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3"/><path d="M18 3v4h-4M6 21v-4h4"/>'
+  sync: '<path d="M20 12a8 8 0 0 1-14 5.3M4 12a8 8 0 0 1 14-5.3"/><path d="M18 3v4h-4M6 21v-4h4"/>',
+  chev: '<path d="m15 6-6 6 6 6"/>',
+  arrow: '<path d="M5 12h14M13 6l6 6-6 6"/>',
+  leaf: '<path d="M5 20c0-9 6-15 15-15 0 9-6 15-15 15z"/><path d="M5 20 13 12"/>',
+  check: '<path d="m5 12 5 5 9-10"/>',
+  cloud: '<path d="M7 18a5 5 0 1 1 1-9.9A6 6 0 0 1 19.5 11 3.5 3.5 0 0 1 18 18z"/>'
 };
 const svg = (name, size = 18) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[name] || ICON.link}</svg>`;
 
@@ -389,25 +395,41 @@ function toast(message, opts = {}) {
 }
 
 /* ---------- tela de login ---------- */
+function authHero() {
+  return `<section class="auth-hero">
+    <div class="brand on-dark">${brandMark()}<span class="brand-text">BASE <b>Links</b></span></div>
+    <div>
+      <h1>Todos os seus links,<br><em>em qualquer aparelho.</em></h1>
+      <ul class="auth-points">
+        <li>${svg('cloud', 18)} Salva na nuvem e aparece no computador, no celular e no tablet</li>
+        <li>${svg('check', 18)} Logo oficial de cada site, automaticamente</li>
+        <li>${svg('star', 18)} Favoritos, mais usados e busca instantânea</li>
+      </ul>
+    </div>
+    <p class="auth-foot">Mesma conta do BASE Planejamento.</p>
+  </section>`;
+}
 function showAuth(message = '') {
   realtime.stop();
   const root = $('#app');
   if (!configured) {
-    root.innerHTML = `<div class="auth"><div class="auth-card"><div class="brand big">${brandMark()}<span>BASE <b>Links</b></span></div><h1>Falta configurar a nuvem</h1><p class="muted">Preencha <code>config.js</code> com a URL e a chave publicável do Supabase e rode <code>schema.sql</code>.</p></div></div>`;
+    root.innerHTML = `<div class="auth">${authHero()}<div class="auth-side"><div class="auth-card"><h2>Falta configurar a nuvem</h2><p class="muted">Preencha <code>config.js</code> com a URL e a chave publicável do Supabase e rode <code>schema.sql</code>.</p></div></div></div>`;
     return;
   }
   root.innerHTML = `
   <div class="auth">
+    ${authHero()}
+    <div class="auth-side">
     <form class="auth-card" id="auth-form" novalidate>
-      <div class="brand big">${brandMark()}<span>BASE <b>Links</b></span></div>
-      <h1>Todos os seus links,<br><em>em qualquer aparelho.</em></h1>
-      <p class="muted">Entre com a mesma conta do BASE Planejamento. O que você salvar aqui aparece no computador, no celular e no tablet automaticamente.</p>
+      <h2>Entrar</h2>
+      <p class="muted">O que você salvar aqui aparece em todos os seus aparelhos.</p>
       <label>E-mail<input type="email" name="email" required autocomplete="email" placeholder="voce@exemplo.com"></label>
       <label>Senha<input type="password" name="password" required minlength="6" autocomplete="current-password" placeholder="Sua senha"></label>
-      <button class="btn primary" type="submit">Entrar</button>
+      <button class="btn primary" type="submit">Entrar ${svg('arrow', 16)}</button>
       <button class="btn ghost" type="button" id="signup">Criar uma conta</button>
       <div id="auth-message" class="auth-message" role="status">${esc(message)}</div>
     </form>
+    </div>
   </div>`;
   const form = $('#auth-form');
   const run = async mode => {
@@ -447,69 +469,129 @@ function smartCategoryOrder() {
 function catIcon(c) { return CATEGORY_META[c]?.icon || 'folder'; }
 function catHue(c) { return CATEGORY_META[c]?.hue ?? hashHue(c); }
 
+const isMac = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent || '');
+const reduceMotion = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+const isDesktopNav = () => window.matchMedia?.('(min-width: 861px)').matches;
+const railOn = () => isDesktopNav() && document.body.classList.contains('rail');
+function initialRail() {
+  try { const v = localStorage.getItem(RAIL_KEY); if (v !== null) return v === '1'; } catch {}
+  return window.innerWidth <= 1180;   // tablet: começa recolhido
+}
+function setRail(on, save = true) {
+  document.body.classList.toggle('rail', on);
+  if (save) { try { localStorage.setItem(RAIL_KEY, on ? '1' : '0'); } catch {} }
+  const b = $('#rail-btn');
+  if (b) { b.dataset.tip = on ? 'Expandir' : 'Recolher'; b.setAttribute('aria-label', on ? 'Expandir menu' : 'Recolher menu'); b.setAttribute('aria-expanded', String(!on)); }
+  hideTip();
+  setTimeout(() => slidePill(), 320);
+}
+
 function renderShell() {
   const email = session?.user?.email || '';
+  const k = isMac ? '⌘K' : 'Ctrl K';
   $('#app').innerHTML = `
   <div class="app">
-    <aside class="side" id="side">
+    <aside class="side" id="side" aria-label="Navegação">
       <div class="side-top">
-        <div class="brand">${brandMark()}<span>BASE <b>Links</b></span></div>
+        <div class="brand">${brandMark()}<span class="brand-text">BASE <b>Links</b><small>seus atalhos, sempre à mão</small></span></div>
+        <button class="icon-btn rail-btn only-desktop" id="rail-btn">${svg('chev', 16)}</button>
         <button class="icon-btn only-mobile" id="close-side" aria-label="Fechar menu">${svg('x')}</button>
       </div>
-      <button class="btn primary wide" data-action="add">${svg('plus')} Adicionar link</button>
-      <nav id="nav" aria-label="Filtros"></nav>
+      <button class="side-search" id="side-search" data-tip="Buscar (${k})">${svg('search', 16)}<span class="nav-label">Buscar links</span><kbd>${k}</kbd></button>
+      <nav id="nav" aria-label="Filtros"><span class="nav-pill" id="nav-pill" aria-hidden="true"></span><div id="nav-list"></div></nav>
       <div class="side-foot">
         <div class="sync" id="sync"></div>
-        <button class="side-link" data-action="backup">${svg('box')} Backup e importar</button>
-        ${DEMO ? '' : `<a class="side-link" href="../">${svg('planner')} BASE Planejamento</a>`}
-        <button class="side-link" data-action="theme" id="theme-btn"></button>
-        ${DEMO ? `<button class="side-link" data-action="reset-demo">${svg('sync')} Recomeçar prévia</button>` : `<button class="side-link" data-action="logout" title="${esc(email)}">${svg('logout')} Sair</button>`}
+        <button class="side-link" data-action="backup" data-tip="Backup e importar">${svg('box', 17)}<span class="nav-label">Backup e importar</span></button>
+        ${DEMO ? '' : `<a class="side-link" href="../" data-tip="BASE Planejamento">${svg('planner', 17)}<span class="nav-label">BASE Planejamento</span></a>`}
+        <button class="side-link" data-action="theme" id="theme-btn" role="switch"></button>
+        <div class="profile">
+          <span class="avatar" data-tip="${esc(DISPLAY_NAME)}">${esc(initials(DISPLAY_NAME))}</span>
+          <span class="profile-text"><b>${esc(DISPLAY_NAME)}</b><small>${DEMO ? 'Prévia neste aparelho' : esc(email)}</small></span>
+          ${DEMO ? `<button class="icon-btn" data-action="reset-demo" data-tip="Recomeçar prévia" aria-label="Recomeçar prévia">${svg('sync', 16)}</button>` : `<button class="icon-btn" data-action="logout" data-tip="Sair" aria-label="Sair">${svg('logout', 16)}</button>`}
+        </div>
       </div>
     </aside>
     <div class="backdrop" id="backdrop"></div>
     <main class="main">
       <header class="top">
         <button class="icon-btn only-mobile" id="open-side" aria-label="Abrir menu">${svg('menu', 20)}</button>
-        <div class="hello">
-          <div class="hello-line">${greeting()}, ${esc(DISPLAY_NAME)} 👋</div>
-          <h1>Todos os seus links organizados</h1>
+        <nav class="crumbs" id="crumbs" aria-label="Você está em"></nav>
+        <span class="live" id="live"></span>
+        <div class="top-tools">
+          <label class="search">
+            ${svg('search', 17)}
+            <input id="search" type="search" placeholder="Buscar links, sites ou palavras-chave" autocomplete="off" enterkeyhint="go" aria-label="Buscar links">
+            <kbd class="only-desktop">${k}</kbd>
+          </label>
+          <select id="sort" class="sort" aria-label="Ordenar">
+            <option value="order">Ordem original</option>
+            <option value="az">A → Z</option>
+            <option value="used">Mais usados</option>
+            <option value="recent">Abertos recentemente</option>
+          </select>
+          <button class="btn primary only-desktop top-add" data-action="add">${svg('plus')} Novo link</button>
         </div>
-        <button class="btn primary only-desktop" data-action="add">${svg('plus')} Novo link</button>
       </header>
-      <div class="search-row">
-        <label class="search">
-          ${svg('search')}
-          <input id="search" type="search" placeholder="Buscar links, sites ou palavras-chave" autocomplete="off" enterkeyhint="go" aria-label="Buscar links">
-          <kbd class="only-desktop">/</kbd>
-        </label>
-        <select id="sort" class="sort" aria-label="Ordenar">
-          <option value="order">Ordem original</option>
-          <option value="az">A → Z</option>
-          <option value="used">Mais usados</option>
-          <option value="recent">Abertos recentemente</option>
-        </select>
-      </div>
       <div class="chips" id="chips" aria-label="Filtros rápidos"></div>
-      <div id="banner"></div>
       <div id="content"></div>
     </main>
     <button class="fab only-mobile" data-action="add" aria-label="Adicionar link">${svg('plus', 24)}</button>
-  </div>`;
+  </div>
+  <div class="tip" id="tip" role="tooltip"></div>`;
 
   const search = $('#search');
   search.value = ui.query;
   let t = null;
-  search.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { ui.query = search.value.trim(); renderContent(); }, 120); });
+  search.addEventListener('input', () => { clearTimeout(t); t = setTimeout(() => { const was = ui.query; ui.query = search.value.trim(); if (!was !== !ui.query) animateNext = true; renderContent(); }, 120); });
   search.addEventListener('keydown', e => {
     if (e.key === 'Enter') { const first = $('#content .card-link'); if (first) { first.click(); } }
-    if (e.key === 'Escape') { search.value = ''; ui.query = ''; renderContent(); search.blur(); }
+    if (e.key === 'Escape') { search.value = ''; ui.query = ''; animateNext = true; renderContent(); search.blur(); }
   });
   $('#sort').value = ui.sort;
-  $('#sort').onchange = e => { ui.sort = e.target.value; renderContent(); };
+  $('#sort').onchange = e => { ui.sort = e.target.value; animateNext = true; renderContent(); };
   $('#open-side').onclick = () => document.body.classList.add('side-open');
   $('#close-side').onclick = $('#backdrop').onclick = () => document.body.classList.remove('side-open');
+  $('#side-search').onclick = () => { document.body.classList.remove('side-open'); search.focus(); };
+  setRail(initialRail(), false);
+  $('#rail-btn').onclick = () => setRail(!document.body.classList.contains('rail'));
   renderTheme();
+  document.fonts?.ready.then(() => slidePill());
 }
+
+/* Pílula ativa que "escorrega" entre os itens do menu: a borda da frente sai primeiro e a de trás alcança. */
+function slidePill(animate = false) {
+  const pill = $('#nav-pill'), target = $('#nav-list .nav-item.active');
+  if (!pill) return;
+  if (!target) { pill.style.opacity = '0'; pill._pos = null; return; }
+  const to = { t: target.offsetTop, h: target.offsetHeight };
+  const from = pill._pos; pill._pos = to;
+  pill.style.opacity = '1';
+  pill.style.height = `${to.h}px`;
+  pill.style.transform = `translateY(${to.t}px)`;
+  if (!animate || !from || from.t === to.t || reduceMotion() || !pill.animate) return;
+  const fb = from.t + from.h, tb = to.t + to.h, down = to.t > from.t;
+  const lead = .78, trail = .22;
+  const midTop = from.t + (to.t - from.t) * (down ? trail : lead);
+  const midBot = fb + (tb - fb) * (down ? lead : trail);
+  pill.animate([
+    { transform: `translateY(${from.t}px)`, height: `${from.h}px` },
+    { transform: `translateY(${midTop}px)`, height: `${midBot - midTop}px`, offset: .45 },
+    { transform: `translateY(${to.t}px)`, height: `${to.h}px` }
+  ], { duration: 480, easing: 'cubic-bezier(.65,0,.35,1)' });
+}
+
+/* Dicas ao passar o mouse quando o menu está recolhido (só ícones). */
+function hideTip() { $('#tip')?.classList.remove('show'); }
+document.addEventListener('mouseover', e => {
+  const tip = $('#tip'); if (!tip) return;
+  const t = e.target.closest?.('.side [data-tip]');
+  if (!t || !railOn()) return hideTip();
+  const r = t.getBoundingClientRect();
+  tip.textContent = t.dataset.tip;
+  tip.style.top = `${r.top + r.height / 2}px`;
+  tip.style.left = `${r.right + 12}px`;
+  tip.classList.add('show');
+});
 
 function render() {
   if (!session) return;
@@ -533,17 +615,25 @@ function navItems() {
   const cats = categories().map(cat => ({ key: 'cat:' + cat, label: catLabel(cat), icon: catIcon(cat), n: c['cat:' + cat], hue: catHue(cat) }));
   return { items, cats };
 }
-function renderNav() {
+function renderNav(animate = false) {
   const { items, cats } = navItems();
-  const btn = i => `<button class="nav-item ${ui.filter === i.key ? 'active' : ''} ${i.warn ? 'warn' : ''}" data-filter="${esc(i.key)}" ${i.hue != null ? `style="--h:${i.hue}"` : ''}><span class="nav-ico">${svg(i.icon, 17)}</span><span class="nav-label">${esc(i.label)}</span><span class="nav-n">${i.n}</span></button>`;
-  $('#nav').innerHTML = `${items.map(btn).join('')}<div class="nav-title">Categorias</div>${cats.map(btn).join('')}`;
+  const btn = i => {
+    const on = ui.filter === i.key;
+    return `<button class="nav-item ${on ? 'active' : ''} ${i.warn ? 'warn' : ''}" data-filter="${esc(i.key)}" data-tip="${esc(i.label)} · ${i.n}" ${on ? 'aria-current="page"' : ''} ${i.hue != null ? `style="--h:${i.hue}"` : ''}><span class="nav-ico">${svg(i.icon, 17)}</span><span class="nav-label">${esc(i.label)}</span><span class="nav-n">${i.n}</span></button>`;
+  };
+  $('#nav-list').innerHTML = `<div class="nav-title"><span>Principal</span></div>${items.map(btn).join('')}<div class="nav-title"><span>Categorias</span></div>${cats.map(btn).join('')}`;
   $('#chips').innerHTML = [...items, ...cats].filter(i => i.n > 0 || i.key === 'all').map(i => `<button class="chip ${ui.filter === i.key ? 'active' : ''} ${i.warn ? 'warn' : ''}" data-filter="${esc(i.key)}">${esc(i.label)} <span>${i.n}</span></button>`).join('');
+  slidePill(animate);
 }
+let animateNext = true;
 function setFilter(key) {
   ui.filter = key;
   document.body.classList.remove('side-open');
-  renderNav(); renderContent();
+  animateNext = true;
+  renderNav(true); renderContent();
   window.scrollTo({ top: 0 });
+  const chip = $('#chips .chip.active');
+  if (chip) { const box = $('#chips'); box.scrollTo({ left: chip.offsetLeft - box.clientWidth / 2 + chip.offsetWidth / 2, behavior: reduceMotion() ? 'auto' : 'smooth' }); }
 }
 
 function sortList(list) {
@@ -610,9 +700,9 @@ function hydrateIcons(root) {
   });
 }
 
-function card(l, showCat = false) {
+function card(l, showCat = false, i = 0) {
   const host = hostOf(l.url);
-  return `<div class="card ${l.needs_review ? 'review' : ''}" data-id="${esc(l.id)}">
+  return `<div class="card ${l.needs_review ? 'review' : ''}" data-id="${esc(l.id)}" style="--i:${i}">
     <a class="card-link" href="${esc(safeUrl(l.url))}" target="_blank" rel="noopener noreferrer" data-open="${esc(l.id)}" aria-label="Abrir ${esc(l.name)}"></a>
     ${iconHtml(l)}
     <div class="card-text">
@@ -623,31 +713,86 @@ function card(l, showCat = false) {
     <button class="icon-btn" data-menu="${esc(l.id)}" aria-label="Opções de ${esc(l.name)}">${svg('dots', 17)}</button>
   </div>`;
 }
-function section({ title, icon, hue, list, showCat = false, cat = null, sub = '' }) {
+function section({ title, icon, hue, list, showCat = false, cat = null, sub = '', solo = false, eyebrow = '' }) {
   if (!list.length) return '';
-  const actions = cat ? `<button class="mini" data-open-all="${esc(cat)}" title="Abrir todos em novas abas">${svg('open', 15)} Abrir todos</button>${ui.filter !== 'cat:' + cat ? `<button class="mini" data-filter="cat:${esc(cat)}">Ver só esta</button>` : ''}` : '';
-  return `<section class="sec" ${hue != null ? `style="--h:${hue}"` : ''}>
+  const actions = cat ? `<button class="mini" data-open-all="${esc(cat)}" title="Abrir todos em novas abas">${svg('open', 15)} Abrir todos</button>${ui.filter !== 'cat:' + cat ? `<button class="mini" data-filter="cat:${esc(cat)}">Ver só esta ${svg('arrow', 14)}</button>` : ''}` : '';
+  return `<section class="sec ${solo ? 'solo' : ''}" ${hue != null ? `style="--h:${hue}"` : ''}>
     <div class="sec-head">
-      <h2><span class="sec-ico">${svg(icon, 17)}</span>${esc(title)} <span class="sec-n">${list.length}</span></h2>
+      <div class="sec-title">
+        ${solo && eyebrow ? `<div class="eyebrow">${eyebrow}</div>` : ''}
+        <h2><span class="sec-ico">${svg(icon, solo ? 20 : 17)}</span>${esc(title)} <span class="sec-n">${list.length}</span></h2>
+      </div>
       <div class="sec-actions">${actions}</div>
     </div>
     ${sub ? `<p class="sec-sub">${sub}</p>` : ''}
-    <div class="grid">${list.map(l => card(l, showCat)).join('')}</div>
+    <div class="grid">${list.map((l, i) => card(l, showCat, i)).join('')}</div>
   </section>`;
 }
 
-function renderBanner() {
-  const el = $('#banner'); if (!el) return;
+function bannerHtml() {
   const review = links.filter(l => l.needs_review).length;
-  if (review && ui.filter !== 'review' && !ui.query) {
-    el.innerHTML = `<button class="banner" data-filter="review">${svg('alert', 18)}<span><b>${review} links vieram do Canva só com o endereço principal.</b> Toque para completar, ou use “Backup e importar → Trazer do Canva” para puxar todos de uma vez.</span></button>`;
-  } else el.innerHTML = '';
+  if (!review || ui.filter === 'review' || ui.query) return '';
+  return `<button class="banner" data-filter="review"><span class="banner-ico">${svg('alert', 18)}</span><span class="banner-text"><b>${review} links vieram do Canva só com o endereço principal.</b> Toque para completar, ou use “Backup e importar → Trazer do Canva” para puxar todos de uma vez.</span><span class="banner-go">${svg('arrow', 18)}</span></button>`;
 }
 
+function hero() {
+  const total = links.length, review = links.filter(l => l.needs_review).length;
+  const pct = total ? Math.round((total - review) / total * 100) : 0;
+  const favs = links.filter(l => l.favorite).length;
+  const opens = links.reduce((s, l) => s + (l.click_count || 0), 0);
+  const cats = categories().map(c => ({ c, n: links.filter(l => l.category === c).length })).filter(x => x.n);
+  const max = Math.max(1, ...cats.map(x => x.n));
+  const C = +(Math.PI * 52).toFixed(2);
+  const tag = DEMO ? 'prévia' : sync.live ? 'ao vivo' : 'na nuvem';
+  return `<section class="hero">
+    <div class="hero-main">
+      <div class="eyebrow"><span class="dot"></span>${DEMO ? 'Prévia · salvo só neste aparelho' : 'Sincronizado no computador, celular e tablet'}</div>
+      <h1>${greeting()}, ${esc(DISPLAY_NAME)}.<br><em>Tudo a um clique.</em></h1>
+      <p>${total} links organizados em ${cats.length} categorias. ${isWorkTime() ? 'Horário de trabalho: <b>Trabalho</b> vem primeiro.' : 'Fora do expediente: <b>Trabalho</b> fica por último.'}</p>
+      <div class="hero-cta">
+        <button class="btn primary" data-action="add">${svg('plus')} Novo link</button>
+        <button class="btn outline" data-filter="fav">${svg('star', 16)} Acessos rápidos</button>
+      </div>
+      <dl class="hero-stats">
+        <div><dt>Links</dt><dd>${total}</dd></div>
+        <div><dt>Favoritos</dt><dd>${favs}</dd></div>
+        <div><dt>Aberturas</dt><dd>${opens}</dd></div>
+      </dl>
+    </div>
+    <svg class="stamp" viewBox="0 0 120 120" aria-hidden="true">
+      <defs><path id="stamp-path" d="M60 60m-44 0a44 44 0 1 1 88 0a44 44 0 1 1-88 0"/></defs>
+      <circle cx="60" cy="60" r="57" class="stamp-bg"/>
+      <g class="stamp-spin"><text><textPath href="#stamp-path">SEMPRE À MÃO • EM TODO APARELHO • </textPath></text></g>
+      <g transform="translate(46 46) scale(1.15)" class="stamp-leaf"><path d="M5 20c0-9 6-15 15-15 0 9-6 15-15 15z"/><path d="M5 20 13 12"/></g>
+    </svg>
+    <aside class="gauge-card" aria-label="Links completos: ${pct}%">
+      <div class="gauge-head"><span>Links completos</span><span class="tag"><i></i>${tag}</span></div>
+      <div class="gauge-wrap">
+        <svg class="gauge" viewBox="0 0 128 72" aria-hidden="true"><path class="g-bg" d="M12 66a52 52 0 0 1 104 0"/><path class="g-fg" d="M12 66a52 52 0 0 1 104 0" style="--c:${C};stroke-dasharray:${C};stroke-dashoffset:${(C * (1 - pct / 100)).toFixed(2)}"/></svg>
+        <div class="gauge-val"><b>${pct}</b><span>%</span></div>
+      </div>
+      ${review ? `<button class="gauge-sub" data-filter="review">${review} ainda só com o domínio ${svg('arrow', 14)}</button>` : `<p class="gauge-sub">Todos com o endereço completo</p>`}
+      <ul class="bars">${cats.map(x => `<li><span>${esc(catLabel(x.c))}</span><i><b style="width:${(x.n / max * 100).toFixed(1)}%"></b></i><em>${x.n}</em></li>`).join('')}</ul>
+    </aside>
+  </section>`;
+}
+
+function viewTitle() {
+  if (ui.query) return 'Busca';
+  if (ui.filter === 'all') return 'Visão geral';
+  return { fav: 'Favoritos', used: 'Mais usados', review: 'Completar endereço' }[ui.filter] || catLabel(ui.filter.slice(4));
+}
+function renderCrumbs() {
+  const el = $('#crumbs'); if (!el) return;
+  const home = ui.filter === 'all' && !ui.query;
+  el.innerHTML = `${home ? '<span class="crumb">BASE Links</span>' : '<button class="crumb" data-filter="all">Início</button>'}<span class="crumb-sep">/</span><span class="crumb-now">${esc(viewTitle())}</span>`;
+}
+
+let animTimer = null;
 function renderContent() {
   const el = $('#content'); if (!el) return;
-  renderBanner();
-  if (!loaded) { el.innerHTML = `<div class="skeleton">${'<div class="sk"></div>'.repeat(8)}</div>`; return; }
+  renderCrumbs();
+  if (!loaded) { el.innerHTML = `<div class="skeleton"><div class="sk hero-sk"></div>${'<div class="sk"></div>'.repeat(8)}</div>`; return; }
   if (setupMissing) {
     el.innerHTML = `<div class="empty"><div class="empty-ico">${svg('box', 30)}</div><h2>Falta criar a tabela de links</h2><p>No Supabase, abra <b>SQL Editor</b>, cole o conteúdo de <code>schema.sql</code> e clique em <b>Run</b>. Depois recarregue esta página.</p></div>`;
     return;
@@ -658,59 +803,70 @@ function renderContent() {
   }
 
   let html = '';
+  const solo = (o) => section({ ...o, solo: true });
   if (ui.query) {
     const res = searchLinks(ui.query);
-    html = res.length ? section({ title: `Resultados para “${ui.query}”`, icon: 'search', list: res, showCat: true, sub: 'Enter abre o primeiro resultado.' })
+    html = res.length ? solo({ title: `Resultados para “${ui.query}”`, eyebrow: 'Busca', icon: 'search', list: res, showCat: true, sub: 'Enter abre o primeiro resultado.' })
       : `<div class="empty small"><h2>Nenhum link encontrado</h2><p>Tente outra palavra ou <button class="link-btn" data-action="add">adicione um novo link</button>.</p></div>`;
   } else if (ui.filter === 'all') {
+    html += hero() + bannerHtml();
     const favs = sortList(links.filter(l => l.favorite));
     html += section({ title: 'Acessos rápidos', icon: 'star', hue: 45, list: favs, showCat: true });
     const used = [...links].filter(l => l.click_count > 0).sort((a, b) => b.click_count - a.click_count).slice(0, 6);
     if (used.length >= 3) html += section({ title: 'Mais usados', icon: 'flame', hue: 20, list: used, showCat: true });
-    const order = smartCategoryOrder();
-    order.forEach((cat, i) => {
-      const sub = i === 0 && cat === 'Trabalho' && isWorkTime() ? 'Horário de trabalho: Trabalho aparece primeiro.' : '';
-      html += section({ title: catLabel(cat), icon: catIcon(cat), hue: catHue(cat), list: sortList(links.filter(l => l.category === cat)), cat, sub });
-    });
-  } else if (ui.filter === 'fav') {
-    const favs = sortList(links.filter(l => l.favorite));
-    html = favs.length ? section({ title: 'Favoritos', icon: 'star', hue: 45, list: favs, showCat: true }) : `<div class="empty small"><h2>Nenhum favorito ainda</h2><p>Toque na estrela de um link para ele aparecer em “Acessos rápidos”.</p></div>`;
-  } else if (ui.filter === 'used') {
-    const used = links.filter(l => l.click_count > 0).sort((a, b) => b.click_count - a.click_count);
-    html = used.length ? section({ title: 'Mais usados', icon: 'flame', hue: 20, list: used, showCat: true, sub: 'Contado em todos os seus aparelhos.' }) : `<div class="empty small"><h2>Ainda sem histórico</h2><p>Conforme você abre os links, os mais usados aparecem aqui.</p></div>`;
-  } else if (ui.filter === 'review') {
-    const list = sortList(links.filter(l => l.needs_review));
-    html = list.length ? section({ title: 'Completar endereço', icon: 'alert', hue: 40, list, showCat: true, sub: 'O site do Canva só mostrava o domínio destes links. Abra o link antigo, copie o endereço completo e cole em “Editar”, ou importe tudo de uma vez em Backup e importar → Trazer do Canva.' }) : `<div class="empty small"><h2>Tudo completo ✨</h2><p>Todos os links têm o endereço completo.</p></div>`;
-  } else if (ui.filter.startsWith('cat:')) {
-    const cat = ui.filter.slice(4);
-    const list = sortList(links.filter(l => l.category === cat));
-    html = list.length ? section({ title: catLabel(cat), icon: catIcon(cat), hue: catHue(cat), list, cat }) : `<div class="empty small"><h2>Nada em ${esc(catLabel(cat))}</h2><p><button class="link-btn" data-action="add" data-cat="${esc(cat)}">Adicionar o primeiro link</button></p></div>`;
+    for (const cat of smartCategoryOrder()) html += section({ title: catLabel(cat), icon: catIcon(cat), hue: catHue(cat), list: sortList(links.filter(l => l.category === cat)), cat });
+  } else {
+    html += bannerHtml();
+    if (ui.filter === 'fav') {
+      const favs = sortList(links.filter(l => l.favorite));
+      html += favs.length ? solo({ title: 'Favoritos', eyebrow: 'Acessos rápidos', icon: 'star', hue: 45, list: favs, showCat: true }) : `<div class="empty small"><h2>Nenhum favorito ainda</h2><p>Toque na estrela de um link para ele aparecer em “Acessos rápidos”.</p></div>`;
+    } else if (ui.filter === 'used') {
+      const used = links.filter(l => l.click_count > 0).sort((a, b) => b.click_count - a.click_count);
+      html += used.length ? solo({ title: 'Mais usados', eyebrow: 'Seu ritmo', icon: 'flame', hue: 20, list: used, showCat: true, sub: 'Contado em todos os seus aparelhos.' }) : `<div class="empty small"><h2>Ainda sem histórico</h2><p>Conforme você abre os links, os mais usados aparecem aqui.</p></div>`;
+    } else if (ui.filter === 'review') {
+      const list = sortList(links.filter(l => l.needs_review));
+      html += list.length ? solo({ title: 'Completar endereço', eyebrow: 'Pendências', icon: 'alert', hue: 40, list, showCat: true, sub: 'O site do Canva só mostrava o domínio destes links. Abra o link antigo, copie o endereço completo e cole em “Editar”, ou importe tudo de uma vez em Backup e importar → Trazer do Canva.' }) : `<div class="empty small"><h2>Tudo completo ✨</h2><p>Todos os links têm o endereço completo.</p></div>`;
+    } else if (ui.filter.startsWith('cat:')) {
+      const cat = ui.filter.slice(4);
+      const list = sortList(links.filter(l => l.category === cat));
+      html += list.length ? solo({ title: catLabel(cat), eyebrow: 'Categoria', icon: catIcon(cat), hue: catHue(cat), list, cat }) : `<div class="empty small"><h2>Nada em ${esc(catLabel(cat))}</h2><p><button class="link-btn" data-action="add" data-cat="${esc(cat)}">Adicionar o primeiro link</button></p></div>`;
+    }
   }
   el.innerHTML = html;
   hydrateIcons(el);
+  if (animateNext && !reduceMotion()) {
+    animateNext = false;
+    el.classList.remove('anim'); void el.offsetWidth; el.classList.add('anim');
+    clearTimeout(animTimer); animTimer = setTimeout(() => el.classList.remove('anim'), 1600);
+  }
 }
 
 function renderSync() {
   const el = $('#sync'); if (!el) return;
   const map = {
-    syncing: ['syncing', 'Sincronizando…'],
-    ok: DEMO ? ['ok', 'Prévia · salvo só neste aparelho'] : [sync.live ? 'live' : 'ok', sync.live ? `Ao vivo · sincronizado ${timeAgo(sync.at)}` : `Sincronizado ${timeAgo(sync.at)}`],
-    offline: ['off', `Sem internet · cópia de ${timeAgo(sync.at) || 'antes'}`],
-    error: ['err', 'Erro ao sincronizar'],
-    idle: ['ok', 'Conectando…']
+    syncing: ['syncing', 'Sincronizando…', 'Sincronizando'],
+    ok: DEMO ? ['ok', 'Prévia · salvo só neste aparelho', 'Prévia'] : [sync.live ? 'live' : 'ok', sync.live ? `Ao vivo · sincronizado ${timeAgo(sync.at)}` : `Sincronizado ${timeAgo(sync.at)}`, sync.live ? 'Ao vivo' : 'Sincronizado'],
+    offline: ['off', `Sem internet · cópia de ${timeAgo(sync.at) || 'antes'}`, 'Offline'],
+    error: ['err', 'Erro ao sincronizar', 'Erro'],
+    idle: ['ok', 'Conectando…', 'Conectando']
   };
-  const [cls, text] = map[sync.state] || map.idle;
+  const [cls, text, short] = map[sync.state] || map.idle;
   el.className = `sync ${cls}`;
-  el.innerHTML = `<span class="dot"></span><span>${esc(text)}</span><button class="icon-btn tiny" data-action="refresh" aria-label="Sincronizar agora">${svg('sync', 14)}</button>`;
+  el.dataset.tip = text;
+  el.innerHTML = `<span class="dot"></span><span class="sync-text">${esc(text)}</span><button class="icon-btn tiny" data-action="refresh" aria-label="Sincronizar agora">${svg('sync', 14)}</button>`;
+  const live = $('#live');
+  if (live) { live.className = `live ${cls}`; live.innerHTML = `<i></i>${esc(short)}`; live.title = text; }
 }
 function setSync(state) { sync.state = state; if (state === 'ok') sync.at = Date.now(); renderSync(); }
 
 function renderTheme() {
   const b = $('#theme-btn'); if (!b) return;
-  const dark = document.documentElement.dataset.theme !== 'light';
-  b.innerHTML = `${svg(dark ? 'sun' : 'moon')} ${dark ? 'Tema claro' : 'Tema escuro'}`;
+  const dark = document.documentElement.dataset.theme === 'dark';
+  b.innerHTML = `${svg('moon', 17)}<span class="nav-label">Modo noturno</span><span class="switch" aria-hidden="true"></span>`;
+  b.setAttribute('aria-checked', String(dark));
+  b.dataset.tip = dark ? 'Modo claro' : 'Modo noturno';
   const meta = document.querySelector('meta[name="theme-color"]');
-  if (meta) meta.content = dark ? '#0b0718' : '#f6f3fc';
+  if (meta) meta.content = dark ? '#0e1912' : '#e8e2d0';
 }
 
 /* ---------- menu de opções do card ---------- */
@@ -1059,7 +1215,7 @@ document.addEventListener('keydown', e => {
   if (!typing && !$('#modal-layer') && (e.key === '/' || ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'k'))) { e.preventDefault(); $('#search')?.focus(); }
   if (!typing && !$('#modal-layer') && e.key.toLowerCase() === 'n' && !e.ctrlKey && !e.metaKey && !e.altKey && session) { e.preventDefault(); linkForm(); }
 });
-window.addEventListener('resize', closeMenu);
+window.addEventListener('resize', () => { closeMenu(); hideTip(); slidePill(); });
 window.addEventListener('scroll', () => { const m = $('#menu-root .menu'); if (m && Math.abs(window.scrollY - Number(m.dataset.y || 0)) > 60) closeMenu(); }, { passive: true });
 
 // Sincroniza ao voltar para a aba/aparelho e de tempos em tempos (reserva caso o tempo real caia).
