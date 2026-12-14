@@ -5,7 +5,7 @@ Arquivo: `fys_portohive_onepage.png`
 - Título: DEGUSTAÇÃO FYS / NO PORTO HIVE
 - Texto: "A Fys levou sua degustação para o Porto Hive. As promotoras da marca circularam pelo espaço oferecendo Fys geladinho para quem passava e para as mesas, com o cooler e o mural como pontos de foto."
 - Destaques: AMOSTRAS GELADAS · ABORDAGEM MESA A MESA · COOLER + MURAL FYS
-- Fotos: f3 (destaque), f5 (placa Porto Hive), f21 (cooler), f11, f12
+- Fotos (13, em mosaico): f3 em destaque + f5, f21, f2, f6, f11, f12, f9, f15, f18, f23, f24, f17
 - Sem números nem data, porque não vieram no material. Se tiver público impactado ou quantidade de amostras, entra como uma linha de números abaixo dos destaques.
 
 ## Reels (9:16 · 1080×1920 · 30fps · 24,6s · 112 BPM)

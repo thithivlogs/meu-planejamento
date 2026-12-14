@@ -10,7 +10,7 @@ def ph(n): return ImageEnhance.Contrast(ImageEnhance.Color(Image.open(os.path.jo
 def tile(n, x, y, w, h, fy=0.45):
     p = ph(n); iw, ih = p.size; s = max(w * S / iw, h * S / ih); cw, ch = w * S / s, h * S / s
     cy = min(max(fy * ih, ch / 2), ih - ch / 2)
-    t = p.resize((w * S, h * S), Image.LANCZOS, box=((iw - cw) / 2, cy - ch / 2, (iw + cw) / 2, cy + ch / 2))
+    t = p.resize((w * S, h * S), Image.LANCZOS, box=(max(0, (iw - cw) / 2), max(0, cy - ch / 2), min(iw, (iw + cw) / 2), min(ih, cy + ch / 2)))
     im.paste(t, (x * S, y * S))
 def text(x, y, s, f, fill, anchor='la'):
     d.text((x * S, y * S), s, font=f, fill=fill, anchor=anchor)
@@ -23,27 +23,28 @@ d.rectangle((M * S, 46 * S, (M + tw + 28) * S, 86 * S), fill=YEL); text(M + 14, 
 text(M, 100, 'DEGUSTAÇÃO FYS', F(900, 124 * S), YEL)
 text(M, 228, 'NO PORTO HIVE', F(900, 76 * S), WHITE)
 # body
-body = ('A Fys levou sua degustação para o Porto Hive. As promotoras da marca circularam pelo espaço '
-        'oferecendo Fys geladinho para quem passava e para as mesas, com o cooler e o mural como pontos de foto.')
-y = 330
-for ln in textwrap.wrap(body, 62):
-    text(M, y, ln, F(500, 34 * S), GREY); y += 44
-# chips
-x = M; y += 14
+body = ('As promotoras Fys circularam pelo Porto Hive levando Fys geladinho para quem passava e para as mesas, '
+        'com o cooler e o mural da marca como pontos de foto.')
+y = 322
+for ln in textwrap.wrap(body, 66):
+    text(M, y, ln, F(500, 32 * S), GREY); y += 40
+x = M; y += 10
 for c in ['AMOSTRAS GELADAS', 'ABORDAGEM MESA A MESA', 'COOLER + MURAL FYS']:
-    f = F(800, 26 * S); tw = d.textlength(c, font=f) / S
-    d.rounded_rectangle((x * S, y * S, (x + tw + 36) * S, (y + 46) * S), radius=23 * S, outline=YEL, width=3 * S)
-    text(x + 18, y + 23, c, f, YEL, 'lm'); x += tw + 52
-# grid
-gy = y + 72; gh = 1250 - gy; G = 16
-hw = 470
-tile('f3.jpeg', M, gy, hw, gh, 0.42)
-cw = (W - 2 * M - hw - 2 * G) // 2; rh = (gh - G) // 2
-x1 = M + hw + G; x2 = x1 + cw + G
-tile('f5.jpeg', x1, gy, cw, rh, 0.45); tile('f21.jpeg', x2, gy, cw, rh, 0.5)
-tile('f11.jpeg', x1, gy + rh + G, cw, rh, 0.45); tile('f12.jpeg', x2, gy + rh + G, cw, rh, 0.45)
-for (xx, yy, ww, hh) in [(M, gy, hw, gh)]:
-    d.rectangle((xx * S, (yy + hh - 8) * S, (xx + ww) * S, (yy + hh) * S), fill=YEL)
+    f = F(800, 24 * S); tw = d.textlength(c, font=f) / S
+    d.rounded_rectangle((x * S, y * S, (x + tw + 32) * S, (y + 42) * S), radius=21 * S, outline=YEL, width=3 * S)
+    text(x + 16, y + 21, c, f, YEL, 'lm'); x += tw + 46
+# mosaic 4 cols x 4 rows, hero 2x2
+gy = y + 62; G = 10; COLS = 4; ROWS = 4
+cw = (W - 2 * M - (COLS - 1) * G) / COLS; rh = (1258 - gy - (ROWS - 1) * G) / ROWS
+def cell(n, c, r, cs=1, rs=1, fy=0.38):
+    x = int(M + c * (cw + G)); yy = int(gy + r * (rh + G))
+    tile(n, x, yy, int(cw * cs + G * (cs - 1)), int(rh * rs + G * (rs - 1)), fy)
+cell('f3.jpeg', 0, 0, 2, 2, 0.42)
+small = [('f5.jpeg', .42), ('f21.jpeg', .45), ('f2.jpeg', .35), ('f6.jpeg', .38),
+         ('f11.jpeg', .38), ('f12.jpeg', .4), ('f9.jpeg', .5), ('f15.jpeg', .4),
+         ('f18.jpeg', .38), ('f23.jpeg', .38), ('f24.jpeg', .5), ('f17.jpeg', .45)]
+pos = [(2, 0), (3, 0), (2, 1), (3, 1), (0, 2), (1, 2), (2, 2), (3, 2), (0, 3), (1, 3), (2, 3), (3, 3)]
+for (n, fy), (c, r) in zip(small, pos): cell(n, c, r, fy=fy)
 # footer
 d.rectangle((0, 1278 * S, W * S, H * S), fill=YEL)
 text(M, 1314, 'FYS', F(900, 52 * S), BLK, 'lm')
