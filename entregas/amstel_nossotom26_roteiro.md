@@ -1,29 +1,37 @@
-# Reels Amstel × Nosso Tom 26 anos — Pelas Ruas de Belém
+# Reels Amstel — Nosso Tom Pelas Ruas, com Amstel (v2)
 
-**Formato:** 9:16 · 1080×1920 · 30fps · 25,3s · cortes no tempo da música (90 BPM)
-**Objetivo:** alcance + envios por DM (marcar amigos / quem foi ao evento)
-**Capa:** primeiro frame (palco + "BELÉM BRINDOU / OS 26 ANOS DO NOSSO TOM")
+**Formato:** 9:16 · 1080×1920 · 30fps · 58,6s · cortes no tempo da música (90 BPM)
+**Objetivo:** mostrar como foi o evento + envios por DM (quem foi marca quem estava junto)
+**Capa:** primeiro frame (palco + "NOSSO TOM / PELAS RUAS / COM AMSTEL")
 
 | Tempo | Imagem | Texto na tela |
 |---|---|---|
-| 0,0–2,7s | Foto 4 – palco com painel "Pelas ruas de Belém" (zoom in) | BELÉM BRINDOU / OS 26 ANOS DO NOSSO TOM |
-| 2,7–5,3s | Drone – portal "Pelas ruas de Belém" (câmera lenta) | PELAS RUAS / DE BELÉM |
-| 5,3–8,0s | Vídeo do palco à noite + áudio ao vivo de fundo | O SAMBA QUE VEM / DA AMAZÔNIA |
-| 8,0–10,0s | Fotos 10 + WhatsApp (público dançando) | A CIDADE INTEIRA / NO PÉ |
-| 10,0–12,7s | Vídeo do copo comemorativo girando | COPO COMEMORATIVO / DOS 26 ANOS |
-| 12,7–14,7s | Drone – painel Amstel "Puro Malte" | BREWED FOR / FRIENDSHIP |
-| 14,7–18,7s | Montagem no ritmo: fotos 22, 24, 36, 29, 35, 21 no painel Amstel | FEITA PRA BRINDAR / COM OS AMIGOS |
-| 18,7–20,7s | Foto 34 – fã com tatuagem do Nosso Tom | TEM FÃ QUE / LEVA NA PELE |
-| 20,7–25,3s | Encerramento vermelho Amstel: logotipo preferencial + NT | PARABÉNS, NOSSO TOM! / 26 ANOS DE SAMBA / OBRIGADO, BELÉM. / BEBA COM MODERAÇÃO / Venda e consumo proibidos para menores de 18 anos |
+| 0,0–2,7s | Foto 4 – palco com painel "Pelas ruas de Belém" | NOSSO TOM / PELAS RUAS / COM AMSTEL |
+| 2,7–6,0s | Drone – portal "Pelas ruas de Belém" chegando no palco | 26 ANOS DE SAMBA / NO PORTAL DA AMAZÔNIA |
+| 6,0–8,7s | Fotos 6 e 7 – bandeiras Amstel de dia | — |
+| 8,7–11,3s | Drone – portal Amstel com bandeiras | A FESTA COMEÇOU / AINDA DE DIA |
+| 11,3–14,0s | Drone – palco visto de cima | — |
+| 14,0–18,0s | Fotos 9, 12, 15, 13 – a noite no evento | E QUANDO / A NOITE CHEGOU... |
+| 18,0–23,3s | Foto 8 + vídeo do público com o palco | O SAMBA QUE VEM / DA AMAZÔNIA |
+| 23,3–28,7s | Vídeo do palco **com o som ao vivo da banda** | selo "AO VIVO" |
+| 28,7–32,7s | Fotos 10, 11 e WhatsApp – público dançando | A CIDADE INTEIRA / NO PÉ |
+| 32,7–38,7s | Vídeo do copo comemorativo girando | COPO COMEMORATIVO / DOS 26 ANOS |
+| 38,7–40,7s | Drone – painel Amstel "Puro Malte" | PARADA OBRIGATÓRIA / NO PAINEL AMSTEL |
+| 40,7–50,0s | Montagem no ritmo com as 23 fotos do painel (fotos sozinhas e em dupla) | FEITA PRA BRINDAR / COM OS AMIGOS |
+| 50,0–52,0s | Foto 34 – fã com tatuagem do Nosso Tom | TEM FÃ QUE / LEVA NA PELE |
+| 52,0–54,7s | Drone – vista de Belém | OBRIGADO, / BELÉM! |
+| 54,7–58,6s | Encerramento vermelho Amstel: logotipo preferencial + NT | NOSSO TOM PELAS RUAS / COM AMSTEL / PARABÉNS PELOS 26 ANOS! / BEBA COM MODERAÇÃO / Venda e consumo proibidos para menores de 18 anos |
 
-Fixos em todos os planos: selo Amstel (canto superior direito) e selo vertical "BEBA COM MODERAÇÃO" (lateral esquerda), como nas peças da marca.
+Fixos em todos os planos: selo Amstel (canto superior direito) e selo vertical "BEBA COM MODERAÇÃO" (lateral esquerda).
 
-**Trilha:** áudio da edição do drone (a partir de 16,35s), com o áudio ao vivo do palco baixinho por baixo do plano 3. Volume a −14 LUFS.
+**Material usado:** as 35 fotos e os 3 vídeos. Ficaram de fora só trechos de vídeo com glitch/desfoque do drone, quadros de transição e o começo do vídeo do palco em que aparece uma criança.
+
+**Trilha:** música da edição do drone; ela "pausa" no plano ao vivo para entrar o som real da banda e depois volta. Volume a −14 LUFS.
 
 ## Legenda sugerida
-Nosso Tom 26 anos pelas ruas de Belém: que noite, Belém! 🍻
-Teve samba da Amazônia, teve copo comemorativo, teve amigo reencontrando amigo no nosso painel. Obrigado a todo mundo que brindou com a gente no Portal da Amazônia, e parabéns, @nossotomoficial, por 26 anos fazendo a cidade sambar.
+Nosso Tom Pelas Ruas, com Amstel. 🍻
+Foi assim a festa dos 26 anos do @nossotomoficial no Portal da Amazônia: começou de dia, virou a noite no samba, teve copo comemorativo e muito amigo no nosso painel. Obrigado, Belém!
 Marca aqui quem estava com você 👇
 
-#Amstel #NossoTom #Belém #PelasRuasDeBelem #SambaDaAmazonia
+#Amstel #NossoTom #PelasRuasDeBelem #Belém #SambaDaAmazonia
 Beba com moderação. Venda e consumo proibidos para menores de 18 anos.
