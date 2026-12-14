@@ -1,4 +1,4 @@
-# Reels Amstel — Nosso Tom Pelas Ruas, com Amstel (v2)
+# Reels Amstel — Nosso Tom Pelas Ruas, com Amstel (v3)
 
 **Formato:** 9:16 · 1080×1920 · 30fps · 58,6s · cortes no tempo da música (90 BPM)
 **Objetivo:** mostrar como foi o evento + envios por DM (quem foi marca quem estava junto)
@@ -13,7 +13,7 @@
 | 11,3–14,0s | Drone – palco visto de cima | — |
 | 14,0–18,0s | Fotos 9, 12, 15, 13 – a noite no evento | E QUANDO / A NOITE CHEGOU... |
 | 18,0–23,3s | Foto 8 + vídeo do público com o palco | O SAMBA QUE VEM / DA AMAZÔNIA |
-| 23,3–28,7s | Vídeo do palco **com o som ao vivo da banda** | selo "AO VIVO" |
+| 23,3–28,7s | Vídeo do palco (vídeo inteiro, largura total) | — |
 | 28,7–32,7s | Fotos 10, 11 e WhatsApp – público dançando | A CIDADE INTEIRA / NO PÉ |
 | 32,7–38,7s | Vídeo do copo comemorativo girando | COPO COMEMORATIVO / DOS 26 ANOS |
 | 38,7–40,7s | Drone – painel Amstel "Puro Malte" | PARADA OBRIGATÓRIA / NO PAINEL AMSTEL |
@@ -26,7 +26,9 @@ Fixos em todos os planos: selo Amstel (canto superior direito) e selo vertical "
 
 **Material usado:** as 35 fotos e os 3 vídeos. Ficaram de fora só trechos de vídeo com glitch/desfoque do drone, quadros de transição e o começo do vídeo do palco em que aparece uma criança.
 
-**Trilha:** música da edição do drone; ela "pausa" no plano ao vivo para entrar o som real da banda e depois volta. Volume a −14 LUFS.
+**Trilha:** só a música da edição do drone, contínua do começo ao fim (−14 LUFS).
+
+**v3:** vídeos do drone, do palco e do painel aparecem inteiros (16:9, largura total da tela, sem recorte quadrado); redimensionamento Lanczos e cor marcada como BT.709 para não lavar no celular/Instagram.
 
 ## Legenda sugerida
 Nosso Tom Pelas Ruas, com Amstel. 🍻
