@@ -7,25 +7,27 @@
 <meta name="description" content="Pendure sua foto na nossa árvore e deixe um recado para o grupo.">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
-<meta name="theme-color" content="#061527">
+<meta name="theme-color" content="#23245c">
 <meta property="og:title" content="Natal dos Mais Mais">
 <meta property="og:description" content="Pendure sua foto na nossa árvore e deixe um recado para o grupo.">
 <meta property="og:image" content="https://thithivlogs.github.io/meu-planejamento/natal/capa.jpg">
 <meta property="og:type" content="website">
 <link rel="icon" href="icone.svg" type="image/svg+xml">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Figtree:wght@400;500;600;700&family=Grand+Hotel&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Figtree:wght@400;500;600;700&family=Fraunces:ital,opsz,wght,SOFT@0,9..144,400..600,100;1,9..144,400..600,100&display=swap">
+<link rel="preload" as="image" href="arte/ceu.webp">
+<link rel="preload" as="image" href="arte/estrela.webp">
 <link rel="stylesheet" href="natal.css">
 </head>
-<body class="entrada">
-<canvas id="fundo" aria-hidden="true"></canvas>
-<svg id="treno" viewBox="0 0 420 90" aria-hidden="true"><g fill="#071a2b" stroke="#071a2b" stroke-linecap="round" stroke-linejoin="round">
-  <g id="rena"><path d="M330 44c6-6 30-6 38-1l10-13c1-5 5-8 10-7l9 4c2 2 0 5-3 5l-8 1-9 17c-3 6-9 8-15 7l-18-1c-6 0-12-4-14-12z"/><path fill="none" stroke-width="3.4" d="M339 52l-9 12-9 3M345 54l-3 14-8 5M368 54l11 9 9-3M372 51l14 4 7 7M329 45l-5-3"/><path fill="none" stroke-width="2.2" d="M383 24l-5-13M380 17l-8-4M379 13l1-8M388 23l3-13M390 16l8-3M391 11l-2-7"/></g>
-  <use href="#rena" x="-88" y="7"/><use href="#rena" x="-176" y="14"/>
-  <path fill="none" stroke-width="1.6" d="M378 40Q250 52 108 62"/>
-  <path d="M22 40c9 3 13 12 26 13h32c14 0 15-14 28-18-1 16-7 35-24 37H46C28 71 18 58 22 40z"/><path fill="none" stroke-width="3.4" d="M32 84h70c12 0 17-7 14-14M48 72v12M84 72v12"/>
-  <path d="M28 44c-3-14 5-26 18-25 11 1 15 14 12 34H40z"/><path d="M66 54c-2-13 2-22 11-23 9 0 14 9 13 22zM72 30c-1-7 3-11 7-11 6 0 9 5 8 11zM73 22c2-7 9-9 14-6l-3 5zM88 40l15 9"/></g></svg>
-<canvas id="arvore" aria-label="Árvore de Natal com as fotos do grupo. Arraste para girar."></canvas>
+<body class="entrada espera ceu">
+<canvas id="cena" aria-label="Árvore de Natal em aquarela com as fotos do grupo nas bolinhas"></canvas>
+<section id="abre">
+  <p class="mao">para quem é de casa</p>
+  <p class="titulo" id="tAbre"><span class="pal"><span>Natal</span></span> <span class="pal"><span>dos</span></span><br><span class="pal"><span>Mais</span></span> <span class="pal"><span>Mais</span></span></p>
+  <p class="ital">uma árvore feita com a gente dentro</p>
+  <button id="bAbre"><svg viewBox="0 0 90 60" aria-hidden="true"><path pathLength="1" d="M8 52C22 58 50 50 58 14M46 22L59 11L68 26"/></svg><span>Toque na estrela</span></button>
+</section>
+<button id="bPula" hidden>Pular abertura</button>
 <div id="balao" hidden></div>
 
 <header>
@@ -37,13 +39,12 @@
   </nav>
 </header>
 
-<main id="cartao" class="etiqueta" aria-live="polite">
+<main id="cartao" class="carta" aria-live="polite">
   <section data-e="carregando"><h2>Acendendo as luzes</h2><p>Só um instante.</p></section>
   <section data-e="falha" hidden><h2>Sem conexão com a árvore</h2><p id="falhaTxt">Confira sua internet e tente de novo.</p><button class="cheio" id="bDeNovo">Tentar de novo</button></section>
   <section data-e="banco" hidden><h2>Falta ligar o banco</h2><p>Quem cuida do site faz isto uma vez só:</p><ol><li>Copie o código.</li><li>Abra o SQL Editor do Supabase, cole e clique em <b>Run</b>.</li><li>Volte aqui e toque em “Já fiz”.</li></ol><button class="cheio" id="bCopiaSql">Copiar o código</button><a class="claro" id="aSql" target="_blank" rel="noopener">Abrir o SQL Editor</a><button class="texto" id="bJaFiz">Já fiz</button></section>
   <section data-e="criar" hidden><form id="fCriar"><h2>Crie a palavra do grupo</h2><p>Só entra quem tiver essa palavra. O link de convite já leva ela junto, então ninguém precisa digitar.</p><label for="novaPalavra">Palavra do grupo</label><input id="novaPalavra" required minlength="6" maxlength="60" autocomplete="off" autocapitalize="none" placeholder="Pelo menos 6 letras"><button class="cheio">Criar</button><p class="erro" role="alert"></p></form></section>
   <section data-e="palavra" hidden><form id="fPalavra"><h2>Qual é a palavra do grupo?</h2><p>Se você não sabe, peça o link de convite para quem te chamou.</p><label for="palavra">Palavra do grupo</label><input id="palavra" required maxlength="60" autocomplete="off" autocapitalize="none"><button class="cheio">Entrar</button><p class="erro" role="alert"></p></form></section>
-  <section data-e="volta" hidden><h2 id="oi"></h2><p id="resumo"></p><button class="cheio" id="bEntrar">Entrar na festa</button></section>
   <section data-e="forma" hidden><form id="fBola">
     <h2 id="tForma">Pendure sua bolinha</h2>
     <div class="foto"><div class="recorte"><canvas id="recorte" width="768" height="768" aria-label="Prévia da sua bolinha. Arraste para ajustar a foto."></canvas></div>
@@ -74,8 +75,17 @@
   </form>
 </aside>
 
-<dialog id="dBola" class="etiqueta" aria-labelledby="dNome"><button class="redondo fecha" aria-label="Fechar"><svg><use href="#i-x"/></svg></button><img id="dFoto" alt=""><h2 id="dNome"></h2><p id="dMsg"></p><small id="dData"></small><div class="linha"><button class="redondo" id="dAntes" aria-label="Bolinha anterior"><svg><use href="#i-volta"/></svg></button><button class="texto" id="dEdita">Editar</button><button class="texto" id="dApaga">Apagar</button><button class="redondo" id="dDepois" aria-label="Próxima bolinha"><svg><use href="#i-segue"/></svg></button></div></dialog>
-<dialog id="dFotoGrande"><button class="redondo fecha" aria-label="Fechar"><svg><use href="#i-x"/></svg></button><img alt=""><p></p></dialog>
+<dialog id="dBola" tabindex="-1" aria-labelledby="dNome"><div class="veu"></div><button class="redondo fecha" aria-label="Fechar"><svg><use href="#i-x"/></svg></button><div id="palco"></div>
+  <div class="dizeres"><h2 id="dNome"></h2><p id="dMsg"></p><small id="dData"></small>
+  <div class="linha"><button class="redondo" id="dAntes" aria-label="Bolinha anterior"><svg><use href="#i-volta"/></svg></button><span id="dConta"></span><button class="redondo" id="dDepois" aria-label="Próxima bolinha"><svg><use href="#i-segue"/></svg></button></div>
+  <div class="donos"><button class="texto" id="dEdita">Editar</button><button class="texto" id="dApaga">Apagar</button></div></div></dialog>
+<dialog id="dCarta" tabindex="-1" aria-labelledby="cTitulo"><div class="veu"></div><button class="redondo fecha" aria-label="Fechar"><svg><use href="#i-x"/></svg></button>
+  <div class="envelope"><i class="costas"></i><i class="aba"></i><article><h2 id="cTitulo"></h2><p id="cTexto"></p><p class="mao" id="cAssina"></p><button class="cheio" id="cBotao"></button></article><i class="bolso"></i><i class="lacre"></i></div></dialog>
+<dialog id="dEstrela" tabindex="-1" aria-labelledby="eTitulo"><div class="veu"></div><button class="redondo fecha" aria-label="Fechar"><svg><use href="#i-x"/></svg></button>
+  <div class="astro"><i class="raios"></i><img src="arte/estrela.webp" alt=""></div><h2 id="eTitulo">Falta pouco</h2>
+  <div class="relogio"><div><span id="eD"></span>dias</div><div><span id="eH"></span>horas</div><div><span id="eM"></span>min</div><div><span id="eS"></span>seg</div></div>
+  <button id="bLuva" aria-label="Abrir a carta do Papai Noel"><img src="arte/luva.webp" alt=""></button></dialog>
+<dialog id="dFotoGrande" tabindex="-1"><button class="redondo fecha" aria-label="Fechar"><svg><use href="#i-x"/></svg></button><img alt=""><p></p></dialog>
 <div id="aviso" role="status"></div>
 
 <svg hidden><defs>

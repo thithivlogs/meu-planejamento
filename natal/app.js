@@ -1,4 +1,5 @@
-import { criarCena, criarFundo, pintarBolinha, corDe } from './cena.js';
+import { criarCena, pintarBolinha, corDe } from './cena.js';
+import { dizer, abrir, fechar, bolona, recolhe, envelope, fechaEnvelope, rolar, surpresa, espera } from './magia.js';
 import * as som from './som.js';
 
 const $ = id => document.getElementById(id), cfg = window.APP_CONFIG || {}, corpo = document.body;
@@ -24,7 +25,9 @@ const FALAS = {
   devagar: 'Muitas mensagens seguidas. Espere um minutinho.', nao_pode: 'Só quem criou pode apagar isso.', banco: 'O banco ainda não foi preparado.', rede: 'Sem conexão. Confira a internet e tente de novo.'
 };
 const falar = e => FALAS[e.message] || 'Algo não funcionou. Tente de novo.';
+const demo = new URLSearchParams(location.search).has('previa') ? import('./previa.js') : null;
 async function rpc(nome, dados = {}) {
+  if (demo) return (await demo).rpc(nome, dados);
   let r; const c = new AbortController(), t = setTimeout(() => c.abort(), 45000);
   try {
     r = await fetch(`${cfg.supabaseUrl}/rest/v1/rpc/${nome}`, { method: 'POST', signal: c.signal, headers: { apikey: cfg.supabaseAnonKey, 'Content-Type': 'application/json' }, body: JSON.stringify(dados) });
@@ -51,20 +54,29 @@ const foto = (id, alt) => { const i = el('img', { alt }); i.dataset.m = id; olho
 const abre = src => new Promise((ok, nao) => { const i = new Image(); i.onload = () => ok(i); i.onerror = () => nao(Error('arquivo_invalido')); i.src = src; });
 
 // ---------- cena ----------
-let cena;
-try { cena = criarCena($('arvore'), criarFundo($('fundo'))); }
-catch (e) { console.error(e); const f = criarFundo($('fundo')); f(); cena = new Proxy({}, { get: (_, k) => k === 'tem' ? () => true : () => null }); setTimeout(() => avisar('Este aparelho não mostra a árvore em 3D, mas a conversa e os recados funcionam.'), 1500); }
+const cena = await criarCena($('cena')).catch(e => { console.error(e); return null; });
+if (!cena) { $('tAbre').textContent = 'A árvore não carregou'; corpo.classList.remove('espera'); $('bAbre').lastElementChild.textContent = 'Tentar de novo'; $('bAbre').onclick = () => location.reload(); await new Promise(() => {}); }
+// Diz à cena em que pedaço da tela a árvore deve caber.
 function ajeita() {
-  const p = $('cartao').getBoundingClientRect(), L = innerWidth, A = innerHeight;
-  if (corpo.classList.contains('entrada')) eLargo() ? cena.deslocar(-(L - p.left) / 2 + 20, 0) : (z => cena.deslocar(0, -(A - (p.top + 50)) / 2 - 4, z))(Math.max(.4, Math.min(1, (p.top - 40) / (A * (L / A < .62 ? L / A * 1.62 : 1)))));
-  else if (aba) eLargo() ? cena.deslocar(-215, 0) : cena.deslocar(0, -A * .37, .42);
-  else cena.deslocar(0, eLargo() ? -26 : -8, eLargo() ? .94 : 1);
-  $('barra').style.left = aba && eLargo() ? `calc(50% - 215px)` : '';
+  const p = { left: $('cartao').offsetLeft, top: $('cartao').offsetTop }, L = innerWidth, A = innerHeight, g = eLargo();
+  if (corpo.classList.contains('caindo') || corpo.classList.contains('ceu')) cena.quadro(0, A * .1, L, A * .9);
+  else if (corpo.classList.contains('entrada')) g ? cena.quadro(0, 70, p.left + 10, A - 34) : cena.quadro(0, 14, L, Math.max(150, p.top + 14));
+  else if (aba) g ? cena.quadro(0, 86, L - 430, A - 92) : cena.quadro(0, 8, L, Math.max(120, A - $('painel').offsetHeight - 6));
+  else cena.quadro(0, g ? 52 : 104, L, A - (g ? 88 : 92));
+  $('barra').style.left = aba && g ? `calc(50% - 215px)` : '';
 }
-addEventListener('resize', ajeita);
+addEventListener('resize', ajeita); new ResizeObserver(ajeita).observe($('cartao'));
+
+// ---------- abertura ----------
+let abriu; const abertura = new Promise(ok => abriu = ok);
+async function descer() {
+  if (!cena.noCeu()) return; corpo.classList.replace('ceu', 'caindo'); som.ligar(); if (musicaOn) musica(true); som.queda(); setTimeout(() => $('bPula').hidden = !corpo.classList.contains('caindo'), 900);
+  await cena.descer(); corpo.classList.remove('caindo'); $('bPula').hidden = true; abriu(); requestAnimationFrame(ajeita);
+}
+cena.aoPousar(() => som.magia()); $('bPula').onclick = () => cena.pular(); $('bAbre').onclick = descer;
 
 function avisar(t) { const a = $('aviso'); a.textContent = t; a.classList.add('ve'); clearTimeout(avisar.t); avisar.t = setTimeout(() => a.classList.remove('ve'), 4200); }
-function etapa(n) { document.querySelectorAll('#cartao section').forEach(s => s.hidden = s.dataset.e !== n); corpo.classList.add('entrada'); requestAnimationFrame(ajeita); }
+function etapa(n) { document.querySelectorAll('#cartao section').forEach(s => s.hidden = s.dataset.e !== n); $('cartao').scrollTop = 0; corpo.classList.add('entrada'); requestAnimationFrame(ajeita); }
 
 // ---------- novidades ----------
 let puxando = null;
@@ -82,7 +94,7 @@ async function puxarNovas() {
   for (const e of chegaram) {
     if (e.apagado) { cena.tirar(e.id); continue; }
     const novo = !cena.tem(e.id) && !primeira;
-    midia(e.foto).then(abre).then(i => { const a = enfeites.get(e.id); if (a.apagado || a.foto !== e.foto) return; cena.por(e.id, i, novo && dentro); if (novo && dentro) { som.magia(); if (e.id !== meuNovo) avisar(`${e.nome} acabou de pendurar a bolinha!`); } }).catch(() => {});
+    midia(e.foto).then(abre).then(i => { const a = enfeites.get(e.id); if (a.apagado || a.foto !== e.foto) return; const voa = novo && dentro, minha = e.id === meuNovo; cena.por(e.id, i, voa, minha ? origem : null).then(() => { if (!voa) return; som.magia(); avisar(minha ? 'Sua bolinha está na árvore!' : `${e.nome} acabou de pendurar a bolinha!`); if (minha) cena.nevasca(); }); }).catch(() => {});
   }
   primeira = false; $('bMinha').lastElementChild.textContent = eu ? 'Minha bolinha' : 'Pendurar'; $('bMinha').querySelector('use').setAttribute('href', eu ? '#i-bola' : '#i-mais'); $('bPrecisa').hidden = !!eu; $('escrever').hidden = !eu || !!grav; conta();
 }
@@ -152,7 +164,7 @@ function painel(q) {
 document.querySelectorAll('[data-aba]').forEach(b => b.onclick = () => painel(aba === b.dataset.aba && b.closest('#barra') ? null : b.dataset.aba));
 $('bFecha').onclick = () => painel(null);
 addEventListener('keydown', e => { if (e.key === 'Escape' && aba && !document.querySelector('dialog[open]')) painel(null); });
-function grande(m) { const d = $('dFotoGrande'), i = d.querySelector('img'); i.removeAttribute('src'); i.alt = `Foto de ${nomeDe(m.autor)}`; midia(m.midia).then(u => i.src = u).catch(e => avisar(falar(e))); d.querySelector('p').textContent = nomeDe(m.autor) + (m.texto ? `: ${m.texto}` : ''); d.showModal(); }
+function grande(m) { const d = $('dFotoGrande'), i = d.querySelector('img'); i.removeAttribute('src'); i.alt = `Foto de ${nomeDe(m.autor)}`; midia(m.midia).then(u => i.src = u).catch(e => avisar(falar(e))); d.querySelector('p').textContent = nomeDe(m.autor) + (m.texto ? `: ${m.texto}` : ''); abrir(d); }
 
 let colado = true; $('lista').addEventListener('scroll', e => { const L = e.target; colado = L.scrollHeight - L.scrollTop - L.clientHeight < 60; });
 $('lista').addEventListener('load', () => { if (colado) $('lista').scrollTop = 1e9; }, true);
@@ -204,12 +216,13 @@ function recorta() {
   rec.x = Math.max(-(W - LADO) / 2, Math.min((W - LADO) / 2, rec.x)); rec.y = Math.max(-(H - LADO) / 2, Math.min((H - LADO) / 2, rec.y));
   const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, LADO, LADO); g.drawImage(i, (LADO - W) / 2 + rec.x, (LADO - H) / 2 + rec.y, W, H); return c;
 }
-const previa = () => pintarBolinha(gR, recorta(), eu && editando ? corDe(eu) : 1, 768);
-$('arquivo').onchange = async e => { const a = e.target.files[0]; e.target.value = ''; if (!a) return; try { rec.img = await abre(URL.createObjectURL(a)); Object.assign(rec, { x: 0, y: 0, z: 1, nova: true }); $('zoom').value = 1; $('ajuste').hidden = false; $('tFoto').textContent = 'Trocar foto'; previa(); ajeita(); } catch { $('fBola').querySelector('.erro').textContent = 'Não deu para abrir essa foto. Tente uma em JPG ou PNG.'; } };
-$('zoom').oninput = e => { rec.z = +e.target.value; rec.nova = true; previa(); };
+let origem = null, abrindo = 0; const corPrevia = () => eu && editando ? corDe(eu) : 0, previa = () => pintarBolinha(gR, recorta(), corPrevia(), 768);
+function revela() { const eu = ++abrindo, t0 = performance.now(), f = recorta(); (function p(t) { if (eu !== abrindo) return; const k = Math.min(1, Math.max(0, (t - t0) / 1200)); pintarBolinha(gR, f, corPrevia(), 768, k * k * (3 - 2 * k)); if (k < 1) requestAnimationFrame(p); })(t0); }
+$('arquivo').onchange = async e => { const a = e.target.files[0]; e.target.value = ''; if (!a) return; try { rec.img = await abre(URL.createObjectURL(a)); Object.assign(rec, { x: 0, y: 0, z: 1, nova: true }); $('zoom').value = 1; $('ajuste').hidden = false; $('tFoto').textContent = 'Trocar foto'; $('fBola').querySelector('.erro').textContent = ''; revela(); } catch { $('fBola').querySelector('.erro').textContent = 'Não deu para abrir essa foto. Tente uma em JPG ou PNG.'; } };
+$('zoom').oninput = e => { abrindo++; rec.z = +e.target.value; rec.nova = true; previa(); };
 let pega = null; const cv = $('recorte');
 cv.onpointerdown = e => { if (!rec.img) return $('arquivo').click(); pega = [e.clientX, e.clientY]; cv.setPointerCapture(e.pointerId); };
-cv.onpointermove = e => { if (!pega) return; const k = LADO / (cv.clientWidth * .54); rec.x += (e.clientX - pega[0]) * k; rec.y += (e.clientY - pega[1]) * k; pega = [e.clientX, e.clientY]; rec.nova = true; previa(); };
+cv.onpointermove = e => { if (!pega) return; const k = LADO / (cv.clientWidth * .67); rec.x += (e.clientX - pega[0]) * k; rec.y += (e.clientY - pega[1]) * k; pega = [e.clientX, e.clientY]; rec.nova = true; abrindo++; previa(); };
 cv.onpointerup = cv.onpointercancel = () => pega = null;
 async function formulario(edita) {
   editando = edita; painel(null); $('tForma').textContent = edita ? 'Sua bolinha' : 'Pendure sua bolinha'; $('bPendurar').textContent = edita ? 'Salvar' : 'Pendurar na árvore'; $('bEspiar').textContent = dentro ? 'Voltar para a árvore' : 'Só dar uma olhada'; $('fBola').querySelector('.erro').textContent = '';
@@ -222,7 +235,7 @@ $('fBola').onsubmit = async e => {
   som.ligar(); b.disabled = true; const txt = b.textContent; b.textContent = 'Só um instante';
   try {
     const f = !editando || rec.nova ? recorta()?.toDataURL('image/jpeg', .84) : null, r = await doGrupo('mm_enfeitar', { p_nome: n, p_mensagem: m, p_foto: f || null });
-    if (!editando) meuNovo = r.id; entrar(); await novidades(); await novidades(); if (editando) avisar('Bolinha atualizada.'); else { setTimeout(() => cena.nevasca(), 2300); setTimeout(() => avisar('Sua bolinha está na árvore!'), 2600); }
+    if (!editando) { meuNovo = r.id; resta = 7; const b = cv.getBoundingClientRect(); origem = { x: b.left + b.width / 2, y: b.top + b.height / 2, r: b.width * .4 }; } entrar(); await novidades(); await novidades(); if (editando) avisar('Bolinha atualizada.');
     editando = false; e.target.reset(); rec.img = null; $('ajuste').hidden = true; $('tFoto').textContent = 'Escolher foto';
   } catch (x) { erro.textContent = falar(x); } finally { b.disabled = false; b.textContent = txt; }
 };
@@ -231,8 +244,8 @@ $('bEspiar').onclick = () => { som.ligar(); entrar(); };
 // ---------- entrada ----------
 let musicaOn = guarda.ler('mm-som') !== '0';
 function musica(v) { musicaOn = v; som.musicaLigada(v); $('bSom').ariaPressed = v; $('bSom').querySelector('use').setAttribute('href', v ? '#i-som' : '#i-mudo'); $('bSom').ariaLabel = v ? 'Desligar a música' : 'Ligar a música'; guarda.por('mm-som', v ? '1' : '0'); }
-function entrar() { corpo.classList.remove('entrada'); if (!dentro) { dentro = true; if (musicaOn) musica(true); } ajeita(); }
-$('bEntrar').onclick = entrar; $('bSom').onclick = () => musica($('bSom').ariaPressed !== 'true'); $('bNeve').onclick = () => { som.ligar(); som.magia(); cena.nevasca(); };
+function entrar() { corpo.classList.remove('entrada'); if (!dentro) dentro = true; ajeita(); conta(); }
+ $('bSom').onclick = () => musica($('bSom').ariaPressed !== 'true'); $('bNeve').onclick = () => { som.ligar(); som.magia(); cena.nevasca(); };
 $('bMinha').onclick = () => { if (!eu) return formulario(false); painel(null); mostrar(eu); };
 $('bConvite').onclick = async () => {
   if (!palavra || !rev && primeira) return avisar('Entre no grupo primeiro.'); const url = `${location.origin}${location.pathname}#g=${encodeURIComponent(palavra)}`, text = 'Vem pendurar sua foto na árvore do Natal dos Mais Mais!';
@@ -242,9 +255,9 @@ $('bConvite').onclick = async () => {
 async function comecar() {
   etapa('carregando');
   try {
-    if (!palavra) return etapa((await rpc('mm_estado')).criado ? 'palavra' : 'criar');
-    await novidades(); guarda.por('mm-palavra', palavra);
-    if (eu) { const n = vivos().length; $('oi').textContent = `Que bom te ver, ${enfeites.get(eu).nome}`; $('resumo').textContent = n === 1 ? 'Sua bolinha é a primeira da árvore. Chame o resto do grupo!' : `A árvore já tem ${n} bolinhas.`; etapa('volta'); } else formulario(false);
+    if (!palavra && !demo) return etapa((await rpc('mm_estado')).criado ? 'palavra' : 'criar');
+    await novidades(); if (!demo) guarda.por('mm-palavra', palavra);
+    if (eu) { const n = vivos().length; await abertura; entrar(); avisar(n === 1 ? `Que bom te ver, ${enfeites.get(eu).nome}! Chame o resto do grupo.` : `Que bom te ver, ${enfeites.get(eu).nome}! A árvore já tem ${n} bolinhas.`); } else formulario(false);
   } catch (e) {
     if (e.message === 'palavra_errada') { try { if (!(await rpc('mm_estado')).criado) return etapa('criar'); } catch {} etapa('palavra'); $('fPalavra').querySelector('.erro').textContent = falar(e); }
     else if (e.message === 'banco') etapa('banco'); else { $('falhaTxt').textContent = falar(e); etapa('falha'); }
@@ -256,33 +269,54 @@ $('fCriar').onsubmit = async e => { e.preventDefault(); const v = $('novaPalavra
 $('aSql').href = `https://supabase.com/dashboard/project/${new URL(cfg.supabaseUrl).hostname.split('.')[0]}/sql/new`;
 const sql = fetch('banco.sql').then(r => r.ok ? r.text() : '').catch(() => '');
 $('bCopiaSql').onclick = async () => { try { const t = await sql; if (!t) throw 0; await navigator.clipboard.writeText(t); avisar('Código copiado.'); } catch { avisar('Não deu para copiar. O código está no arquivo natal/banco.sql.'); } };
-addEventListener('hashchange', () => { if (doLink()) { guarda.por('mm-palavra', palavra); location.reload(); } });
+addEventListener('hashchange', () => { if (doLink()) { if (!demo) guarda.por('mm-palavra', palavra); location.reload(); } });
 
-// ---------- cartão da bolinha e balões ----------
-function mostrar(id) {
-  const e = enfeites.get(id); if (!e || e.apagado) return; atual = id; if (!eLargo()) painel(null); cena.focar(id); som.toque(); $('balao').classList.remove('ve');
-  $('dFoto').removeAttribute('src'); $('dFoto').alt = `Foto de ${e.nome}`; midia(e.foto).then(u => { if (atual === id) $('dFoto').src = u; }).catch(() => {});
-  $('dNome').textContent = e.nome; $('dMsg').textContent = e.mensagem; $('dData').textContent = `Pendurada em ${new Date(e.criado).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })}`;
-  $('dEdita').hidden = id !== eu; $('dApaga').hidden = id !== eu && !dono; const so = vivos().length < 2; $('dAntes').style.visibility = $('dDepois').style.visibility = so ? 'hidden' : '';
-  const d = $('dBola'); if (!d.open) setTimeout(() => { if (atual === id && !d.open) d.showModal(); }, 650);
+// ---------- bolinha de perto ----------
+function mostrar(id, lado = 0) {
+  const e = enfeites.get(id), d = $('dBola'), v = vivos(); if (!e || e.apagado || d.classList.contains('sai')) return; atual = id; if (aba) painel(null); som.toque(); $('balao').classList.remove('ve');
+  const de = cena.posTela(id), so = v.length < 2; cena.focar(id); abrir(d); clearTimeout(mostrar.t); mostrar.t = setTimeout(() => som.revela(), 850);
+  bolona($('palco'), e, midia(e.foto).then(abre), lado ? null : de || { x: innerWidth / 2, y: innerHeight, r: 20 }, lado);
+  $('dNome').textContent = e.nome; $('dNome').style.animation = 'none'; $('dNome').offsetWidth; $('dNome').style.animation = ''; dizer($('dMsg'), e.mensagem, lado ? 500 : 750); $('dData').textContent = `Pendurada em ${new Date(e.criado).toLocaleDateString('pt-BR', { day: 'numeric', month: 'long' })}`;
+  $('dConta').textContent = `${v.findIndex(x => x.id === id) + 1} de ${v.length}`; $('dEdita').hidden = id !== eu; $('dApaga').hidden = id !== eu && !dono; $('dAntes').style.visibility = $('dDepois').style.visibility = so ? 'hidden' : ''; desarma();
 }
-const vizinha = s => { const v = vivos(), i = v.findIndex(e => e.id === atual); mostrar(v[(i + s + v.length) % v.length].id); };
+const desarma = () => { delete $('dApaga').dataset.armado; $('dApaga').textContent = 'Apagar'; };
+const vizinha = s => { const v = vivos(), i = v.findIndex(e => e.id === atual); if (v.length > 1) mostrar(v[(i + s + v.length) % v.length].id, s); };
+async function fechaBola() { const d = $('dBola'); if (!d.open || d.classList.contains('sai')) return; const p = atual && cena.posTela(atual); clearTimeout(mostrar.t); cena.desfocar(); recolhe(p); await fechar(d); }
 $('dAntes').onclick = () => vizinha(-1); $('dDepois').onclick = () => vizinha(1);
-$('dEdita').onclick = () => { $('dBola').close(); formulario(true); }; $('dApaga').onclick = e => { const id = atual; if (e.target.dataset.armado) { $('dBola').close(); return apagar('enfeite', id); } e.target.dataset.armado = 1; e.target.textContent = 'Apagar mesmo?'; };
-$('dBola').onclose = () => { atual = null; delete $('dApaga').dataset.armado; $('dApaga').textContent = 'Apagar'; cena.desfocar(); };
-document.querySelectorAll('dialog').forEach(d => d.onclick = e => { if (e.target === d || e.target.closest('.fecha')) d.close(); });
-cena.aoTocar(id => { if (!dentro || corpo.classList.contains('entrada')) return; if (id) mostrar(id); else if (aba && !eLargo()) painel(null); });
+$('dEdita').onclick = async () => { await fechaBola(); formulario(true); }; $('dApaga').onclick = async e => { const id = atual; if (e.target.dataset.armado) { await fechaBola(); return apagar('enfeite', id); } e.target.dataset.armado = 1; e.target.textContent = 'Apagar mesmo?'; };
+$('dBola').onclose = () => { atual = null; desarma(); };
+let dedo = null; $('dBola').addEventListener('pointerdown', e => dedo = e.clientX); $('dBola').addEventListener('pointerup', e => { const d = dedo == null ? 0 : e.clientX - dedo; dedo = null; if (Math.abs(d) > 55) vizinha(d < 0 ? 1 : -1); });
+$('dBola').addEventListener('keydown', e => { if (e.key === 'ArrowRight') vizinha(1); if (e.key === 'ArrowLeft') vizinha(-1); });
+
+// ---------- presentes e estrela ----------
+function presente(i) {
+  if ($('dCarta').open) return; cena.presente(i, true); som.magia(); const s = surpresa(i, vivos().filter(e => e.id !== eu).map(e => e.nome)), de = cena.posPresente(i);
+  setTimeout(() => envelope({ de, ...s, aoFechar: () => cena.presente(i, false), acao: async () => { if (!eu) return formulario(false); painel('conversa'); if (s.tipo === 'texto') { campo.placeholder = s.texto; campo.focus(); } else { const b = s.tipo === 'foto' ? document.querySelector('label[for=fotoChat]') : $('bGrava'); b.classList.add('chama'); setTimeout(() => b.classList.remove('chama'), 5000); } } }), 420);
+}
+function abreEstrela() { som.magia(); conta(); setTimeout(() => abrir($('dEstrela')), 380); }
+$('bLuva').onclick = async () => {
+  const r = $('bLuva').getBoundingClientRect(), n = vivos().map(e => e.nome), lista = n.length > 1 ? n.slice(0, -1).join(', ') + ' e ' + n.at(-1) : n[0]; await fechar($('dEstrela'));
+  envelope({ de: { x: r.left + r.width * .3, y: r.top + r.height / 2 }, titulo: 'Papai Noel mandou avisar', texto: lista ? `Conferi a lista duas vezes. Este ano ${n.length > 1 ? 'se comportaram' : 'se comportou'}, mais ou menos: ${lista}. O presente de vocês já chegou, é ter esse grupo.` : 'A lista dos Mais Mais ainda está em branco. Pendure a primeira bolinha!', assina: 'com carinho, P. Noel' });
+};
+const some = d => d.id === 'dBola' ? fechaBola() : d.id === 'dCarta' ? fechaEnvelope() : fechar(d);
+document.querySelectorAll('dialog').forEach(d => { d.oncancel = e => { e.preventDefault(); some(d); }; d.onclick = e => { if (e.target === d || e.target.closest('.fecha') || e.target.className === 'veu') some(d); }; });
+cena.aoTocar((o, q) => {
+  if (o === 'ceu') return descer(); if (!dentro || corpo.classList.contains('entrada') || corpo.classList.contains('caindo')) return; if (aba && !eLargo()) return painel(null);
+  if (o === 'bola') mostrar(q); if (o === 'presente') presente(q); if (o === 'estrela') abreEstrela(); if (o === 'vazia') { som.toque(); avisar(eu ? 'Essa ainda espera por alguém. Convide mais um amigo!' : 'Essa bolinha pode ser a sua. Toque em Pendurar.'); } if (o === 'vale') som.toque();
+});
 
 let falando = null, resta = 3;
 cena.aCadaQuadro(dt => {
-  const b = $('balao'); resta -= dt; const pode = dentro && !corpo.classList.contains('entrada') && !atual && !(aba && !eLargo());
-  if (falando) { const p = cena.posTela(falando); if (!p || p.frente < .5 || resta < 0 || !pode) { b.classList.remove('ve'); falando = null; resta = 1.6; } else { const w = b.offsetWidth, x = Math.max(10, Math.min(innerWidth - w - 10, p.x - w / 2)); b.style.setProperty('--px', Math.max(18, Math.min(w - 18, p.x - x)) + 'px'); b.style.transform = `translate(${x}px,${Math.max(80, p.y - p.r * 1.75 - b.offsetHeight)}px)`; } }
-  else if (resta < 0 && pode) { const id = cena.daVez(Math.random() * 3 | 0) || cena.daVez(0), e = enfeites.get(id); if (e) { falando = id; resta = 5.5; b.hidden = false; b.replaceChildren(el('b', { textContent: e.nome }), el('span', { textContent: e.mensagem })); b.classList.add('ve'); } else resta = 1; }
+  const b = $('balao'); resta -= dt; const pode = dentro && !corpo.classList.contains('entrada') && !document.querySelector('dialog[open]') && cena.pronta() && !(aba && !eLargo());
+  if (falando) { const p = cena.posTela(falando); if (!p || resta < 0 || !pode) { b.classList.remove('ve'); falando = null; resta = 1.6; } else { const w = b.offsetWidth, x = Math.max(10, Math.min(innerWidth - w - 10, p.x - w / 2)); b.style.setProperty('--px', Math.max(18, Math.min(w - 18, p.x - x)) + 'px'); b.style.translate = `${x}px ${Math.max(eLargo() ? 84 : 112, p.y - p.r * 1.3 - 14 - b.offsetHeight)}px`; b.classList.add('ve'); } }
+  else if (resta < 0 && pode) { const id = cena.daVez(Math.random() * 3 | 0) || cena.daVez(0), e = enfeites.get(id); if (e) { falando = id; resta = 5.5; b.hidden = false; b.replaceChildren(el('b', { textContent: e.nome }), el('span', { textContent: e.mensagem })); } else resta = 1; }
 });
 
 let festejou = false;
 function conta() {
-  const a = new Date(), y = a.getFullYear(), alvo = new Date(y, 11, 25), c = $('conta'); if (a.getMonth() === 11 && a.getDate() >= 25) { c.textContent = a.getDate() === 25 ? 'Feliz Natal, Mais Mais!' : 'Boas festas, Mais Mais!'; if (a.getDate() === 25 && dentro && !festejou) { festejou = true; cena.festa(); som.magia(); } return; }
-  const s = Math.floor((alvo - a) / 1000), d = Math.floor(s / 86400), p = n => String(n).padStart(2, '0'); c.textContent = `Natal em ${d ? d + (d > 1 ? ' dias e ' : ' dia e ') : ''}${p(Math.floor(s / 3600) % 24)}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`;
+  const a = new Date(), y = a.getFullYear(), alvo = new Date(y, 11, 25), c = $('conta'); if (a.getMonth() === 11 && a.getDate() >= 25) { c.textContent = a.getDate() === 25 ? 'Feliz Natal, Mais Mais!' : 'Boas festas, Mais Mais!'; $('eTitulo').textContent = c.textContent; document.querySelector('.relogio').hidden = true; if (a.getDate() === 25 && dentro && cena.pronta() && !festejou) { festejou = true; cena.festa(); som.magia(); } return; }
+  const s = Math.floor((alvo - a) / 1000), d = Math.floor(s / 86400), p = n => String(n).padStart(2, '0'); [['eD', d], ['eH', Math.floor(s / 3600) % 24], ['eM', Math.floor(s / 60) % 60], ['eS', s % 60]].forEach(([k, v]) => rolar($(k), v)); $('eTitulo').textContent = d ? 'Falta pouco' : 'É logo mais'; c.textContent = `Natal em ${d ? d + (d > 1 ? ' dias e ' : ' dia e ') : ''}${p(Math.floor(s / 3600) % 24)}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`;
 }
-conta(); setInterval(conta, 1000); botoes(); comecar();
+conta(); setInterval(conta, 1000); botoes(); ajeita(); comecar();
+await document.fonts?.ready.catch(() => {}); await espera(150); corpo.classList.remove('espera');
+if (demo) avisar('Demonstração com amigos de mentirinha. Nada aqui fica salvo.');

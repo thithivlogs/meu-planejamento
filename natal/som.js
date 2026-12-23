@@ -68,5 +68,7 @@ const fx = f => { if (ctx?.state === 'running' && !baixo) f(ctx.currentTime); };
 const PENTA = ['C6', 'D6', 'E6', 'G6', 'A6'];
 export const toque = () => fx(t => sino(hz(PENTA[Math.random() * 5 | 0]), t, .12, 1.4, saida));
 export const magia = () => fx(t => ['C5', 'E5', 'G5', 'C6', 'E6', 'G6', 'C7'].forEach((n, i) => sino(hz(n), t + .3 + i * .11, .1, 1.3, saida)));
+export const queda = () => setTimeout(() => fx(t => ['C7', 'A6', 'G6', 'E6', 'D6', 'C6', 'A5', 'G5', 'E5', 'D5', 'C5'].forEach((n, i) => sino(hz(n), t + i * .19, .055, 1.6, saida))), 60);
+export const revela = () => fx(t => ['E5', 'G5', 'C6'].forEach((n, i) => sino(hz(n), t + i * .13, .07, 1.5, saida)));
 export const chegou = () => fx(t => { sino(hz('G5'), t, .1, .7, saida); sino(hz('C6'), t + .11, .1, .9, saida); });
 document.addEventListener('visibilitychange', () => { if (ctx) document.hidden ? ctx.suspend() : ctx.resume(); });
