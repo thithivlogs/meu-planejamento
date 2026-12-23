@@ -33,3 +33,13 @@ Ao mudar o `Code.gs`, use **Implantar → Gerenciar implantações → editar �
 4. Execute `python3 -m http.server 8000` neste diretório e abra `http://localhost:8000` (Planejamento) ou `http://localhost:8000/links/` (Links).
 
 Para publicar, hospede os arquivos estáticos em HTTPS (o workflow do GitHub Pages publica a branch `main`) e configure a URL do site em Authentication → URL Configuration. O banco permanece no Supabase. A chave de `config.js` é publicável e deve ser protegida pelas regras de acesso a linhas definidas em `schema.sql`. Os relatórios podem ser vistos e exportados em CSV no aplicativo.
+
+## Natal dos Mais Mais (`/natal`)
+
+Árvore de Natal 3D do grupo: cada amigo pendura uma bolinha com foto, nome e recado, e todos conversam por texto, foto e áudio. Também tem trilha de Natal, nevasca, contagem regressiva e a aba Momentos com as fotos da conversa.
+
+- **Ligar (uma vez):** rode `natal/banco.sql` no SQL Editor do Supabase, abra `/natal/` e crie a palavra do grupo. O aparelho que cria a palavra pode apagar qualquer bolinha ou mensagem.
+- **Convidar:** o botão de convite gera um link que já leva a palavra do grupo. Quem tiver esse link entra, então mande só para o grupo.
+- **Privacidade:** as tabelas `mm_*` não têm acesso direto; leitura e escrita passam por funções que conferem a palavra. Não coloque a palavra neste repositório, que é público.
+- **Mesma pessoa, outro aparelho:** a bolinha pertence ao navegador que a criou. Em outro aparelho, a pessoa penduraria uma nova.
+- Three.js 0.170.0 (MIT) fica em `natal/vendor`. As músicas são canções tradicionais em domínio público, tocadas pelo navegador.
