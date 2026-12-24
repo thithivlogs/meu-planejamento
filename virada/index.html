@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<title>Virada do Time de Trade</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content">
+<meta name="description" content="São Luís e Belém na mesma água. Solte sua lanterna e entre em 2027 com o time.">
+<meta name="robots" content="noindex, nofollow">
+<meta name="referrer" content="no-referrer">
+<meta name="theme-color" content="#0a2a33">
+<meta property="og:title" content="Virada do Time de Trade">
+<meta property="og:description" content="São Luís e Belém na mesma água. Solte sua lanterna e entre em 2027 com o time.">
+<meta property="og:image" content="https://thithivlogs.github.io/meu-planejamento/virada/capa.jpg">
+<meta property="og:type" content="website">
+<link rel="icon" href="icone-64.png" type="image/png">
+<link rel="manifest" href="app.webmanifest">
+<link rel="apple-touch-icon" href="icone-192.png">
+<meta name="apple-mobile-web-app-title" content="Virada">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Abril+Fatface&family=Asap:ital,wght@0,400..700;1,400..700&display=swap">
+<link rel="preload" as="image" href="arte/ceu.webp">
+<link rel="preload" as="image" href="arte/lanterna0.webp">
+<link rel="stylesheet" href="virada.css?v=1">
+</head>
+<body class="entrada espera ceu">
+<canvas id="cena" aria-label="Noite de virada: São Luís e Belém de frente para a mesma água, com as lanternas do time"></canvas>
+<section id="abre">
+  <p class="titulo" id="tAbre"><span class="pal"><span>A virada</span></span><br><span class="pal"><span>do Time</span></span><br><span class="pal"><span>de Trade</span></span></p>
+  <p class="cidades"><i></i><span>São Luís e Belém</span><i></i></p>
+  <button id="bAbre"><span>Acender a lanterna</span></button>
+</section>
+<button id="bPula" hidden>Pular abertura</button>
+<div id="balao" hidden></div>
+
+<header>
+  <div><h1>Time de Trade</h1><p id="conta"></p></div>
+  <nav aria-label="Extras">
+    <button id="bSino" class="redondo" title="Avisos" aria-label="Avisos no celular" aria-pressed="false"><svg><use href="#i-sino"/></svg></button>
+    <button id="bFogos" class="redondo" title="Fogos" aria-label="Soltar fogos"><svg><use href="#i-fogos"/></svg></button>
+    <button id="bSom" class="redondo" title="Música" aria-label="Ligar a música" aria-pressed="false"><svg><use href="#i-mudo"/></svg></button>
+    <button id="bConvite" class="redondo" title="Convidar" aria-label="Copiar convite para o time"><svg><use href="#i-convite"/></svg></button>
+  </nav>
+</header>
+
+<main id="cartao" class="carta" aria-live="polite">
+  <section data-e="carregando"><h2>Acendendo as lanternas</h2><p>Só um instante.</p></section>
+  <section data-e="falha" hidden><h2>Sem conexão com a água</h2><p id="falhaTxt">Confira sua internet e tente de novo.</p><button class="cheio" id="bDeNovo">Tentar de novo</button></section>
+  <section data-e="banco" hidden><h2>Falta ligar o banco</h2><p>Quem cuida do site faz isto uma vez só:</p><ol><li>Copie o código.</li><li>Abra o SQL Editor do Supabase, cole e clique em <b>Run</b>.</li><li>Volte aqui e toque em “Já fiz”.</li></ol><button class="cheio" id="bCopiaSql">Copiar o código</button><a class="claro" id="aSql" target="_blank" rel="noopener">Abrir o SQL Editor</a><button class="texto" id="bJaFiz">Já fiz</button></section>
+  <section data-e="criar" hidden><form id="fCriar"><h2>Crie a palavra do time</h2><p>Só entra quem tiver essa palavra. O link de convite já leva ela junto, então ninguém precisa digitar.</p><label for="novaPalavra">Palavra do time</label><input id="novaPalavra" required minlength="6" maxlength="60" autocomplete="off" autocapitalize="none" placeholder="Pelo menos 6 letras"><button class="cheio">Criar</button><p class="erro" role="alert"></p></form></section>
+  <section data-e="palavra" hidden><form id="fPalavra"><h2>Qual é a palavra do time?</h2><p>Se você não sabe, peça o link de convite para quem te chamou.</p><label for="palavra">Palavra do time</label><input id="palavra" required maxlength="400" autocomplete="off" autocapitalize="none"><button class="cheio">Entrar</button><p class="erro" role="alert"></p></form></section>
+  <section data-e="forma" hidden><form id="fBola">
+    <h2 id="tForma">Solte sua lanterna</h2>
+    <div class="foto"><div class="recorte"><canvas id="recorte" width="640" height="640" aria-label="Prévia da sua lanterna. Arraste para ajustar a foto."></canvas></div>
+      <div><label class="claro botao" for="arquivo"><svg><use href="#i-foto"/></svg><span id="tFoto">Escolher foto</span></label><input type="file" id="arquivo" accept="image/*" class="oculto"><div id="ajuste" hidden><label for="zoom">Aproximar</label><input type="range" id="zoom" min="1" max="3.5" step="0.01" value="1"><small>Arraste a foto para acertar o rosto.</small></div></div></div>
+    <fieldset class="cidade"><legend>Sua cidade</legend><label><input type="radio" name="cidade" value="sl" required><span>São Luís</span></label><label><input type="radio" name="cidade" value="be"><span>Belém</span></label></fieldset>
+    <label for="nome">Seu nome</label><input id="nome" required maxlength="40" autocomplete="given-name" placeholder="Como o time te chama">
+    <label for="recado">Seu desejo para 2027</label><textarea id="recado" required maxlength="400" rows="2" placeholder="O que você quer para você ou para o time"></textarea>
+    <label for="conquista">Uma conquista de 2026 <em>se quiser</em></label><textarea id="conquista" maxlength="300" rows="2" placeholder="Pode ser do trabalho ou da vida"></textarea>
+    <small>Deixe de fora números, clientes e preços.</small>
+    <button class="cheio" id="bPendurar">Soltar na água</button><p class="erro" role="alert"></p>
+    <button type="button" class="texto" id="bEspiar">Só dar uma olhada</button></form></section>
+</main>
+
+<footer id="barra">
+  <button data-aba="conversa"><svg><use href="#i-chat"/></svg>Conversa<b id="novas" hidden></b></button>
+  <button id="bViagem"><svg><use href="#i-barco"/></svg>Nosso 2026</button>
+  <button data-aba="recados"><svg><use href="#i-recado"/></svg>Desejos</button>
+  <button id="bMinha"><svg><use href="#i-mais"/></svg><span>A minha</span></button>
+</footer>
+
+<section id="viagem" inert aria-label="Viagem pelos meses de 2026">
+  <button class="redondo fecha" id="vFecha" aria-label="Voltar para as lanternas"><svg><use href="#i-x"/></svg></button>
+  <h2 id="vMes" aria-live="polite"></h2>
+  <div id="barco"><div class="casco"><img src="arte/barco.webp" alt=""><i id="vela"></i><button id="pano" aria-label="Ver a foto da vela"></button></div></div>
+  <div class="bordo"><p id="vDiz"></p><div id="vFotos"></div><button class="cheio" id="vBota"></button><input type="file" id="fotoMes" accept="image/*" class="oculto" tabindex="-1">
+    <div class="rota"><button class="redondo" id="vAntes" aria-label="Mês anterior"><svg><use href="#i-volta"/></svg></button><div id="rota"></div><button class="redondo" id="vDepois" aria-label="Próximo mês"><svg><use href="#i-segue"/></svg></button></div></div>
+</section>
+<div id="contagem" aria-live="assertive" hidden></div>
+
+<aside id="painel" inert aria-label="Conversa e fotos do time">
+  <div class="abas" role="tablist"><button role="tab" data-aba="conversa">Conversa</button><button role="tab" data-aba="momentos">Fotos</button><button role="tab" data-aba="recados">Desejos</button><button id="bFecha" class="redondo" aria-label="Fechar"><svg><use href="#i-x"/></svg></button></div>
+  <div id="lista" class="rola" data-p="conversa" role="log" aria-label="Mensagens"></div>
+  <div id="grade" class="rola" data-p="momentos" hidden></div>
+  <div id="mural" class="rola" data-p="recados" hidden></div>
+  <form id="fChat">
+    <div id="alvo" hidden><svg><use href="#i-presente"/></svg><span id="alvoTxt"></span><button type="button" class="redondo" id="bSoltaAlvo" aria-label="Deixar a missão para depois"><svg><use href="#i-x"/></svg></button></div>
+    <div id="previa" hidden><img id="previaImg" alt="Foto escolhida"><span>Escreva uma legenda, se quiser.</span><button type="button" class="redondo" id="bTiraFoto" aria-label="Tirar a foto"><svg><use href="#i-x"/></svg></button></div>
+    <div id="gravando" hidden><button type="button" class="redondo" id="bCancela" aria-label="Descartar áudio"><svg><use href="#i-x"/></svg></button><i></i><span id="tempo">0:00</span><button type="button" class="cheio" id="bMandaAudio">Enviar áudio</button></div>
+    <div id="escrever"><label class="redondo" for="fotoChat" title="Mandar foto"><svg><use href="#i-foto"/></svg><span class="oculto">Mandar foto</span></label><input type="file" id="fotoChat" accept="image/*" class="oculto"><textarea id="texto" rows="1" maxlength="1000" placeholder="Escreva para o time" aria-label="Mensagem"></textarea><button type="button" class="redondo" id="bGrava" aria-label="Gravar áudio" title="Gravar áudio"><svg><use href="#i-mic"/></svg></button><button class="redondo vai" id="bEnvia" aria-label="Enviar" hidden><svg><use href="#i-vai"/></svg></button></div>
+    <button type="button" class="cheio" id="bPrecisa" hidden>Solte sua lanterna para conversar</button>
+  </form>
+</aside>
+
+<dialog id="dBola" tabindex="-1" aria-labelledby="dNome"><div class="veu"></div><button class="redondo fecha" aria-label="Fechar"><svg><use href="#i-x"/></svg></button><div id="palco"></div>
+  <div class="dizeres"><h2 id="dNome"></h2><p id="dMsg"></p><p id="dFeito"></p><small id="dData"></small>
+  <div class="linha"><button class="redondo" id="dAntes" aria-label="Lanterna anterior"><svg><use href="#i-volta"/></svg></button><span id="dConta"></span><button class="redondo" id="dDepois" aria-label="Próxima lanterna"><svg><use href="#i-segue"/></svg></button></div>
+  <div class="donos"><button class="texto" id="dEdita">Editar</button><button class="texto" id="dApaga">Apagar</button></div></div></dialog>
+<dialog id="dCarta" tabindex="-1" aria-labelledby="cTitulo"><div class="veu"></div><button class="redondo fecha" aria-label="Fechar"><svg><use href="#i-x"/></svg></button>
+  <img id="vidro" src="arte/garrafa.webp" alt=""><div class="papiro"><article><h2 id="cTitulo"></h2><p id="cTexto"></p><p id="cAssina"></p><button class="cheio" id="cBotao"></button><button class="texto" id="cOutra">Quero outra</button></article><i class="rolo1"></i><i class="rolo2"></i></div></dialog>
+<dialog id="dEstrela" tabindex="-1" aria-labelledby="eTitulo"><div class="veu"></div><button class="redondo fecha" aria-label="Fechar"><svg><use href="#i-x"/></svg></button>
+  <img class="placa" src="arte/2027.webp" alt="2027"><h2 id="eTitulo">Falta pouco</h2>
+  <div class="relogio"><div><span id="eD"></span>dias</div><div><span id="eH"></span>horas</div><div><span id="eM"></span>min</div><div><span id="eS"></span>seg</div></div>
+  <button class="cheio" id="bEnsaio">Ensaiar a contagem</button>
+  <button id="bFuturo"><img src="arte/garrafa.webp" alt=""><span><b>Carta para o futuro</b><small id="tFuturo">Escreva agora, leia em dezembro de 2027.</small></span></button></dialog>
+<dialog id="dEscreve" class="folha" tabindex="-1" aria-labelledby="fuTitulo"><div class="veu"></div><button class="redondo fecha" aria-label="Fechar"><svg><use href="#i-x"/></svg></button>
+  <form id="fFuturo" class="carta"><h2 id="fuTitulo">Querido eu de dezembro de 2027</h2><p id="fuDiz"></p><label for="futuro" class="oculto">Sua carta</label><textarea id="futuro" rows="8" maxlength="2000" required placeholder="O que você espera ter vivido até lá?"></textarea><button class="cheio">Fechar na garrafa</button><p class="erro" role="alert"></p></form></dialog>
+<dialog id="dMes" class="folha" tabindex="-1" aria-labelledby="mTitulo"><div class="veu"></div><button class="redondo fecha" aria-label="Fechar"><svg><use href="#i-x"/></svg></button>
+  <form id="fMes" class="carta"><h2 id="mTitulo"></h2><img id="mFoto" alt="Foto escolhida"><label for="mTexto">O que aconteceu nesse dia?</label><textarea id="mTexto" rows="2" maxlength="300"></textarea><button class="cheio">Colocar na vela</button><p class="erro" role="alert"></p></form></dialog>
+<dialog id="dFotoGrande" tabindex="-1"><button class="redondo fecha" aria-label="Fechar"><svg><use href="#i-x"/></svg></button><img alt=""><p></p><button class="texto" id="gApaga">Apagar</button></dialog>
+<div id="aviso" role="status"></div>
+
+<svg hidden><defs>
+  <symbol id="i-sino" viewBox="0 0 24 24"><path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 2h-15zM10 21h4M12 5V3"/></symbol>
+  <symbol id="i-presente" viewBox="0 0 24 24"><path d="M10 2.500h4v5c2 1 3 2.500 3 4.500v9.500H7V12c0-2 1-3.500 3-4.500zM10 5h4M9.500 14h5v4h-5z"/></symbol>
+  <symbol id="i-fogos" viewBox="0 0 24 24"><path d="M12 9V3M12 15v6M9 12H3M15 12h6M9.900 9.900 5.600 5.600M14.100 14.100l4.300 4.300M14.100 9.900l4.300-4.300M9.900 14.100l-4.300 4.300"/></symbol>
+  <symbol id="i-barco" viewBox="0 0 24 24"><path d="M3 17h18l-2.500 4h-13zM11 17V3c5 2 7.500 6 7.500 10.500H11M8.500 13.500H5L8.500 7z"/></symbol>
+  <symbol id="i-som" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/></symbol>
+  <symbol id="i-mudo" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM3 3l18 18"/></symbol>
+  <symbol id="i-convite" viewBox="0 0 24 24"><path d="M16 20v-1.500A4.5 4.5 0 0 0 11.5 14h-5A4.5 4.5 0 0 0 2 18.500V20M9 10.500a3.8 3.8 0 1 0 0-7.5 3.8 3.8 0 0 0 0 7.500zM19 7v6M22 10h-6"/></symbol>
+  <symbol id="i-foto" viewBox="0 0 24 24"><path d="M3 8.500A1.5 1.5 0 0 1 4.5 7H7l1.6-2.500h6.800L17 7h2.500A1.5 1.5 0 0 1 21 8.500v9a1.5 1.5 0 0 1-1.5 1.500h-15A1.5 1.5 0 0 1 3 17.500zM12 16.500a3.7 3.7 0 1 0 0-7.4 3.7 3.7 0 0 0 0 7.400z"/></symbol>
+  <symbol id="i-chat" viewBox="0 0 24 24"><path d="M4 5h16v11.500H11L6.5 20v-3.500H4zM8 9.500h8M8 12.500h5"/></symbol>
+  <symbol id="i-bola" viewBox="0 0 24 24"><path d="M6.500 4h11v13h-11zM4 17h16v4H4zM12 14.500c-1.700 0-2.600-1-2.600-2.300C9.400 10.500 12 8.500 12 8.500s2.600 2 2.600 3.700c0 1.300-.9 2.300-2.600 2.300z"/></symbol>
+  <symbol id="i-recado" viewBox="0 0 24 24"><path d="M6 3.5h9l3.500 3.500v13.500H6zM9 11h6M9 14.500h6M9 7.500h3"/></symbol>
+  <symbol id="i-mais" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+  <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+  <symbol id="i-mic" viewBox="0 0 24 24"><path d="M12 14.500a3 3 0 0 0 3-3v-5a3 3 0 0 0-6 0v5a3 3 0 0 0 3 3zM5.5 11.500a6.5 6.5 0 0 0 13 0M12 18v3.5"/></symbol>
+  <symbol id="i-vai" viewBox="0 0 24 24"><path d="M4 12l16-8-5 16-3.5-6.500zM11.5 13.500L20 4"/></symbol>
+  <symbol id="i-volta" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+  <symbol id="i-segue" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+  <symbol id="i-toca" viewBox="0 0 24 24"><path d="M8 5l11 7-11 7z" fill="currentColor"/></symbol>
+  <symbol id="i-pausa" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14" stroke-width="3.5"/></symbol>
+  <symbol id="i-lixo" viewBox="0 0 24 24"><path d="M5 7h14M9.5 7V4.500h5V7M7 7l1 13h8l1-13"/></symbol>
+</defs></svg>
+<script src="../config.js"></script>
+<script type="module" src="app.js?v=1"></script>
+</body>
+</html>

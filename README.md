@@ -47,3 +47,13 @@ Cartão animado em aquarela: a estrela cai do céu, a árvore cresce e cada amig
 - **Mudou um `.js` ou o `.css`?** Aumente o `?v=` em `index.html` e nos `import` de `app.js`, para ninguém ficar com arquivo velho.
 - **Demonstração:** `/natal/?previa` mostra tudo com amigos fictícios, sem tocar no banco.
 - As ilustrações de `natal/arte` foram geradas para este projeto. A cena é Canvas 2D, sem bibliotecas. As músicas são canções tradicionais em domínio público, tocadas pelo navegador.
+
+## Virada do Time de Trade (`/virada`)
+
+Lanternas na água entre São Luís e Belém, com foto, desejo e conquista de cada pessoa, viagem de barco pelos meses de 2026 e contagem com fogos à meia-noite de 31/12 (horário de Brasília).
+
+- **Ligar (uma vez):** rode `virada/banco.sql` no SQL Editor do Supabase, abra `/virada/` e crie a palavra do time. Tabelas, palavra e chave de avisos são separadas do site de Natal.
+- **Quem pode o quê:** cada pessoa edita e apaga o que é seu; o aparelho que cria a palavra pode apagar qualquer coisa.
+- **Carta para o futuro:** o site só devolve o texto a partir de 1º de dezembro de 2027, e só para quem escreveu. Quem administra o banco consegue ler a tabela.
+- **Demonstração:** `/virada/?previa` usa um time fictício e não toca no banco.
+- As ilustrações de `virada/arte` foram geradas para este projeto. Nenhuma marca é usada.
