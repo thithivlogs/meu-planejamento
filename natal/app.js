@@ -1,5 +1,5 @@
-import { criarCena, pintarBolinha, corDe } from './cena.js';
-import { dizer, abrir, fechar, bolona, recolhe, envelope, fechaEnvelope, rolar, espera } from './magia.js?v=2';
+import { criarCena, pintarBolinha, corDe } from './cena.js?v=3';
+import { dizer, abrir, fechar, bolona, recolhe, envelope, fechaEnvelope, rolar, espera } from './magia.js?v=3';
 import { missao, CAIXAS } from './missoes.js?v=2';
 import * as avisos from './avisos.js?v=2';
 import * as som from './som.js';

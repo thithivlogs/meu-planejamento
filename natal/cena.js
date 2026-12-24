@@ -79,7 +79,7 @@ export async function criarCena(cv) {
   const ST = 5.1, FIM = 8.2;                       // instante em que a estrela pousa e fim da abertura
   let T = 0, ab = -1, avisos = [], noite = 0, querNoite = (h => h >= 18 || h < 6)(new Date().getHours()) ? 1 : 0, forca = 0, rajada = 0;
   const alvo = { cx: L / 2, base: A * .82, h: A * .62 }, at = { ...alvo }, foco = { id: null, k: 0, x: L / 2, y: A / 2 }, rato = { x: 0, y: 0, ax: 0, ay: 0 };
-  const bolas = new Map(), brancas = Array.from({ length: 24 }, (_, i) => ({ vaga: i, cor: [0, 4, 5, 1, 3, 2][i % 6], a: 0, va: 0, e: 0, f: random() * TAU })), presentes = [{ n: 'presente1', x: -.31, s: .15, z: 1 }, { n: 'presente2', x: .29, s: .165, z: 0 }, { n: 'presente3', x: .12, s: .125, z: 2 }].map(p => ({ ...p, abre: 0, quer: 0, pula: 0 }));
+  const bolas = new Map(), brancas = Array.from({ length: 140 }, (_, i) => ({ vaga: i, cor: 0, a: 0, va: 0, e: 0, f: random() * TAU })), presentes = [{ n: 'presente1', x: -.31, s: .15, z: 1 }, { n: 'presente2', x: .29, s: .165, z: 0 }, { n: 'presente3', x: .12, s: .125, z: 2 }].map(p => ({ ...p, abre: 0, quer: 0, pula: 0 }));
   let ordem = 0; const estrela = { gira: 0, pulsa: 0 }, chuva = [], neve = Array.from({ length: L < 700 ? 90 : 170 }, () => ({ x: random(), y: random(), z: .25 + random() ** 1.7, f: random() * TAU, v: .6 + random() * .8 }));
   const parte = (x, y, n, o = {}) => { for (let i = 0; i < n && chuva.length < 420; i++) { const a = o.a ?? random() * TAU, v = (o.v || 120) * (.3 + random()); chuva.push({ x, y, vx: cos(a + (random() - .5) * (o.leque || 0)) * v, vy: sin(a + (random() - .5) * (o.leque || 0)) * v - (o.sobe || 0), t: 0, d: (o.d || .9) * (.6 + random() * .8), r: (o.r || 5) * (.5 + random()), g: o.g ?? 160, n: o.neve, c: o.cor }); } };
 
@@ -87,6 +87,19 @@ export async function criarCena(cv) {
   const cresce = i => ab < 0 ? 0 : pulo((ab - 2.05 - (7 - i) * .27) / .75, 1.5);
   function noAndar(i, f) { const a = andares[i], s = cresce(i); if (s <= 0) return; g.save(); g.translate(at.cx + balanco(a.pe), topo() + a.pe * H()); g.rotate((parado ? 0 : 1) * (.006 * sin(T * 1.15 + i * .7) * (1 + forca * 3))); g.scale(mistura(.55, 1, s), s); f(a); g.restore(); }
   function ponto(u, v, i) { const a = andares[i], s = cresce(i), r = (parado ? 0 : 1) * .006 * sin(T * 1.15 + i * .7) * (1 + forca * 3), x = (u - .5) * H() * RAZ * mistura(.55, 1, s), y = (v - a.pe) * H() * s; return [at.cx + balanco(a.pe) + x * cos(r) - y * sin(r), topo() + a.pe * H() + x * sin(r) + y * cos(r)]; }
+  // Bolinha de enfeite cresce até onde dá sem encostar nas fotos nem nas outras. Devolve 0 se não couber.
+  const longe = (a, b) => hypot((vagas[a].u - vagas[b].u) * RAZ, vagas[a].v - vagas[b].v);
+  // Cores bem misturadas: cada bolinha usa a cor que está mais longe dela.
+  brancas.forEach((b, i) => { let melhor = -1; for (let c = 0; c < 6; c++) { let d = 9; for (let j = 0; j < i; j++) if (brancas[j].cor === c) d = min(d, longe(i, j)); d *= c === 0 || c === 5 ? 1.25 : 1; if (d > melhor) { melhor = d; b.cor = c; } } });
+  let folgas = [], chaveF = '';
+  function folga(vaga) {
+    const fotos = [...bolas.values()].map(b => b.vaga), k = fotos.join();
+    if (k !== chaveF || !folgas.length) {
+      chaveF = k; const dona = new Set(fotos), rf = raio() / H(), total = min(140, max(64, fotos.length + 26)), postas = []; folgas = Array(140).fill(0);
+      for (let i = 0; i < total; i++) { if (dona.has(i)) continue; let r = .029 - .008 * ((i * 7 % 5) / 4); for (const f of fotos) r = min(r, longe(i, f) - rf * 1.04); for (const j of postas) r = min(r, longe(i, j) - folgas[j]); if (r > .0125) { folgas[i] = r; postas.push(i); } }
+    }
+    return folgas[vaga] * H();
+  }
   const raio = () => H() * min(.068, .57 * espaco[max(13, bolas.size)]);
 
   function bolinha(b, r, sprite, foto) {
@@ -148,7 +161,7 @@ export async function criarCena(cv) {
       const pg = prende((ab - 5.15) / 1.25), cr = H() * .0125; if (pg) for (const c of contas) { if (c.o > pg) break; const [x, y] = ponto(c.u, c.v, c.i), r = cr * pulo((pg - c.o) * 9); g.drawImage(CONTA, x - r / 2, y - r / 2, r, r); }
       const susto = 1 + 2.2 * max(0, 1 - abs(ab - 5.75) / .35); if (acesa) { g.globalCompositeOperation = 'lighter'; luzes.forEach((l, i) => { if (acesa * luzes.length < i) return; const [x, y] = ponto(l.u, l.v, l.i), p = .55 + .45 * sin(T * 1.9 * l.q + l.f), r = H() * .024 * l.q * (.8 + .35 * p) * susto; g.globalAlpha = prende((.45 + .55 * p) * (.75 + .25 * noite)); g.drawImage(i % 5 ? LUZ : LUZ2, x - r, y - r, r * 2, r * 2); }); g.globalAlpha = 1; g.globalCompositeOperation = 'source-over'; }
       const r = raio(), n = bolas.size, vez = v => 5.95 + vagas[v].v * 1.7;
-      for (const b of brancas) { const some = b.vaga < n || b.vaga >= max(20, n + 6); if (!some && ab > vez(b.vaga)) b.e = min(1, b.e + dt * 1.8); else if (some) b.e = max(0, b.e - dt * 3); solta(b, dt); if (b.e > 0) bolinha(b, min(r * .62, H() * .031), I['bola' + b.cor]); }
+      for (const b of brancas) { const fr = folga(b.vaga), some = !fr; if (fr) b.rq = fr; if (!some && ab > vez(b.vaga)) b.e = min(1, b.e + dt * 1.8); else if (some) b.e = max(0, b.e - dt * 3); solta(b, dt); if (b.e > 0) bolinha(b, b.rq, I['bola' + b.cor]); }
       for (const b of bolas.values()) {
         if (b.voo) continue; if (ab < vez(b.vaga)) continue; const era = b.e; b.e = min(1, b.e + dt * 1.6); if (!era && ab < FIM + 1) parte(...ponto(vagas[b.vaga].u, vagas[b.vaga].v, vagas[b.vaga].i), 5, { v: 70, r: 4, d: .6 });
         if (b.e >= 1 && b.abre < 1) { b.abre = min(1, b.abre + dt * 1.15); pintarBolinha(b.q, b.img, b.cor, 256, b.abre, b.f); } solta(b, dt); bolinha(b, r * 1.02, b.c, true);

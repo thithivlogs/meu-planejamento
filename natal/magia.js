@@ -1,5 +1,5 @@
 // O que acontece por cima da cena: a bolinha gigante, os envelopes dos presentes e a carta da estrela.
-import { pintarBolinha, corDe } from './cena.js';
+import { pintarBolinha, corDe } from './cena.js?v=3';
 const $ = id => document.getElementById(id), calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const el = (t, c, x) => { const e = document.createElement(t); if (c) e.className = c; if (x != null) e.textContent = x; return e; };
 const anima = (e, q, o) => e.animate(q, { fill: 'both', easing: 'cubic-bezier(.22,1,.36,1)', ...o, duration: calmo ? 1 : o.duration, delay: calmo ? 0 : o.delay || 0 });
