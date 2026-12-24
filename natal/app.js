@@ -1,5 +1,7 @@
 import { criarCena, pintarBolinha, corDe } from './cena.js';
-import { dizer, abrir, fechar, bolona, recolhe, envelope, fechaEnvelope, rolar, surpresa, espera } from './magia.js';
+import { dizer, abrir, fechar, bolona, recolhe, envelope, fechaEnvelope, rolar, espera } from './magia.js?v=2';
+import { missao, CAIXAS } from './missoes.js?v=2';
+import * as avisos from './avisos.js?v=2';
 import * as som from './som.js';
 
 const $ = id => document.getElementById(id), cfg = window.APP_CONFIG || {}, corpo = document.body;
@@ -8,10 +10,15 @@ const icone = n => { const s = document.createElementNS('http://www.w3.org/2000/
 const guarda = { ler: k => { try { return localStorage.getItem(k); } catch { return null; } }, por: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
 const eLargo = () => innerWidth > 800;
 
-let chave = guarda.ler('mm-chave');
+let chave = guarda.ler('mm-chave'); const eraDaqui = !!guarda.ler('mm-palavra');
 if (!chave) { chave = [...crypto.getRandomValues(new Uint8Array(24))].map(b => b.toString(16).padStart(2, '0')).join(''); guarda.por('mm-chave', chave); }
 let palavra = guarda.ler('mm-palavra') || '';
-function doLink() { const m = location.hash.match(/^#g=(.+)$/); if (!m) return false; try { palavra = decodeURIComponent(m[1]); } catch { return false; } history.replaceState(null, '', location.pathname + location.search); return true; }
+// O link de convite leva a palavra (#g=). O link de acesso, usado no iPhone, leva também a chave da pessoa (&c=).
+const linkDe = minha => `${location.origin}${location.pathname}#g=${encodeURIComponent(palavra)}${minha ? '&c=' + chave : ''}`;
+function doLink(h = location.hash) {
+  const m = h.match(/#g=([^&]+)(?:&c=([0-9a-f]{48}))?$/); if (!m) return false; try { palavra = decodeURIComponent(m[1]); } catch { return false; }
+  if (m[2] && !eraDaqui) { chave = m[2]; guarda.por('mm-chave', chave); } if (h === location.hash) history.replaceState(null, '', location.pathname + location.search); return true;
+}
 doLink();
 
 const enfeites = new Map(), mensagens = new Map();
@@ -25,7 +32,7 @@ const FALAS = {
   devagar: 'Muitas mensagens seguidas. Espere um minutinho.', nao_pode: 'Só quem criou pode apagar isso.', banco: 'O banco ainda não foi preparado.', rede: 'Sem conexão. Confira a internet e tente de novo.'
 };
 const falar = e => FALAS[e.message] || 'Algo não funcionou. Tente de novo.';
-const demo = new URLSearchParams(location.search).has('previa') ? import('./previa.js') : null;
+const demo = new URLSearchParams(location.search).has('previa') ? import('./previa.js?v=2') : null;
 async function rpc(nome, dados = {}) {
   if (demo) return (await demo).rpc(nome, dados);
   let r; const c = new AbortController(), t = setTimeout(() => c.abort(), 45000);
@@ -79,6 +86,8 @@ function avisar(t) { const a = $('aviso'); a.textContent = t; a.classList.add('v
 function etapa(n) { document.querySelectorAll('#cartao section').forEach(s => s.hidden = s.dataset.e !== n); $('cartao').scrollTop = 0; corpo.classList.add('entrada'); requestAnimationFrame(ajeita); }
 
 // ---------- novidades ----------
+// Com o banco antigo, a missão viaja no começo do texto. Aqui ela volta para o lugar.
+function separa(m) { if (m.missao || !m.texto?.startsWith('🎁 ')) return; const [q, ...r] = m.texto.slice(3).split('\n'); if (!r.length) return; m.missao = q; m.texto = r.join('\n'); m.presente = { foto: 0, texto: 1, audio: 2 }[m.tipo]; }
 let puxando = null;
 function novidades() { return puxando ||= puxarNovas().finally(() => puxando = null); }
 async function puxarNovas() {
@@ -86,15 +95,15 @@ async function puxarNovas() {
   do {
     d = await doGrupo('mm_novidades', { p_desde: rev }); rev = d.rev; eu = d.eu; dono = d.dono;
     for (const e of d.enfeites) { const v = enfeites.get(e.id); if (v && JSON.stringify(v) === JSON.stringify(e)) continue; enfeites.set(e.id, e); chegaram.push(e); }
-    for (const m of d.mensagens) { mensagens.set(m.id, m); }
+    for (const m of d.mensagens) { separa(m); mensagens.set(m.id, m); }
     desenha(d.mensagens, chegaram.length > 0);
   } while (d.mais);
   const novas = !primeira && d.mensagens.filter(m => !m.apagado && m.autor !== eu);
-  if (novas?.length) som.chegou();
+  if (novas?.length) { som.chegou(); const m = novas.at(-1), q = nomeDe(m.autor); if (dentro && (aba !== 'conversa' || m.missao)) avisar(m.missao ? `${q} cumpriu uma missão!` : m.tipo === 'foto' ? `${q} mandou uma foto` : m.tipo === 'audio' ? `${q} mandou um áudio` : `${q}: ${m.texto.length > 70 ? m.texto.slice(0, 68) + '…' : m.texto}`); }
   for (const e of chegaram) {
     if (e.apagado) { cena.tirar(e.id); continue; }
     const novo = !cena.tem(e.id) && !primeira;
-    midia(e.foto).then(abre).then(i => { const a = enfeites.get(e.id); if (a.apagado || a.foto !== e.foto) return; const voa = novo && dentro, minha = e.id === meuNovo; cena.por(e.id, i, voa, minha ? origem : null).then(() => { if (!voa) return; som.magia(); avisar(minha ? 'Sua bolinha está na árvore!' : `${e.nome} acabou de pendurar a bolinha!`); if (minha) cena.nevasca(); }); }).catch(() => {});
+    midia(e.foto).then(abre).then(i => { const a = enfeites.get(e.id); if (a.apagado || a.foto !== e.foto) return; const voa = novo && dentro, minha = e.id === meuNovo; cena.por(e.id, i, voa, minha ? origem : null).then(() => { if (!voa) return; som.magia(); avisar(minha ? 'Sua bolinha está na árvore!' : `${e.nome} acabou de pendurar a bolinha!`); if (minha) { cena.nevasca(); setTimeout(convida, 4500); } }); }).catch(() => {});
   }
   primeira = false; $('bMinha').lastElementChild.textContent = eu ? 'Minha bolinha' : 'Pendurar'; $('bMinha').querySelector('use').setAttribute('href', eu ? '#i-bola' : '#i-mais'); $('bPrecisa').hidden = !!eu; $('escrever').hidden = !eu || !!grav; conta();
 }
@@ -127,6 +136,7 @@ function audio(m) {
 function linha(m, ant) {
   const meu = m.autor === eu, e = enfeites.get(m.autor), ini = !ant || ant.autor !== m.autor || dataDe(m) - dataDe(ant) > 6e5 || dia(dataDe(m)) !== dia(dataDe(ant));
   const f = el('div', { className: 'fala' }); if (!meu && ini) f.append(el('b', { textContent: nomeDe(m.autor) }));
+  if (m.missao) f.append(el('p', { className: 'missao' }, icone('presente'), el('span', { textContent: m.missao })));
   if (m.tipo === 'foto') { const q = el('button', { type: 'button', className: 'quadro', onclick: () => grande(m) }, foto(m.midia, `Foto de ${nomeDe(m.autor)}`)); f.append(q); }
   if (m.tipo === 'audio') f.append(audio(m));
   if (m.texto) f.append(el('span', { textContent: m.texto }));
@@ -149,7 +159,7 @@ function desenha(novas, mudouGente) {
   else if (novas.length || mudouGente || primeira) { const n = [], topo = L.scrollTop; let a = null; for (const m of todas) { if (!a || dia(dataDe(a)) !== dia(dataDe(m))) n.push(el('div', { className: 'dia', textContent: dia(dataDe(m)) })); n.push(linha(m, a)); a = m; } L.replaceChildren(...(n.length ? n : [vazio('Quem começa?', 'Mande um oi, uma foto da ceia ou um áudio para o grupo.')])); L.scrollTop = topo; }
   if (novas.length && (perto || fila.some(m => m.autor === eu))) L.scrollTop = L.scrollHeight;
   if (novas.some(m => m.tipo === 'foto') || mudouGente || primeira) { const f = todas.filter(m => m.tipo === 'foto').reverse(); $('grade').replaceChildren(...(f.length ? f.map(m => el('button', { type: 'button', className: 'momento', onclick: () => grande(m) }, foto(m.midia, `Foto de ${nomeDe(m.autor)}`), el('b', { textContent: nomeDe(m.autor) }), m.texto && el('span', { textContent: m.texto }))) : [vazio('Nossos momentos', 'As fotos que vocês mandarem na conversa aparecem aqui.')])); }
-  if (mudouGente || primeira) { const v = vivos(); $('mural').replaceChildren(...(v.length ? v.map(e => el('button', { type: 'button', className: 'rec', onclick: () => mostrar(e.id) }, foto(e.foto, ''), el('div', {}, el('b', { textContent: e.nome }), el('span', { textContent: e.mensagem })))) : [vazio('Árvore esperando', 'Os recados das bolinhas aparecem aqui.')])); }
+  if (mudouGente || primeira || novas.some(m => m.missao || m.apagado)) { const v = vivos(), q = id => { const n = recados().filter(m => m.missao && m.autor === id).length; return n ? el('small', { textContent: n > 1 ? `${n} missões cumpridas` : '1 missão cumprida' }) : null; }; $('mural').replaceChildren(...(v.length ? v.map(e => el('button', { type: 'button', className: 'rec', onclick: () => mostrar(e.id) }, foto(e.foto, ''), el('div', {}, el('b', { textContent: e.nome }), el('span', { textContent: e.mensagem }), q(e.id)))) : [vazio('Árvore esperando', 'Os recados das bolinhas aparecem aqui.')])); }
   marca();
 }
 function marca() {
@@ -180,7 +190,15 @@ async function reduzir(arq, max, limite) {
 }
 $('fotoChat').onchange = async e => { const a = e.target.files[0]; e.target.value = ''; if (!a) return; try { anexo = await reduzir(a, 1400, 480000); $('previaImg').src = anexo; $('previa').hidden = false; botoes(); campo.focus(); } catch { avisar('Não deu para abrir essa foto. Tente uma em JPG ou PNG.'); } };
 const tiraFoto = () => { anexo = null; $('previa').hidden = true; botoes(); }; $('bTiraFoto').onclick = tiraFoto;
-async function mandar(d) { await doGrupo('mm_enviar', { p_texto: '', p_midia: null, p_segundos: 0, ...d }); await novidades().catch(() => {}); await novidades().catch(() => {}); $('lista').scrollTop = 1e9; }
+let alvo = null;
+function miraMissao(s) { alvo = s; $('alvo').hidden = !s; if (s) $('alvoTxt').textContent = s.texto; campo.placeholder = s?.tipo === 'texto' ? 'Sua resposta' : 'Escreva para o grupo'; }
+$('bSoltaAlvo').onclick = () => miraMissao(null);
+async function mandar(d) {
+  const s = alvo?.tipo === d.p_tipo ? alvo : null, tudo = { p_texto: '', p_midia: null, p_segundos: 0, ...d };
+  if (s) try { await doGrupo('mm_missao', { ...tudo, p_missao: s.texto, p_presente: s.i }); } catch (e) { if (e.message !== 'banco') throw e; await doGrupo('mm_enviar', { ...tudo, p_texto: `🎁 ${s.texto}\n${tudo.p_texto}`.slice(0, 1000) }); }
+  else await doGrupo('mm_enviar', tudo);
+  if (s) miraMissao(null); await novidades().catch(() => {}); await novidades().catch(() => {}); $('lista').scrollTop = 1e9; if (s) cumpriu(s.i);
+}
 $('fChat').onsubmit = async e => {
   e.preventDefault(); const t = campo.value.trim(), f = anexo; if (enviando || (!t && !f)) return; enviando = true; $('bEnvia').disabled = true; campo.value = ''; if (f) avisar('Enviando a foto.');
   const volta = f && $('previaImg').src; tiraFoto();
@@ -257,17 +275,17 @@ async function comecar() {
   try {
     if (!palavra && !demo) return etapa((await rpc('mm_estado')).criado ? 'palavra' : 'criar');
     await novidades(); if (!demo) guarda.por('mm-palavra', palavra);
-    if (eu) { const n = vivos().length; await abertura; entrar(); avisar(n === 1 ? `Que bom te ver, ${enfeites.get(eu).nome}! Chame o resto do grupo.` : `Que bom te ver, ${enfeites.get(eu).nome}! A árvore já tem ${n} bolinhas.`); } else formulario(false);
+    setTimeout(veSino, 0); if (eu) { const n = vivos().length; await abertura; entrar(); setTimeout(convida, 6000); avisar(n === 1 ? `Que bom te ver, ${enfeites.get(eu).nome}! Chame o resto do grupo.` : `Que bom te ver, ${enfeites.get(eu).nome}! A árvore já tem ${n} bolinhas.`); } else formulario(false);
   } catch (e) {
     if (e.message === 'palavra_errada') { try { if (!(await rpc('mm_estado')).criado) return etapa('criar'); } catch {} etapa('palavra'); $('fPalavra').querySelector('.erro').textContent = falar(e); }
     else if (e.message === 'banco') etapa('banco'); else { $('falhaTxt').textContent = falar(e); etapa('falha'); }
   }
 }
 $('bDeNovo').onclick = $('bJaFiz').onclick = comecar;
-$('fPalavra').onsubmit = e => { e.preventDefault(); e.target.querySelector('.erro').textContent = ''; palavra = $('palavra').value.trim(); comecar(); };
+$('fPalavra').onsubmit = e => { e.preventDefault(); e.target.querySelector('.erro').textContent = ''; const v = $('palavra').value.trim(); if (!(v.includes('#g=') && doLink(v.slice(v.indexOf('#g='))))) palavra = v; comecar(); };
 $('fCriar').onsubmit = async e => { e.preventDefault(); const v = $('novaPalavra').value.trim(); try { await rpc('mm_criar', { p_palavra: v, p_chave: chave }); palavra = v; comecar(); } catch (x) { e.target.querySelector('.erro').textContent = falar(x); } };
 $('aSql').href = `https://supabase.com/dashboard/project/${new URL(cfg.supabaseUrl).hostname.split('.')[0]}/sql/new`;
-const sql = fetch('banco.sql').then(r => r.ok ? r.text() : '').catch(() => '');
+const sql = fetch('banco.sql?v=2').then(r => r.ok ? r.text() : '').catch(() => '');
 $('bCopiaSql').onclick = async () => { try { const t = await sql; if (!t) throw 0; await navigator.clipboard.writeText(t); avisar('Código copiado.'); } catch { avisar('Não deu para copiar. O código está no arquivo natal/banco.sql.'); } };
 addEventListener('hashchange', () => { if (doLink()) { if (!demo) guarda.por('mm-palavra', palavra); location.reload(); } });
 
@@ -289,10 +307,52 @@ let dedo = null; $('dBola').addEventListener('pointerdown', e => dedo = e.client
 $('dBola').addEventListener('keydown', e => { if (e.key === 'ArrowRight') vizinha(1); if (e.key === 'ArrowLeft') vizinha(-1); });
 
 // ---------- presentes e estrela ----------
+const puladas = JSON.parse(guarda.ler('mm-pula') || '[0,0,0]'), pula = i => { puladas[i]++; guarda.por('mm-pula', JSON.stringify(puladas)); };
+function sorteia(i) { const f = recados().filter(m => m.missao && m.presente === i && m.autor === eu).length; return missao(i, eu || 'visita', f + puladas[i], f, vivos().filter(e => e.id !== eu).map(e => e.nome)); }
 function presente(i) {
-  if ($('dCarta').open) return; cena.presente(i, true); som.magia(); const s = surpresa(i, vivos().filter(e => e.id !== eu).map(e => e.nome)), de = cena.posPresente(i);
-  setTimeout(() => envelope({ de, ...s, aoFechar: () => cena.presente(i, false), acao: async () => { if (!eu) return formulario(false); painel('conversa'); if (s.tipo === 'texto') { campo.placeholder = s.texto; campo.focus(); } else { const b = s.tipo === 'foto' ? document.querySelector('label[for=fotoChat]') : $('bGrava'); b.classList.add('chama'); setTimeout(() => b.classList.remove('chama'), 5000); } } }), 420);
+  if ($('dCarta').open) return; cena.presente(i, true); som.magia(); const s = sorteia(i), de = cena.posPresente(i); let outra = false;
+  setTimeout(() => envelope({ de, ...s, aoFechar: () => { cena.presente(i, false); if (outra) setTimeout(() => presente(i), 450); }, outra: () => { outra = true; pula(i); }, acao: async () => {
+    if (!eu) return formulario(false); miraMissao(s); painel('conversa'); if (s.tipo === 'texto') campo.focus(); else { const b = s.tipo === 'foto' ? document.querySelector('label[for=fotoChat]') : $('bGrava'); b.classList.add('chama'); setTimeout(() => b.classList.remove('chama'), 5000); }
+  } }), 420);
 }
+// Missão cumprida: volta para a árvore e o presente se abre com a próxima.
+async function cumpriu(i) {
+  som.magia(); avisar('Missão cumprida! Chegou outra no presente.'); await espera(1500); if (campo.value.trim() || anexo || grav) return; painel(null); await espera(900); if (document.querySelector('dialog[open]')) return;
+  cena.presente(i, true); const p = cena.posPresente(i); cena.brilhar(p.x, p.y, 50); som.revela(); await espera(1100); if (!$('dCarta').open) cena.presente(i, false);
+}
+
+// ---------- avisos no celular ----------
+let sino = 'erro';
+const dadosSW = () => ({ url: cfg.supabaseUrl, anon: cfg.supabaseAnonKey, palavra, chave });
+async function veSino() {
+  sino = demo ? 'demo' : await avisos.estado(() => rpc('mm_push', { p_palavra: palavra })).catch(() => 'erro'); $('bSino').ariaPressed = sino === 'ligado'; $('bSino').classList.toggle('pede', ['desligado', 'instalar'].includes(sino) || sino === 'falta' && dono);
+  if (sino === 'ligado') avisos.ligar(doGrupo, dadosSW()).catch(() => {}); if (!document.hidden) avisos.limpa();
+}
+const meio = () => ({ x: innerWidth / 2, y: innerHeight * .9 });
+async function ligaSino() { try { const ok = await avisos.ligar(doGrupo, dadosSW()); avisar(ok ? 'Avisos ligados! Vou te chamar quando tiver novidade.' : 'Você não liberou os avisos. Dá para mudar tocando no sino.'); } catch (e) { console.error(e); avisar('Não deu para ligar os avisos neste aparelho.'); } veSino(); }
+function cartaSino() {
+  if (sino === 'falta' && dono) return envelope({ de: meio(), titulo: 'Falta um passo', texto: 'Para ligar os avisos e guardar as missões, rode de novo o código do banco. Nada do que já está na árvore se perde.', assina: 'só você precisa fazer isso', botao: 'Copiar e abrir o Supabase', ja: () => { $('bCopiaSql').onclick(); setTimeout(() => open($('aSql').href, '_blank', 'noopener'), 300); } });
+  if (sino === 'instalar') { history.replaceState(null, '', linkDe(true)); return envelope({ de: meio(), titulo: 'Avisos no iPhone', texto: '1. Abra este site no Safari.\n2. Toque em Compartilhar.\n3. Escolha “Adicionar à Tela de Início”.\n4. Abra pelo ícone novo e toque no sino.', assina: 'se ele pedir a palavra, cole o seu acesso', botao: 'Copiar meu acesso', ja: () => navigator.clipboard?.writeText(linkDe(true)).then(() => avisar('Acesso copiado. Ele é só seu, não mande para ninguém.'), () => {}), aoFechar: () => history.replaceState(null, '', location.pathname + location.search) }); }
+  envelope({ de: meio(), titulo: 'Não perca nada', texto: 'Quer um aviso no celular quando alguém mandar mensagem, cumprir uma missão ou pendurar a bolinha?', assina: 'dá para desligar quando quiser', botao: 'Ativar avisos', ja: ligaSino });
+}
+$('bSino').onclick = async () => {
+  if (sino === 'demo') return avisar('Na demonstração os avisos ficam desligados.'); if (sino === 'erro') await veSino();
+  if (sino === 'ligado') { if (!$('bSino').dataset.armado) { $('bSino').dataset.armado = 1; setTimeout(() => delete $('bSino').dataset.armado, 4000); return avisar('Os avisos estão ligados. Toque de novo para desligar.'); } delete $('bSino').dataset.armado; await avisos.desligar(doGrupo).catch(() => {}); avisar('Avisos desligados.'); return veSino(); }
+  if (sino === 'negado') return avisar('Os avisos estão bloqueados. Libere as notificações deste site nas configurações do navegador.');
+  if (sino === 'semsuporte') return avisar('Este navegador não recebe avisos. Abra o link no Chrome.');
+  if (sino === 'falta' && !dono) return avisar('Os avisos ainda não foram ligados por quem cuida do site.'); if (sino === 'erro') return avisar('Sem conexão. Tente de novo.'); cartaSino();
+};
+// Convida uma vez só, depois que a pessoa já está na árvore.
+async function convida() {
+  await veSino(); const k = 'mm-convite-' + sino; if (guarda.ler(k) || !eu || !(['desligado', 'instalar'].includes(sino) || sino === 'falta' && dono)) return;
+  if (aba || document.querySelector('dialog[open]') || corpo.classList.contains('entrada')) return setTimeout(convida, 8000); guarda.por(k, 1); cartaSino();
+}
+const vaiPara = q => { if (dentro && q === 'conversa' && !document.querySelector('dialog[open]')) painel('conversa'); };
+navigator.serviceWorker?.addEventListener('message', e => vaiPara(e.data?.abre));
+document.addEventListener('visibilitychange', () => { if (!document.hidden) avisos.limpa(); });
+const doAviso = new URLSearchParams(location.search).get('aviso');
+if (doAviso) { history.replaceState(null, '', location.pathname + location.hash); abertura.then(async () => { await espera(700); vaiPara(doAviso); }); }
+
 function abreEstrela() { som.magia(); conta(); setTimeout(() => abrir($('dEstrela')), 380); }
 $('bLuva').onclick = async () => {
   const r = $('bLuva').getBoundingClientRect(), n = vivos().map(e => e.nome), lista = n.length > 1 ? n.slice(0, -1).join(', ') + ' e ' + n.at(-1) : n[0]; await fechar($('dEstrela'));
@@ -318,5 +378,5 @@ function conta() {
   const s = Math.floor((alvo - a) / 1000), d = Math.floor(s / 86400), p = n => String(n).padStart(2, '0'); [['eD', d], ['eH', Math.floor(s / 3600) % 24], ['eM', Math.floor(s / 60) % 60], ['eS', s % 60]].forEach(([k, v]) => rolar($(k), v)); $('eTitulo').textContent = d ? 'Falta pouco' : 'É logo mais'; c.textContent = `Natal em ${d ? d + (d > 1 ? ' dias e ' : ' dia e ') : ''}${p(Math.floor(s / 3600) % 24)}:${p(Math.floor(s / 60) % 60)}:${p(s % 60)}`;
 }
 conta(); setInterval(conta, 1000); botoes(); ajeita(); comecar();
-await document.fonts?.ready.catch(() => {}); await espera(150); corpo.classList.remove('espera');
+await document.fonts?.ready.catch(() => {}); await espera(150); corpo.classList.remove('espera'); if (doAviso) { descer(); cena.pular(); }
 if (demo) avisar('Demonstração com amigos de mentirinha. Nada aqui fica salvo.');

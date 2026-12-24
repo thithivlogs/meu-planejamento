@@ -42,5 +42,8 @@ Cartão animado em aquarela: a estrela cai do céu, a árvore cresce e cada amig
 - **Convidar:** o botão de convite gera um link que já leva a palavra do grupo. Quem tiver esse link entra, então mande só para o grupo.
 - **Privacidade:** as tabelas `mm_*` não têm acesso direto; leitura e escrita passam por funções que conferem a palavra. Não coloque a palavra neste repositório, que é público.
 - **Mesma pessoa, outro aparelho:** a bolinha pertence ao navegador que a criou. Em outro aparelho, a pessoa penduraria uma nova.
+- **Avisos no celular:** o próprio banco assina e envia (Web Push com `pg_net`, sem servidor extra) e `natal/sw.js` busca o que aconteceu. A chave privada é sorteada dentro do banco e não sai de lá. No iPhone, o site precisa ser aberto pelo ícone da Tela de Início.
+- **Missões:** ficam em `natal/missoes.js`. Cada pessoa tem a própria ordem; ao cumprir uma, o presente recebe a próxima.
+- **Mudou um `.js` ou o `.css`?** Aumente o `?v=` em `index.html` e nos `import` de `app.js`, para ninguém ficar com arquivo velho.
 - **Demonstração:** `/natal/?previa` mostra tudo com amigos fictícios, sem tocar no banco.
 - As ilustrações de `natal/arte` foram geradas para este projeto. A cena é Canvas 2D, sem bibliotecas. As músicas são canções tradicionais em domínio público, tocadas pelo navegador.

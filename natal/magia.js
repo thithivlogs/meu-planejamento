@@ -27,8 +27,8 @@ export function recolhe(para) { const b = atualB; atualB = null; vez++; if (!b) 
 
 // ---------- envelope ----------
 let guardaEnv = null;
-export async function envelope({ de, titulo, texto, assina, botao, acao, aoFechar }) {
-  const d = $('dCarta'), e = d.querySelector('.envelope'); if (d.open) return; e.className = 'envelope'; $('cTitulo').textContent = titulo; $('cTexto').replaceChildren(); $('cAssina').textContent = ''; $('cBotao').hidden = !botao; $('cBotao').textContent = botao || ''; $('cBotao').onclick = async () => { await fechaEnvelope(); acao?.(); }; guardaEnv = { de, aoFechar }; abrir(d);
+export async function envelope({ de, titulo, texto, assina, botao, acao, ja, outra, aoFechar }) {
+  const d = $('dCarta'), e = d.querySelector('.envelope'); if (d.open) return; e.className = 'envelope'; $('cTitulo').textContent = titulo; $('cTexto').replaceChildren(); $('cAssina').textContent = ''; $('cBotao').hidden = !botao; $('cBotao').textContent = botao || ''; $('cOutra').hidden = !outra; $('cOutra').onclick = () => { outra(); fechaEnvelope(); }; $('cBotao').onclick = async () => { ja?.(); await fechaEnvelope(); acao?.(); }; guardaEnv = { de, aoFechar }; abrir(d);
   const r = e.getBoundingClientRect(); await anima(e, [{ transform: `translate(${de.x - r.left - r.width / 2}px,${de.y - r.top - r.height / 2}px) scale(.12) rotate(-14deg)`, opacity: 0 }, { opacity: 1, offset: .25 }, { transform: 'translateY(-4%) scale(1.03) rotate(2deg)', offset: .75 }, { transform: 'none', opacity: 1 }], { duration: 1050 }).finished;
   await espera(180); e.classList.add('rompe'); await espera(480); e.classList.add('aberto'); await espera(520); e.classList.add('sobe'); await espera(620); if (!d.open || d.classList.contains('sai')) return; e.classList.add('le'); dizer($('cTexto'), texto, 250); $('cAssina').textContent = assina || '';
 }
@@ -40,14 +40,4 @@ export async function fechaEnvelope() {
 export function rolar(alvo, valor) {
   const s = String(valor).padStart(2, '0'); while (alvo.children.length < s.length) { const c = el('span', 'rolo'), f = el('span'); for (let i = 0; i < 10; i++) f.append(el('b', '', i)); c.append(f); alvo.prepend(c); }
   while (alvo.children.length > s.length) alvo.firstChild.remove(); [...s].forEach((n, i) => alvo.children[i].firstChild.style.transform = `translateY(${-n * 10}%)`); alvo.setAttribute('aria-label', valor);
-}
-
-// ---------- surpresas dos presentes ----------
-const FOTO = ['Mande uma foto da sua ceia. Vale prato bonito e vale prato já atacado.', 'Mostre a sua árvore. Se não tiver árvore, invente uma com o que houver em casa.', 'Mande uma foto com a pessoa mais engraçada da sua família.', 'Procure no celular a foto mais antiga que você tem com alguém dos Mais Mais.', 'Tire uma foto agora, do jeito que você está. Sem arrumar o cabelo.', 'Mostre o presente mais esquisito que você já ganhou.', 'Mande a foto do cantinho mais natalino da sua casa.'];
-const PERGUNTA = ['Uva passa no arroz: sim ou não? Defenda sua posição.', 'Qual foi o melhor momento dos Mais Mais neste ano?', 'O que não pode faltar na sua mesa de Natal?', 'Qual presente de criança você nunca esqueceu?', 'Se o grupo viajasse junto em janeiro, para onde seria?', 'Qual música faz você lembrar deste grupo?', 'Quem dos Mais Mais dormiria antes da meia-noite?', 'O que você quer que aconteça com a gente no ano que vem?'];
-const usa = {}; const tira = (k, l) => { usa[k] ??= Math.random() * l.length | 0; return l[usa[k]++ % l.length]; };
-export function surpresa(i, nomes) {
-  if (i === 0) return { titulo: 'Desafio de foto', texto: tira('f', FOTO), assina: 'valendo já', botao: 'Mandar minha foto', tipo: 'foto' };
-  if (i === 1) return { titulo: 'Pergunta da roda', texto: tira('p', PERGUNTA), assina: 'todo mundo responde', botao: 'Responder na conversa', tipo: 'texto' };
-  const n = nomes.length ? tira('n', nomes) : null; return n ? { titulo: 'Sorteio do carinho', texto: `Saiu ${n}! Grave um áudio curtinho dizendo por que é bom ter ${n} no grupo.`, assina: 'a voz vale mais que texto', botao: 'Gravar na conversa', tipo: 'audio' } : { titulo: 'Sorteio do carinho', texto: 'A árvore ainda está esperando mais gente. Chame alguém dos Mais Mais para pendurar a bolinha.', assina: 'quanto mais, melhor' };
 }

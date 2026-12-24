@@ -13,11 +13,14 @@
 <meta property="og:image" content="https://thithivlogs.github.io/meu-planejamento/natal/capa.jpg">
 <meta property="og:type" content="website">
 <link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="manifest" href="app.webmanifest">
+<link rel="apple-touch-icon" href="icone-192.png">
+<meta name="apple-mobile-web-app-title" content="Mais Mais">
 <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Caveat:wght@500;600&family=Figtree:wght@400;500;600;700&family=Fraunces:ital,opsz,wght,SOFT@0,9..144,400..600,100;1,9..144,400..600,100&display=swap">
 <link rel="preload" as="image" href="arte/ceu.webp">
 <link rel="preload" as="image" href="arte/estrela.webp">
-<link rel="stylesheet" href="natal.css">
+<link rel="stylesheet" href="natal.css?v=2">
 </head>
 <body class="entrada espera ceu">
 <canvas id="cena" aria-label="Árvore de Natal em aquarela com as fotos do grupo nas bolinhas"></canvas>
@@ -33,6 +36,7 @@
 <header>
   <div><h1>Natal dos Mais Mais</h1><p id="conta"></p></div>
   <nav aria-label="Extras">
+    <button id="bSino" class="redondo" title="Avisos" aria-label="Avisos no celular" aria-pressed="false"><svg><use href="#i-sino"/></svg></button>
     <button id="bNeve" class="redondo" title="Nevasca" aria-label="Soltar uma nevasca"><svg><use href="#i-neve"/></svg></button>
     <button id="bSom" class="redondo" title="Música" aria-label="Ligar a música" aria-pressed="false"><svg><use href="#i-mudo"/></svg></button>
     <button id="bConvite" class="redondo" title="Convidar" aria-label="Copiar convite para o grupo"><svg><use href="#i-convite"/></svg></button>
@@ -44,7 +48,7 @@
   <section data-e="falha" hidden><h2>Sem conexão com a árvore</h2><p id="falhaTxt">Confira sua internet e tente de novo.</p><button class="cheio" id="bDeNovo">Tentar de novo</button></section>
   <section data-e="banco" hidden><h2>Falta ligar o banco</h2><p>Quem cuida do site faz isto uma vez só:</p><ol><li>Copie o código.</li><li>Abra o SQL Editor do Supabase, cole e clique em <b>Run</b>.</li><li>Volte aqui e toque em “Já fiz”.</li></ol><button class="cheio" id="bCopiaSql">Copiar o código</button><a class="claro" id="aSql" target="_blank" rel="noopener">Abrir o SQL Editor</a><button class="texto" id="bJaFiz">Já fiz</button></section>
   <section data-e="criar" hidden><form id="fCriar"><h2>Crie a palavra do grupo</h2><p>Só entra quem tiver essa palavra. O link de convite já leva ela junto, então ninguém precisa digitar.</p><label for="novaPalavra">Palavra do grupo</label><input id="novaPalavra" required minlength="6" maxlength="60" autocomplete="off" autocapitalize="none" placeholder="Pelo menos 6 letras"><button class="cheio">Criar</button><p class="erro" role="alert"></p></form></section>
-  <section data-e="palavra" hidden><form id="fPalavra"><h2>Qual é a palavra do grupo?</h2><p>Se você não sabe, peça o link de convite para quem te chamou.</p><label for="palavra">Palavra do grupo</label><input id="palavra" required maxlength="60" autocomplete="off" autocapitalize="none"><button class="cheio">Entrar</button><p class="erro" role="alert"></p></form></section>
+  <section data-e="palavra" hidden><form id="fPalavra"><h2>Qual é a palavra do grupo?</h2><p>Se você não sabe, peça o link de convite para quem te chamou.</p><label for="palavra">Palavra do grupo</label><input id="palavra" required maxlength="400" autocomplete="off" autocapitalize="none"><button class="cheio">Entrar</button><p class="erro" role="alert"></p></form></section>
   <section data-e="forma" hidden><form id="fBola">
     <h2 id="tForma">Pendure sua bolinha</h2>
     <div class="foto"><div class="recorte"><canvas id="recorte" width="768" height="768" aria-label="Prévia da sua bolinha. Arraste para ajustar a foto."></canvas></div>
@@ -68,6 +72,7 @@
   <div id="grade" class="rola" data-p="momentos" hidden></div>
   <div id="mural" class="rola" data-p="recados" hidden></div>
   <form id="fChat">
+    <div id="alvo" hidden><svg><use href="#i-presente"/></svg><span id="alvoTxt"></span><button type="button" class="redondo" id="bSoltaAlvo" aria-label="Deixar a missão para depois"><svg><use href="#i-x"/></svg></button></div>
     <div id="previa" hidden><img id="previaImg" alt="Foto escolhida"><span>Escreva uma legenda, se quiser.</span><button type="button" class="redondo" id="bTiraFoto" aria-label="Tirar a foto"><svg><use href="#i-x"/></svg></button></div>
     <div id="gravando" hidden><button type="button" class="redondo" id="bCancela" aria-label="Descartar áudio"><svg><use href="#i-x"/></svg></button><i></i><span id="tempo">0:00</span><button type="button" class="cheio" id="bMandaAudio">Enviar áudio</button></div>
     <div id="escrever"><label class="redondo" for="fotoChat" title="Mandar foto"><svg><use href="#i-foto"/></svg><span class="oculto">Mandar foto</span></label><input type="file" id="fotoChat" accept="image/*" class="oculto"><textarea id="texto" rows="1" maxlength="1000" placeholder="Escreva para o grupo" aria-label="Mensagem"></textarea><button type="button" class="redondo" id="bGrava" aria-label="Gravar áudio" title="Gravar áudio"><svg><use href="#i-mic"/></svg></button><button class="redondo vai" id="bEnvia" aria-label="Enviar" hidden><svg><use href="#i-vai"/></svg></button></div>
@@ -80,7 +85,7 @@
   <div class="linha"><button class="redondo" id="dAntes" aria-label="Bolinha anterior"><svg><use href="#i-volta"/></svg></button><span id="dConta"></span><button class="redondo" id="dDepois" aria-label="Próxima bolinha"><svg><use href="#i-segue"/></svg></button></div>
   <div class="donos"><button class="texto" id="dEdita">Editar</button><button class="texto" id="dApaga">Apagar</button></div></div></dialog>
 <dialog id="dCarta" tabindex="-1" aria-labelledby="cTitulo"><div class="veu"></div><button class="redondo fecha" aria-label="Fechar"><svg><use href="#i-x"/></svg></button>
-  <div class="envelope"><i class="costas"></i><i class="aba"></i><article><h2 id="cTitulo"></h2><p id="cTexto"></p><p class="mao" id="cAssina"></p><button class="cheio" id="cBotao"></button></article><i class="bolso"></i><i class="lacre"></i></div></dialog>
+  <div class="envelope"><i class="costas"></i><i class="aba"></i><article><h2 id="cTitulo"></h2><p id="cTexto"></p><p class="mao" id="cAssina"></p><button class="cheio" id="cBotao"></button><button class="texto" id="cOutra">Quero outra</button></article><i class="bolso"></i><i class="lacre"></i></div></dialog>
 <dialog id="dEstrela" tabindex="-1" aria-labelledby="eTitulo"><div class="veu"></div><button class="redondo fecha" aria-label="Fechar"><svg><use href="#i-x"/></svg></button>
   <div class="astro"><i class="raios"></i><img src="arte/estrela.webp" alt=""></div><h2 id="eTitulo">Falta pouco</h2>
   <div class="relogio"><div><span id="eD"></span>dias</div><div><span id="eH"></span>horas</div><div><span id="eM"></span>min</div><div><span id="eS"></span>seg</div></div>
@@ -89,6 +94,8 @@
 <div id="aviso" role="status"></div>
 
 <svg hidden><defs>
+  <symbol id="i-sino" viewBox="0 0 24 24"><path d="M6 16.500V11a6 6 0 0 1 12 0v5.500l1.500 2h-15zM10 21h4M12 5V3"/></symbol>
+  <symbol id="i-presente" viewBox="0 0 24 24"><path d="M4 11h16v9.500H4zM3 7.500h18V11H3zM12 7.500v13M12 7.500C9 7.500 7 6 8 4.300S11.500 4.500 12 7.500C12.500 4.500 15 2.600 16 4.300S15 7.500 12 7.500z"/></symbol>
   <symbol id="i-neve" viewBox="0 0 24 24"><path d="M12 2v20M3.3 7l17.4 10M20.7 7 3.3 17M9 3.5l3 3 3-3M9 20.5l3-3 3 3M3 10.8l4.1-1.1L6 5.600M21 13.200l-4.1 1.100L18 18.400M21 10.800l-4.1-1.100L18 5.600M3 13.200l4.1 1.100L6 18.4"/></symbol>
   <symbol id="i-som" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0z"/></symbol>
   <symbol id="i-mudo" viewBox="0 0 24 24"><path d="M9 18V5l11-2v13M9 18a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM20 16a3 3 0 1 1-6 0 3 3 0 0 1 6 0zM3 3l18 18"/></symbol>
@@ -108,6 +115,6 @@
   <symbol id="i-lixo" viewBox="0 0 24 24"><path d="M5 7h14M9.5 7V4.500h5V7M7 7l1 13h8l1-13"/></symbol>
 </defs></svg>
 <script src="../config.js"></script>
-<script type="module" src="app.js"></script>
+<script type="module" src="app.js?v=2"></script>
 </body>
 </html>
