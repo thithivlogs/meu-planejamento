@@ -6,6 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
+    "build:demo": "tsc --noEmit && VITE_SERVIDOR= vite build",
+    "publicar": "tsc --noEmit && vite build --outDir ../trade --emptyOutDir && rm -rf ../trade/fotos",
     "preview": "vite preview",
     "test": "vitest run",
     "servidor": "node servidor/montar.mjs",

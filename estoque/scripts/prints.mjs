@@ -1,5 +1,5 @@
 // Percorre o fluxo do vendedor, tira prints em /prints e confere erros, rolagem lateral,
-// área de toque (44 px) e acessibilidade. Uso: npm run build && npm run prints
+// área de toque (44 px) e acessibilidade. Uso: npm run build:demo && npm run prints
 import { createRequire } from 'node:module'
 import { mkdirSync, readFileSync } from 'node:fs'
 import sharp from 'sharp'

@@ -5,12 +5,12 @@ Catálogo com fotos e pedidos de materiais de trade marketing. Em construção p
 | Fase | O que entra | Situação |
 |---|---|---|
 | 1 | Visual, foto e quantidade oculta | Pronta |
-| 2 | Servidor no Google, acesso por setor, PDV automático, pedidos, saídas e planilhas | Pronta, falta instalar no Google |
+| 2 | Servidor no Google, acesso por setor, PDV automático, pedidos, saídas e planilhas | Pronta, servidor instalado, falta publicar |
 | 3 | Carga das planilhas reais, fila do que espera estoque e lista de separação | Esperando as planilhas |
 | 4 | Aviso no Telegram e pedido novo na tela do administrador | A fazer |
 | 5 | App instalável, testes finais e publicação | A fazer |
 
-Sem servidor configurado, o site abre em **demonstração**: dados fictícios, só no aparelho de quem testa. Setor `201`, e qualquer senha de 4 letras ou mais no administrador.
+O site já aponta para o servidor do Google. `npm run build:demo` gera a **demonstração**: dados fictícios, só no aparelho de quem testa. Setor `201`, e qualquer senha de 4 letras ou mais no administrador.
 
 ## Instalar o servidor
 
@@ -37,8 +37,10 @@ npm install
 npm run dev      # abre no computador
 npm test         # regras, planilhas e o Code.gs rodando em um Google de mentira
 npm run servidor # gera servidor/Code.gs a partir de nucleo.js e planilha.js
-npm run build    # gera a pasta dist
-npm run prints   # percorre o fluxo, tira prints e confere acessibilidade (precisa do build e do Playwright)
+npm run build    # gera a pasta dist, ligada ao servidor
+npm run build:demo # gera a demonstração
+npm run publicar # gera a pasta ../trade, que o GitHub Pages mostra em /trade/
+npm run prints   # percorre o fluxo, tira prints e confere acessibilidade (precisa do build:demo e do Playwright)
 npm run integrado # o site ligado ao Code.gs, do cadastro ao pedido
 ```
 
@@ -58,7 +60,7 @@ O administrador escolhe, por material, se o vendedor vê o número. Com ela ocul
 
 ## Caminho do servidor
 
-Os computadores da empresa bloqueiam o Supabase como site, então a página fica no GitHub Pages e os dados no Google Planilhas, por Apps Script, como já é no BASE Links. Uma trava deixa só um pedido por vez mexer no estoque, e cada pedido leva uma chave para não duplicar. Ainda falta testar em um computador da empresa e com o Google de verdade.
+Os computadores da empresa bloqueiam o Supabase como site, então a página fica no GitHub Pages e os dados no Google Planilhas, por Apps Script, como já é no BASE Links. Uma trava deixa só um pedido por vez mexer no estoque, e cada pedido leva uma chave para não duplicar. Ainda falta testar em um computador da empresa.
 
 ## Decisões anotadas
 
