@@ -1,0 +1,47 @@
+export const STATUS = ['Recebido', 'Em separação', 'Pronto para retirada', 'Entregue'] as const
+export type Status = (typeof STATUS)[number] | 'Recusado' | 'Cancelado'
+
+export interface Saldo { campanha: string; total: number; reservado: number }
+
+export interface Material {
+  codigo: string
+  nome: string
+  marca: string
+  categoria: string
+  dimensoes: string
+  observacoes?: string
+  /** Só sai de tantos em tantos (ex.: pacote com 10). */
+  multiplo: number
+  /** Máximo por pedido, quando houver. */
+  limite?: number
+  /** Do saldo mínimo para baixo aparece "Últimas unidades". */
+  minimo: number
+  criadoEm: string
+  novo?: boolean
+  saldos: Saldo[]
+}
+
+export interface Vendedor { id: string; nome: string; mesa: string }
+export interface Sessao { token: string; vendedor: Vendedor }
+
+export interface PedidoNovo {
+  /** Chave de idempotência: a mesma chave nunca gera dois pedidos. */
+  chave: string
+  itens: { codigo: string; quantidade: number }[]
+  clienteCodigo?: string
+  clienteNome?: string
+  precisaEm?: string
+  observacao?: string
+}
+
+export interface PedidoItem { codigo: string; nome: string; quantidade: number; origem: { campanha: string; quantidade: number }[] }
+export interface Pedido extends Omit<PedidoNovo, 'itens'> {
+  numero: string
+  vendedorId: string
+  criadoEm: string
+  status: Status
+  motivo?: string
+  itens: PedidoItem[]
+}
+
+export type Falta = { codigo: string; nome: string; disponivel: number }
