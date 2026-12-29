@@ -54,7 +54,7 @@ export function Entrada() {
               {!pedePin && <p id="dica" className="mt-2 text-[15px] text-[#a6b8a9]">{NA_DEMO ? <>Demonstração com dados fictícios. Use <strong className="text-white">{CODIGO_DEMO}</strong>.</> : 'Fica lembrado neste aparelho.'}</p>}
             </div>
             <p id="erro" role="alert" className="text-[15px] font-medium text-[#ff9c90] empty:hidden">{erro}</p>
-            <BotaoProgresso estado={indo ? 'indo' : 'livre'} indo="Conferindo" pronto="Certo" className="w-full !min-h-14 text-[17px] [--acao:#f4f7f1] [--sobre-acao:#0f3a1b]">Entrar<ArrowRight size={20} /></BotaoProgresso>
+            <BotaoProgresso estado={indo ? 'indo' : 'livre'} indo="Conferindo" pronto="Certo" className="w-full !min-h-14 text-[17px] [--acao:#f4f7f1] [--acao-forte:#ffffff] [--sobre-acao:#0f3a1b]">Entrar<ArrowRight size={20} /></BotaoProgresso>
             {!pedePin && <button type="button" className="link !text-[#a6b8a9]" onClick={() => ir('admin')}>Entrar como administrador</button>}
           </m.form>
         </AnimatePresence>

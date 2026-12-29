@@ -36,7 +36,7 @@ export function Enviado({ numero }: { numero: string }) {
         <m.h1 {...surge(1)} className="num mt-1 whitespace-nowrap text-[clamp(64px,19vw,84px)] font-extrabold lg:text-[clamp(84px,9.4vw,148px)]">{numero}</m.h1>
         <m.p {...surge(2)} className="mt-3 max-w-[36ch] text-white/85 max-lg:mx-auto lg:text-lg">O Trade já recebeu. Quando ficar pronto, retire no {SITE.retirada}.</m.p>
         <div className="mt-7 flex flex-col gap-2 lg:mt-9 lg:flex-row">
-          <button type="button" className="btn btn-acao !min-h-14 text-[17px] [--acao-forte:#fff] [--acao:#f4f7f1] [--sobre-acao:#0f3a1b]" onClick={() => ir('pedidos')}>Acompanhar pedido</button>
+          <button type="button" className="btn btn-acao !min-h-14 text-[17px] [--acao-forte:#fff] [--acao:#f4f7f1] [--acao-forte:#ffffff] [--sobre-acao:#0f3a1b]" onClick={() => ir('pedidos')}>Acompanhar pedido</button>
           <button type="button" className="btn !min-h-14 hover:bg-white/10" onClick={() => trocar('inicio')}>Voltar ao catálogo</button>
         </div>
       </div>
