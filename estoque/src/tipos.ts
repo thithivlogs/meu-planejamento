@@ -13,7 +13,7 @@ interface Dados {
   categoria: string
   dimensoes: string
   observacoes?: string
-  /** Só sai de tantos em tantos (ex.: pacote com 10). */
+  /** Normal é 1. Acima disso, só sai de tantos em tantos, se o administrador quiser. */
   multiplo: number
   /** Máximo por pedido, quando houver. */
   limite?: number

@@ -42,7 +42,11 @@ async function rodar({ nome, w, h, tema, dpr = 1 }) {
       await foto('03-catalogo')
       await p.fill('#busca', 'oculos'); await p.waitForSelector('text=Nenhum material'); await p.fill('#busca', 'lona')
       await p.waitForFunction(() => document.querySelectorAll('.cartao').length === 1); await p.fill('#busca', ''); await p.waitForTimeout(600)
-      await p.click('[aria-label^="Adicionar 10 de Cartaz A2 Happy"]'); await p.waitForTimeout(200); await p.screenshot({ path: `${dir}/${nome}-04-voando.png` })
+      await p.click('[aria-label="Adicionar Cartaz A2 Happy Hour"]'); await p.waitForTimeout(200); await p.screenshot({ path: `${dir}/${nome}-04-voando.png` })
+      const q = p.locator('.cartao [aria-label="Quantidade de Cartaz A2 Happy Hour"]'); if (await q.inputValue() !== '1') diz('não começou em 1')
+      await p.waitForTimeout(500); await p.click('.cartao [aria-label="Aumentar Cartaz A2 Happy Hour"]'); await p.waitForTimeout(250); if (await q.inputValue() !== '2') diz('não foi para 2')
+      const mais = await p.locator('.cartao [aria-label="Aumentar Cartaz A2 Happy Hour"]').boundingBox(); await p.mouse.move(mais.x + 20, mais.y + 20); await p.mouse.down(); await p.waitForTimeout(1000); await p.mouse.up(); await p.waitForTimeout(300)
+      if (+await q.inputValue() < 5) diz('segurar não acelerou'); await foto('04-card'); await q.fill('1'); await q.press('Enter'); await p.waitForTimeout(200); if (await q.inputValue() !== '1') diz('digitar não funcionou')
       await p.click('[aria-label^="Filtros"]'); await foto('05-filtros'); await p.keyboard.press('Escape'); await p.waitForTimeout(400)
     })
     await passo('detalhe', async () => {
@@ -75,8 +79,8 @@ async function rodar({ nome, w, h, tema, dpr = 1 }) {
     })
     await passo('saldo mudou', async () => {
       await p.evaluate(() => { location.hash = 'inicio' }); await p.waitForSelector('.cartao'); await p.waitForTimeout(700)
-      await p.click('[aria-label^="Adicionar 1 de Ombrelone 2 m"]')
-      await p.evaluate(() => { const b = JSON.parse(localStorage['estoque:demo2']); const s = b.materiais.find((x) => x.codigo === 'OB-6001').saldos[0]; s.reservado = s.total; localStorage['estoque:demo2'] = JSON.stringify(b); location.hash = 'finalizar' })
+      await p.click('[aria-label="Adicionar Ombrelone 2 m"]')
+      await p.evaluate(() => { const b = JSON.parse(localStorage['estoque:demo3']); const s = b.materiais.find((x) => x.codigo === 'OB-6001').saldos[0]; s.reservado = s.total; localStorage['estoque:demo3'] = JSON.stringify(b); location.hash = 'finalizar' })
       await p.click('text=Enviar pedido'); await p.waitForSelector('text=Não há saldo'); await p.locator('[role=alert]').scrollIntoViewIfNeeded(); await foto('14-saldo-mudou')
       await p.evaluate(() => { location.hash = 'inicio' }); await p.waitForSelector('.cartao'); await p.click('[aria-label="Ver lista compacta"]'); await foto('15-compacto')
       await p.click('[aria-label*="Abrir opções"]:visible'); await foto('16-pessoa')

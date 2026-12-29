@@ -1,13 +1,13 @@
-import { Check, Plus } from 'lucide-react'
-import { AnimatePresence, useAnimate } from 'motion/react'
+import { Plus } from 'lucide-react'
+import { AnimatePresence } from 'motion/react'
 import * as m from 'motion/react-m'
-import { memo, useEffect, useRef, useState, type Ref } from 'react'
+import { memo, useRef, type Ref } from 'react'
 import { useLoja, useQtd } from '../lib/loja'
-import { inclinar, micro, mola, poucoMovimento, suave, voarParaCarrinho } from '../lib/movimento'
-import { maximo, motivoDoLimite, selo } from '../lib/regras'
+import { elastica, inclinar, micro, mola, suave, voarParaCarrinho } from '../lib/movimento'
+import { maximo, selo } from '../lib/regras'
 import { ir } from '../lib/rota'
 import { Foto, foto } from '../pecas/Foto'
-import { Numero } from '../pecas/Numero'
+import { Quantidade } from '../pecas/Quantidade'
 import type { Material } from '../tipos'
 
 export const Selo = ({ m: x, className = '' }: { m: Material; className?: string }) => {
@@ -15,33 +15,18 @@ export const Selo = ({ m: x, className = '' }: { m: Material; className?: string
   return s && <span className={`selo ${{ Novo: 'selo-novo', 'Últimas unidades': 'selo-ultimas', 'Sem saldo': 'selo-sem' }[s]} ${className}`}>{s}</span>
 }
 
-/** Botão + do card: soma um múltiplo, vira check e depois mostra quanto já foi. */
+/** Um toque no + coloca 1. Depois ele se abre em − número +, sem sair do catálogo. */
 function Somar({ x, fotoRef }: { x: Material; fotoRef: React.RefObject<HTMLElement | null> }) {
-  const qtd = useQtd(x.codigo), definir = useLoja((e) => e.definir), avisar = useLoja((e) => e.avisar)
-  const [ok, setOk] = useState(false)
-  const [ref, animar] = useAnimate<HTMLButtonElement>()
-  const t = useRef(0)
-  useEffect(() => () => clearTimeout(t.current), [])
-  const somar = () => {
-    if (qtd + x.multiplo > maximo(x)) {
-      avisar(`${x.nome}: ${motivoDoLimite(x).toLowerCase()}`)
-      if (!poucoMovimento()) animar(ref.current, { x: [0, -5, 5, -3, 3, 0] }, { duration: 0.25 })
-      return
-    }
-    definir(x.codigo, qtd + x.multiplo)
-    voarParaCarrinho(fotoRef.current, foto(x))
-    setOk(true); clearTimeout(t.current); t.current = window.setTimeout(() => setOk(false), 750)
-  }
-  const estado = ok ? 'ok' : qtd ? 'qtd' : 'mais'
+  const qtd = useQtd(x.codigo), definir = useLoja((e) => e.definir), passou = qtd > maximo(x)
   return (
-    <button ref={ref} type="button" onClick={somar} aria-label={`Adicionar ${x.multiplo} de ${x.nome}${qtd ? `. Já tem ${qtd} no carrinho` : ''}`}
-      className={`grid h-11 min-w-11 place-items-center rounded-full px-2.5 text-[15px] font-bold shadow-lg shadow-black/30 transition-colors ${qtd ? 'bg-[#1f7a36] text-white' : 'bg-[#f4f7f1] text-[#0f3a1b]'}`}>
-      <AnimatePresence mode="popLayout" initial={false}>
-        <m.span key={estado} className="grid place-items-center" initial={{ scale: 0.4, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.4, opacity: 0 }} transition={micro}>
-          {estado === 'ok' ? <Check size={22} strokeWidth={3} /> : estado === 'qtd' ? <Numero n={qtd} /> : <Plus size={22} />}
-        </m.span>
-      </AnimatePresence>
-    </button>
+    <AnimatePresence mode="popLayout" initial={false}>
+      {qtd && !passou ? (
+        <m.div key="qtd" className="origin-right" initial={{ scaleX: 0.35, opacity: 0 }} animate={{ scaleX: 1, opacity: 1 }} exit={{ scaleX: 0.35, opacity: 0 }} transition={elastica}><Quantidade m={x} valor={qtd} minimo={0} noCard mudar={(q) => definir(x.codigo, q)} /></m.div>
+      ) : (
+        <m.button key="mais" type="button" className="grid h-12 w-12 place-items-center rounded-full bg-[#f4f7f1] text-[#0f3a1b] shadow-lg shadow-black/30" aria-label={`Adicionar ${x.nome}`} initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.5, opacity: 0 }} transition={micro}
+          onClick={() => { definir(x.codigo, x.multiplo); voarParaCarrinho(fotoRef.current, foto(x)) }}><Plus size={24} /></m.button>
+      )}
+    </AnimatePresence>
   )
 }
 

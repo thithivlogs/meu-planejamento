@@ -62,7 +62,7 @@ export function Detalhe({ x }: { x: Material }) {
       {noCarrinho > 0 && <p className="num mb-2 text-[15px] text-suave">Já tem <strong className="text-tinta">{noCarrinho}</strong> no carrinho.{resta <= 0 && ` ${motivoDoLimite(x)}`}</p>}
       <div className="flex items-start justify-end gap-3">
         {resta > 0 && <Quantidade m={x} valor={Math.min(qtd, resta)} mudar={setQtd} teto={resta} />}
-        <button type="button" className="btn btn-acao min-w-0 flex-1" disabled={resta <= 0 && !ok} onClick={adicionar}>
+        <button type="button" className="btn btn-acao !min-h-[52px] min-w-0 flex-1" disabled={resta <= 0 && !ok} onClick={adicionar}>
           <AnimatePresence mode="popLayout" initial={false}>
             <m.span key={String(ok)} className="num flex items-center gap-2" initial={{ y: 12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -12, opacity: 0 }} transition={micro}>
               {ok ? <><Check size={22} strokeWidth={3} />Adicionado</> : !tem ? 'Sem saldo' : resta <= 0 ? 'No limite' : <><ShoppingBasket size={20} />Adicionar</>}

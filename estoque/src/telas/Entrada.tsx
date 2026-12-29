@@ -38,12 +38,12 @@ export function Entrada() {
 
   return (
     <main className="noite relative min-h-dvh overflow-hidden bg-[#050b07] text-[#f2f6ef] md:grid md:w-full md:grid-rows-[1fr_auto]">
-      <m.picture className="absolute inset-x-0 top-0 block h-[60dvh] md:inset-0 md:h-full" initial={{ scale: 1.08 }} animate={{ scale: 1 }} transition={{ duration: 1.4, ease: [0.2, 0.7, 0.2, 1] }}>
-        <source media="(min-width: 768px)" srcSet="./cenas/larga.webp" /><img src="./cenas/alta.webp" alt="" className="h-full w-full object-cover object-[50%_82%] md:object-[80%_50%]" fetchPriority="high" />
+      <m.picture className="absolute inset-x-0 top-0 block h-[51dvh] md:inset-0 md:h-full" initial={{ scale: 1.08 }} animate={{ scale: 1 }} transition={{ duration: 1.4, ease: [0.2, 0.7, 0.2, 1] }}>
+        <source media="(min-width: 768px)" srcSet="./cenas/larga.webp" /><img src="./cenas/alta.webp" alt="" className="h-full w-full object-cover object-[50%_85%] md:object-[80%_50%]" fetchPriority="high" />
       </m.picture>
-      <div aria-hidden className="absolute inset-0 bg-[linear-gradient(to_bottom,rgb(5_11_7/.72),transparent_30%,transparent_36%,#050b07_60%)] md:bg-[linear-gradient(to_right,rgb(5_11_7/.55),transparent_60%)]" />
-      <div className="relative flex h-[40dvh] flex-col px-6 pt-9 md:h-auto md:p-14 md:pb-6">
-        <h1 className="text-[46px] font-extrabold md:text-[88px]"><Linhas atraso={0.15}>{SITE.nome.split(' ')}</Linhas></h1>
+      <div aria-hidden className="absolute inset-0 bg-[linear-gradient(to_bottom,rgb(5_11_7/.6),transparent_20%,transparent_40%,#050b07_51%)] md:bg-[linear-gradient(to_right,rgb(5_11_7/.55),transparent_60%)]" />
+      <div className="relative flex h-[40dvh] flex-col px-6 pt-6 md:h-auto md:p-14 md:pb-6">
+        <h1 className="text-[40px] font-extrabold md:text-[88px]"><Linhas atraso={0.15}>{matchMedia('(min-width: 768px)').matches ? SITE.nome.split(' ') : [SITE.nome]}</Linhas></h1>
       </div>
       <div className="relative m-3 flex flex-col justify-center rounded-[28px] bg-[#0e1a12] p-6 md:mx-14 md:mb-14 md:mt-0 md:min-h-[430px] md:w-[480px] md:p-9" style={{ boxShadow: 'var(--sombra-alta)' }} data-escuro>
         <AnimatePresence mode="wait" initial={false}>

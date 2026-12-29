@@ -36,6 +36,7 @@ describe('regras', () => {
     expect(bate(m({ codigo: 'BD-3001' }), 'bd3001')).toBe(true)
     expect(bate(m({}), 'camisa')).toBe(false)
   })
+  it('todo material começa em 1', () => MATERIAIS.forEach((x) => expect(encaixar(paraVendedor({ ...x, saldos: [{ campanha: 'A', total: 99, reservado: 0 }] }), 1)).toBe(1)))
   it('exemplos cobrem os casos pedidos', () => {
     expect(MATERIAIS).toHaveLength(24)
     expect(EQUIPE).toHaveLength(27)
@@ -72,8 +73,8 @@ describe('servidor de demonstração', () => {
     await api.cancelar(s(), p.numero)
     expect(await saldo('BD-3001')).toBe(antes)
   })
-  it('recusa múltiplo e limite errados', async () => {
-    await expect(api.criarPedido(s(), { chave: 'd', itens: [{ codigo: 'CT-1001', quantidade: 7 }] })).rejects.toThrow('10 em 10')
+  it('recusa quantidade e limite errados', async () => {
+    await expect(api.criarPedido(s(), { chave: 'd', itens: [{ codigo: 'CT-1001', quantidade: 0.5 }] })).rejects.toThrow()
     await expect(api.criarPedido(s(), { chave: 'e', itens: [{ codigo: 'OB-6001', quantidade: 3 }] })).rejects.toThrow('limite')
   })
   it('oculto: recusa o que não cabe sem dizer quanto há', async () => {

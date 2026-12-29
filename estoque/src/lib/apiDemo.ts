@@ -24,8 +24,8 @@ function exemplos(vendedorId: string): Pedido[] {
 /** Servidor de mentira que vive no aparelho. Segue as mesmas regras que o banco vai ter. */
 export function criarApiDemo(atraso = 450): Api {
   const espera = () => new Promise((r) => setTimeout(r, atraso))
-  const banco = () => ler<Banco | null>('demo2', null) ?? novo()
-  const salvar = (b: Banco) => gravar('demo2', b)
+  const banco = () => ler<Banco | null>('demo3', null) ?? novo()
+  const salvar = (b: Banco) => gravar('demo3', b)
   // as fotos ficam fora do banco para não regravar tudo a cada pedido
   const comFoto = (f: Ficha): Ficha => { const foto = ler<Foto | null>(`foto:${f.codigo}`, null); return foto ? { ...f, foto } : f }
   // o vendedor não recebe de qual campanha saiu cada unidade: isso poderia entregar um saldo oculto
@@ -119,5 +119,5 @@ function mexer(b: Banco, it: PedidoItem, sinal: 1 | -1) {
   }
 }
 
-export function zerarDemo() { apagar('demo2'); chaves('foto:').forEach(apagar) }
+export function zerarDemo() { apagar('demo3'); chaves('foto:').forEach(apagar) }
 export type { Sessao }
