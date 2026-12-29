@@ -1,7 +1,7 @@
 // Tudo aqui é fictício: materiais, saldos, mesas e pessoas.
-import type { Material, Vendedor } from '../tipos'
+import type { Ficha, Vendedor } from '../tipos'
 
-type Linha = [codigo: string, nome: string, marca: string, categoria: string, dimensoes: string, multiplo: number, minimo: number, saldos: [string, number, number][], extra?: Partial<Material>]
+type Linha = [codigo: string, nome: string, marca: string, categoria: string, dimensoes: string, multiplo: number, minimo: number, saldos: [string, number, number][], extra?: Partial<Ficha>]
 
 const V = 'Verão na Orla', H = 'Happy Hour', C = 'Churrasco em Casa', S = 'Sempre em linha'
 
@@ -32,8 +32,12 @@ const linhas: Linha[] = [
   ['AG-2002', 'Adesivo de geladeira testeira', 'Tiger', 'Adesivo de geladeira', '60 × 20 cm', 1, 10, [[S, 0, 0]]],
 ]
 
-export const MATERIAIS: Material[] = linhas.map(([codigo, nome, marca, categoria, dimensoes, multiplo, minimo, saldos, extra], i) => ({
+/** Exemplos com a quantidade oculta para o vendedor. */
+const OCULTOS = ['OB-6001', 'DP-9001', 'CM-1101', 'BN-7001']
+
+export const MATERIAIS: Ficha[] = linhas.map(([codigo, nome, marca, categoria, dimensoes, multiplo, minimo, saldos, extra], i) => ({
   codigo, nome, marca, categoria, dimensoes, multiplo, minimo,
+  mostrarQuantidade: !OCULTOS.includes(codigo),
   criadoEm: new Date(Date.UTC(2026, 10, 28 - i)).toISOString(),
   saldos: saldos.map(([campanha, total, reservado]) => ({ campanha, total, reservado })),
   ...extra,

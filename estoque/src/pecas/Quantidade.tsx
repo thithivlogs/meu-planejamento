@@ -37,7 +37,7 @@ export function Quantidade({ m, valor, mudar, minimo = m.multiplo, teto = maximo
 
   return (
     <div>
-      <div ref={ref} className="inline-flex h-12 items-center rounded-xl border border-linha bg-superficie">
+      <div ref={ref} className="inline-flex h-12 items-center rounded-full bg-alta px-0.5">
         <button type="button" className="btn-icone" aria-label={`Diminuir ${m.nome}`} disabled={valor <= minimo} style={{ opacity: valor <= minimo ? 0.35 : 1 }} onClick={() => tentar(valor - m.multiplo)}>
           <Minus size={20} />
         </button>

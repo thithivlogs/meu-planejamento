@@ -1,6 +1,5 @@
 import { useMemo } from 'react'
 import { SEM_FILTROS, useLoja, type Ordem } from '../lib/loja'
-import { disponivel } from '../lib/regras'
 import { voltar } from '../lib/rota'
 import { Painel } from '../pecas/Camada'
 
@@ -11,7 +10,7 @@ export function Filtros() {
   const { categorias, campanhas } = useMemo(() => {
     const ord = (l: string[]) => [...new Set(l)].sort((a, b) => a.localeCompare(b, 'pt-BR'))
     // só campanhas que ainda têm material disponível
-    return { categorias: ord(materiais.map((x) => x.categoria)), campanhas: ord(materiais.filter((x) => disponivel(x) > 0).flatMap((x) => x.saldos.filter((s) => s.total > s.reservado).map((s) => s.campanha))) }
+    return { categorias: ord(materiais.map((x) => x.categoria)), campanhas: ord(materiais.flatMap((x) => x.campanhas.filter((s) => s.tem).map((s) => s.nome))) }
   }, [materiais])
 
   const grupo = (titulo: string, opcoes: string[], campo: 'categoria' | 'campanha') => (
@@ -38,9 +37,7 @@ export function Filtros() {
       {grupo('Campanha', campanhas, 'campanha')}
       <button type="button" role="switch" aria-checked={f.semSaldo} className="mt-6 flex min-h-14 w-full items-center justify-between border-t border-linha pt-3 text-left font-semibold" onClick={() => filtrar({ semSaldo: !f.semSaldo })}>
         Mostrar materiais sem saldo
-        <span aria-hidden className={`relative h-8 w-[52px] rounded-full transition-colors ${f.semSaldo ? 'bg-marca' : 'bg-suave/60'}`}>
-          <span className="absolute left-1 top-1 h-6 w-6 rounded-full bg-superficie transition-transform" style={{ transform: f.semSaldo ? 'translateX(20px)' : undefined }} />
-        </span>
+        <span aria-hidden className="chave" />
       </button>
     </Painel>
   )

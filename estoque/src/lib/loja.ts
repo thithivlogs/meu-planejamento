@@ -1,7 +1,9 @@
+import { flushSync } from 'react-dom'
 import { create } from 'zustand'
 import type { Material, Sessao } from '../tipos'
 import { api } from './api'
 import { gravar, ler } from './memoria'
+import { poucoMovimento } from './movimento'
 import { encaixar } from './regras'
 
 export type Ordem = 'destaque' | 'nome' | 'saldo'
@@ -28,7 +30,7 @@ interface Loja {
   trocarItens(itens: Item[]): void
   filtrar(f: Partial<Filtros>): void
   alternarCompacto(): void
-  alternarTema(): void
+  alternarTema(e?: { clientX: number; clientY: number }): void
   avisar(texto: string, acao?: Aviso['acao']): void
   fecharAviso(id?: number): void
 }
@@ -43,7 +45,7 @@ export const useLoja = create<Loja>((set, get) => ({
   carrinho: ler<Carrinho>('carrinho', { chave: novaChave(), itens: [] }),
   filtros: SEM_FILTROS,
   compacto: ler('compacto', false),
-  tema: (document.documentElement.dataset.theme as 'light' | 'dark') || 'light',
+  tema: (document.documentElement.dataset.theme as 'light' | 'dark') || 'dark',
   aviso: null,
 
   entrar(sessao) { gravar('sessao', sessao); set({ sessao }) },
@@ -73,12 +75,14 @@ export const useLoja = create<Loja>((set, get) => ({
 
   filtrar: (f) => set((e) => ({ filtros: { ...e.filtros, ...f } })),
   alternarCompacto: () => set((e) => { gravar('compacto', !e.compacto); return { compacto: !e.compacto } }),
-  alternarTema: () => set((e) => {
-    const tema = e.tema === 'dark' ? 'light' : 'dark'
-    document.documentElement.dataset.theme = tema
-    gravar('tema', tema)
-    return { tema }
-  }),
+  alternarTema(e) {
+    const tema = get().tema === 'dark' ? 'light' : 'dark'
+    const mudar = () => { document.documentElement.dataset.theme = tema; gravar('tema', tema); set({ tema }) }
+    if (!document.startViewTransition || poucoMovimento()) return mudar()
+    const x = e?.clientX || innerWidth / 2, y = e?.clientY || innerHeight / 2, r = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y))
+    document.startViewTransition(() => flushSync(mudar)).ready.then(() =>
+      document.documentElement.animate({ clipPath: [`circle(0 at ${x}px ${y}px)`, `circle(${r}px at ${x}px ${y}px)`] }, { duration: 420, easing: 'cubic-bezier(.4,0,.2,1)', pseudoElement: '::view-transition-new(root)' })).catch(() => {})
+  },
   avisar: (texto, acao) => set({ aviso: { id: ++n, texto, acao } }),
   fecharAviso: (id) => set((e) => (id && e.aviso?.id !== id ? e : { aviso: null })),
 }))

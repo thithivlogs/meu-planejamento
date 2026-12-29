@@ -1,7 +1,7 @@
-import { Moon, Sun } from 'lucide-react'
+import { Moon, ShieldCheck, Sun } from 'lucide-react'
 import { zerarDemo } from '../lib/apiDemo'
 import { useLoja } from '../lib/loja'
-import { trocar, voltar } from '../lib/rota'
+import { ir, trocar, voltar } from '../lib/rota'
 import { Painel } from '../pecas/Camada'
 
 export function Pessoa() {
@@ -13,6 +13,7 @@ export function Pessoa() {
       <div className="grid gap-2 pb-4">
         <button type="button" className="btn btn-quieto" onClick={alternarTema}>{tema === 'dark' ? <Sun size={20} /> : <Moon size={20} />}{tema === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'}</button>
         <button type="button" className="btn btn-quieto" onClick={() => { trocar('inicio'); trocarItens([]); entrar(null) }}>Trocar de pessoa</button>
+        <button type="button" className="btn btn-quieto" onClick={() => ir('admin')}><ShieldCheck size={20} />Área do administrador</button>
         <button type="button" className="btn text-suave underline underline-offset-4" onClick={() => { zerarDemo(); trocarItens([]); void carregar(); voltar(); avisar('Demonstração reiniciada.') }}>Reiniciar demonstração</button>
       </div>
     </Painel>

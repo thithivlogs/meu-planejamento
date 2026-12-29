@@ -1,4 +1,4 @@
-import { ArrowRight, LoaderCircle } from 'lucide-react'
+import { ArrowLeft, ArrowRight, LoaderCircle } from 'lucide-react'
 import { AnimatePresence } from 'motion/react'
 import * as m from 'motion/react-m'
 import { useState, type FormEvent } from 'react'
@@ -8,7 +8,10 @@ import { api } from '../lib/api'
 import { useLoja } from '../lib/loja'
 import { gravar, ler } from '../lib/memoria'
 import { tela } from '../lib/movimento'
-import { foto } from '../pecas/Foto'
+import { ir, trocar } from '../lib/rota'
+import { Abas } from '../pecas/Abas'
+import { BotaoProgresso } from '../pecas/BotaoProgresso'
+import { Linhas } from '../pecas/Linhas'
 import type { Vendedor } from '../tipos'
 
 export function Entrada() {
@@ -16,68 +19,63 @@ export function Entrada() {
   const [codigo, setCodigo] = useState(() => ler('codigo', ''))
   const [equipe, setEquipe] = useState<Vendedor[] | null>(null)
   const [mesa, setMesa] = useState('')
-  const [quem, setQuem] = useState('')
   const [erro, setErro] = useState('')
-  const [indo, setIndo] = useState(false)
+  const [indo, setIndo] = useState('')
   const mesas = [...new Set(equipe?.map((v) => v.mesa))]
 
-  async function enviar(e: FormEvent) {
+  async function conferir(e: FormEvent) {
     e.preventDefault()
     if (indo) return
-    setErro('')
-    if (equipe && !quem) return setErro(mesa ? 'Escolha seu nome na lista.' : 'Escolha sua mesa.')
-    setIndo(true)
-    try {
-      if (!equipe) { setEquipe(await api.equipe(codigo)); gravar('codigo', codigo) }
-      else entrar(await api.entrar(codigo, quem))
-    } catch (x) { setErro((x as Error).message) }
-    setIndo(false)
+    setErro(''); setIndo('codigo')
+    try { const l = await api.equipe(codigo); setEquipe(l); setMesa(l[0]?.mesa ?? ''); gravar('codigo', codigo) } catch (x) { setErro((x as Error).message) }
+    setIndo('')
+  }
+  async function escolher(id: string) {
+    if (indo) return
+    setErro(''); setIndo(id)
+    try { const s = await api.entrar(codigo, id); trocar('inicio'); entrar(s) } catch (x) { setErro((x as Error).message); setIndo('') }
   }
 
   return (
-    <main className="na-faixa grid min-h-dvh bg-faixa text-white md:grid-cols-[1.15fr_1fr]">
-      <div className="relative flex min-h-[38dvh] flex-col justify-between overflow-hidden px-6 pt-8 md:p-12">
-        <h1 className="relative z-10 max-w-[9ch] text-[44px] md:text-[76px]">{SITE.nome}</h1>
-        <div aria-hidden className="absolute -right-20 top-14 w-[82%] max-w-[380px] md:-right-10 md:top-auto md:-bottom-24 md:w-[96%] md:max-w-[860px]">
-          <m.img src={foto('OB-6002', 1200)} alt="" width={1200} height={1200} className="w-full" initial={{ y: 40, opacity: 0 }} animate={{ y: 0, opacity: 1 }} transition={{ ...tela, duration: 0.45 }} />
-        </div>
+    <main className="noite relative min-h-dvh overflow-hidden bg-[#050b07] text-[#f2f6ef] md:grid md:w-full md:grid-rows-[1fr_auto]">
+      <m.picture className="absolute inset-x-0 top-0 block h-[60dvh] md:inset-0 md:h-full" initial={{ scale: 1.08 }} animate={{ scale: 1 }} transition={{ duration: 1.4, ease: [0.2, 0.7, 0.2, 1] }}>
+        <source media="(min-width: 768px)" srcSet="./cenas/larga.webp" /><img src="./cenas/alta.webp" alt="" className="h-full w-full object-cover object-[50%_82%] md:object-[80%_50%]" fetchPriority="high" />
+      </m.picture>
+      <div aria-hidden className="absolute inset-0 bg-[linear-gradient(to_bottom,rgb(5_11_7/.72),transparent_30%,transparent_36%,#050b07_60%)] md:bg-[linear-gradient(to_right,rgb(5_11_7/.55),transparent_60%)]" />
+      <div className="relative flex h-[40dvh] flex-col px-6 pt-9 md:h-auto md:p-14 md:pb-6">
+        <h1 className="text-[46px] font-extrabold md:text-[88px]"><Linhas atraso={0.15}>{SITE.nome.split(' ')}</Linhas></h1>
       </div>
-      <div className="z-10 flex flex-col rounded-t-3xl bg-fundo px-6 py-8 text-tinta md:justify-center md:rounded-none md:px-14">
-        <form className="mx-auto w-full max-w-md space-y-5" onSubmit={enviar} noValidate>
-          <h2 className="text-[28px]">{equipe ? 'Quem está pedindo?' : 'Entre com o código da equipe'}</h2>
-          {!equipe && (
-            <div>
-              <label className="rotulo" htmlFor="codigo">Código de acesso</label>
-              <input id="codigo" className="campo num font-semibold uppercase" autoComplete="off" autoCapitalize="characters" spellCheck={false} value={codigo} onChange={(e) => setCodigo(e.target.value)} aria-describedby="dica erro" />
-              <p id="dica" className="mt-2 text-[15px] text-suave">Demonstração com dados fictícios. Use <strong className="text-tinta">{CODIGO_DEMO}</strong>.</p>
-            </div>
+      <div className="relative m-3 flex flex-col justify-center rounded-[28px] bg-[#0e1a12] p-6 md:mx-14 md:mb-14 md:mt-0 md:min-h-[430px] md:w-[480px] md:p-9" style={{ boxShadow: 'var(--sombra-alta)' }} data-escuro>
+        <AnimatePresence mode="wait" initial={false}>
+          {!equipe ? (
+            <m.form key="codigo" className="space-y-5" onSubmit={conferir} noValidate initial={{ opacity: 0, x: -20 }} animate={{ opacity: 1, x: 0 }} exit={{ opacity: 0, x: -20, transition: { duration: 0.14 } }} transition={tela}>
+              <h2 className="text-[30px] md:text-[34px]">Entre com o código da equipe</h2>
+              <div>
+                <label className="rotulo" htmlFor="codigo">Código de acesso</label>
+                <input id="codigo" className="campo num !min-h-14 !border-[#4d6655] !bg-[#07100a] !text-lg font-semibold uppercase !text-white" autoComplete="off" autoCapitalize="characters" spellCheck={false} value={codigo} onChange={(e) => setCodigo(e.target.value)} aria-describedby="dica erro" />
+                <p id="dica" className="mt-2 text-[15px] text-[#a6b8a9]">Demonstração com dados fictícios. Use <strong className="text-white">{CODIGO_DEMO}</strong>.</p>
+              </div>
+              <p id="erro" role="alert" className="text-[15px] font-medium text-[#ff9c90] empty:hidden">{erro}</p>
+              <BotaoProgresso estado={indo ? 'indo' : 'livre'} indo="Conferindo" pronto="Certo" className="w-full !min-h-14 text-[17px] [--acao:#f4f7f1] [--sobre-acao:#0f3a1b]">Continuar<ArrowRight size={20} /></BotaoProgresso>
+              <button type="button" className="link !text-[#a6b8a9]" onClick={() => ir('admin')}>Entrar como administrador</button>
+            </m.form>
+          ) : (
+            <m.div key="nome" initial={{ opacity: 0, x: 20 }} animate={{ opacity: 1, x: 0 }} transition={tela}>
+              <button type="button" className="btn -ml-2.5 mb-1 !px-2.5 text-[15px] text-[#a6b8a9]" onClick={() => { setEquipe(null); setErro('') }}><ArrowLeft size={20} />Código</button>
+              <h2 className="text-[30px] md:text-[34px]">Quem está pedindo?</h2>
+              <Abas rotulo="Mesa" opcoes={mesas.map((x) => [x, x])} valor={mesa} mudar={setMesa} className="-mx-1.5 mb-4 mt-5 rounded-full bg-[#07100a] p-1.5 [--suave:#a6b8a9] [--tinta:#fff] [--verde:#1f7a36]" />
+              <ul key={mesa} className="grid min-h-[300px] md:min-h-0 content-start gap-1.5">
+                {equipe.filter((v) => v.mesa === mesa).map((v, i) => (
+                  <m.li key={v.id} initial={{ opacity: 0, y: 10 }} animate={{ opacity: 1, y: 0 }} transition={{ ...tela, delay: i * 0.03 }}>
+                    <button type="button" className="group flex min-h-12 w-full items-center justify-between rounded-2xl bg-[#16261b] px-4 text-left font-semibold transition-colors hover:bg-[#1f7a36]" onClick={() => escolher(v.id)}>{v.nome}{indo === v.id ? <LoaderCircle size={18} className="animate-spin" /> : <ArrowRight size={18} className="opacity-50 transition-transform group-hover:translate-x-1 group-hover:opacity-100" />}</button>
+                  </m.li>
+                ))}
+              </ul>
+              <p role="alert" className="mt-3 text-[15px] font-medium text-[#ff9c90] empty:hidden">{erro}</p>
+              <p className="mt-4 text-[15px] text-[#a6b8a9]">Fica lembrado neste aparelho. Dá para trocar depois.</p>
+            </m.div>
           )}
-          <AnimatePresence initial={false}>
-            {equipe && (
-              <m.div className="space-y-5" initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={tela}>
-                <fieldset>
-                  <legend className="rotulo">Sua mesa</legend>
-                  <div className="flex flex-wrap gap-2">
-                    {mesas.map((x) => <button key={x} type="button" className="chip" aria-pressed={mesa === x} onClick={() => { setMesa(x); setQuem('') }}>{x}</button>)}
-                  </div>
-                </fieldset>
-                <div>
-                  <label className="rotulo" htmlFor="nome">Seu nome</label>
-                  <select id="nome" className="campo" disabled={!mesa} value={quem} onChange={(e) => setQuem(e.target.value)} aria-describedby="erro">
-                    <option value="">{mesa ? 'Escolha na lista' : 'Escolha a mesa primeiro'}</option>
-                    {equipe.filter((v) => v.mesa === mesa).map((v) => <option key={v.id} value={v.id}>{v.nome}</option>)}
-                  </select>
-                </div>
-              </m.div>
-            )}
-          </AnimatePresence>
-          <p id="erro" role="alert" className="text-[15px] font-medium text-erro empty:hidden">{erro}</p>
-          <button className="btn btn-acao w-full" aria-busy={indo}>
-            {equipe ? 'Ver catálogo' : 'Continuar'}
-            {indo ? <LoaderCircle size={20} className="animate-spin" /> : <ArrowRight size={20} />}
-          </button>
-          <p className="text-[15px] text-suave">Fica lembrado neste aparelho. Dá para trocar de pessoa depois.</p>
-        </form>
+        </AnimatePresence>
       </div>
     </main>
   )

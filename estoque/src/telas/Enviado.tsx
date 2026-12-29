@@ -1,50 +1,43 @@
-import * as m from 'motion/react-m'
 import { useReducedMotion } from 'motion/react'
+import * as m from 'motion/react-m'
+import { useEffect, useRef, useState } from 'react'
 import { SITE } from '../config/site'
 import { suave } from '../lib/movimento'
 import { ir, trocar } from '../lib/rota'
 
-/** A caixa recebe o material, fecha as abas e ganha o check. */
-function Caixa() {
-  const calmo = useReducedMotion()
-  const t = (delay: number, duration = 0.32) => (calmo ? { duration: 0 } : { delay, duration, ease: suave })
-  const aba = (lado: 1 | -1) => (
-    <m.path d={lado < 0 ? 'M40 92 L120 92 L120 60 L62 60 Z' : 'M200 92 L120 92 L120 60 L178 60 Z'} fill={lado < 0 ? '#e0b574' : '#d6a862'}
-      style={{ transformBox: 'fill-box', transformOrigin: '50% 100%' }} initial={{ scaleY: -0.9, skewX: lado * 24 }} animate={{ scaleY: 1, skewX: 0 }} transition={t(0.42)} />
-  )
-  return (
-    <svg viewBox="0 0 240 230" className="mx-auto w-52 md:w-60" aria-hidden>
-      <ellipse cx="120" cy="212" rx="92" ry="9" fill="#000" opacity=".22" />
-      <m.g initial={{ y: 0 }} animate={{ y: [0, 0, 7, 0] }} transition={calmo ? { duration: 0 } : { duration: 0.95, times: [0, 0.72, 0.84, 1] }}>
-        <path d="M40 92 L62 60 H178 L200 92 Z" fill="#6f4c22" />
-        <m.g initial={{ y: -70, opacity: 0 }} animate={{ y: 74, opacity: 1 }} transition={t(0.05, 0.36)}>
-          <path d="M92 40 h56 l-7 58 h-42 z" fill="#f4f6f2" /><path d="M94.500 58 h51 l-2.400 20 h-46.200 z" fill="#7d9b6a" /><path d="M92 40 a28 22 0 0 1 56 0" fill="none" stroke="#c7ccc6" strokeWidth="4" />
-        </m.g>
-        {aba(-1)}{aba(1)}
-        <path d="M40 92 H200 V196 a8 8 0 0 1 -8 8 H48 a8 8 0 0 1 -8 -8 Z" fill="#cf9f5a" />
-        <path d="M40 92 H200 V104 H40 Z" fill="#000" opacity=".08" />
-        <m.rect x="108" y="60" width="24" height="62" fill="#f4e6c8" style={{ transformBox: 'fill-box', transformOrigin: '50% 0%' }} initial={{ scaleY: 0 }} animate={{ scaleY: 1 }} transition={t(0.72, 0.2)} />
-      </m.g>
-      <m.g style={{ transformBox: 'fill-box', transformOrigin: 'center' }} initial={{ scale: 0 }} animate={{ scale: 1 }} transition={calmo ? { duration: 0 } : { type: 'spring', stiffness: 380, damping: 18, delay: 0.88 }}>
-        <circle cx="120" cy="150" r="34" fill="#f2b632" />
-        <m.path d="M104 151 l11 11 l22 -23" fill="none" stroke="#1b210f" strokeWidth="7" strokeLinecap="round" strokeLinejoin="round" initial={{ pathLength: 0 }} animate={{ pathLength: 1 }} transition={t(1.0, 0.24)} />
-      </m.g>
-    </svg>
-  )
-}
+/** Segundo do vídeo em que o lacre bate na caixa. É a deixa para o número entrar. */
+const LACRE = 1.9
+const MASCARA = 'radial-gradient(74% 66% at 50% 56%, #000 52%, transparent 100%)'
 
+/** A cena 3D: os materiais caem na caixa, ela fecha, recebe o lacre e solta papel picado. Sem vídeo, mostra a foto final. */
 export function Enviado({ numero }: { numero: string }) {
-  const surge = (delay: number) => ({ initial: { opacity: 0, y: 16 }, animate: { opacity: 1, y: 0 }, transition: { duration: 0.35, ease: suave, delay } })
+  const calmo = useReducedMotion(), video = useRef<HTMLVideoElement>(null)
+  const [fase, setFase] = useState<'espera' | 'video' | 'foto'>(calmo ? 'foto' : 'espera'), [bateu, setBateu] = useState(!!calmo)
+  useEffect(() => {
+    if (fase === 'foto') return setBateu(true)
+    // internet lenta ou vídeo bloqueado: não deixa ninguém esperando
+    const t = setTimeout(() => (fase === 'espera' ? setFase('foto') : setBateu(true)), fase === 'espera' ? 1500 : LACRE * 1000 + 600)
+    return () => clearTimeout(t)
+  }, [fase])
+  const surge = (i: number) => ({ initial: false as const, animate: bateu ? { opacity: 1, y: 0 } : { opacity: 0, y: 22 }, transition: { duration: calmo ? 0 : 0.5, ease: suave, delay: bateu && !calmo ? i * 0.08 : 0 } })
+
   return (
-    <main className="na-faixa grid min-h-dvh place-items-center bg-faixa px-5 py-10 text-center text-white">
-      <div className="w-full max-w-md">
-        <Caixa />
-        <m.p {...surge(0.95)} className="mt-6 text-lg">Pedido enviado</m.p>
-        <m.h1 {...surge(1.02)} className="num mt-1 text-[60px] md:text-[76px]">{numero}</m.h1>
-        <m.p {...surge(1.1)} className="mx-auto mt-3 max-w-[34ch] text-white/85">O Trade já recebeu. Quando ficar pronto, retire no {SITE.retirada}.</m.p>
-        <div className="mt-8 grid gap-2">
-          <button type="button" className="btn btn-acao" onClick={() => ir('pedidos')}>Acompanhar pedido</button>
-          <button type="button" className="btn border border-white/35 hover:bg-white/10" onClick={() => trocar('inicio')}>Voltar ao catálogo</button>
+    <main className="noite relative grid min-h-dvh items-center overflow-hidden bg-[#07140b] text-white md:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+      <div aria-hidden className="absolute inset-0 bg-[radial-gradient(60%_50%_at_50%_34%,#174a26,transparent)] md:bg-[radial-gradient(46%_70%_at_28%_52%,#174a26,transparent)]" />
+      <div className="relative mx-auto aspect-[4/5] w-[min(100%,56dvh)] md:w-[min(100%,82dvh)]" style={{ maskImage: MASCARA, WebkitMaskImage: MASCARA }}>
+        {fase !== 'video' && fase !== 'espera' && <img src="./cenas/caixa.webp" alt="" className="absolute inset-0 h-full w-full object-cover" />}
+        {fase !== 'foto' && (
+          <video ref={video} src="./cenas/caixa.mp4" aria-hidden muted playsInline autoPlay disablePictureInPicture className={`absolute inset-0 h-full w-full object-cover transition-opacity duration-200 ${fase === 'video' ? '' : 'opacity-0'}`}
+            onPlaying={() => setFase('video')} onError={() => setFase('foto')} onTimeUpdate={(e) => { if (e.currentTarget.currentTime >= LACRE) setBateu(true) }} />
+        )}
+      </div>
+      <div className="relative px-5 pb-10 max-md:-mt-10 max-md:text-center md:pr-16">
+        <m.p {...surge(0)} className="text-lg font-semibold text-[#82d293]">Pedido enviado</m.p>
+        <m.h1 {...surge(1)} className="num mt-1 text-[clamp(64px,19vw,84px)] font-extrabold md:text-[clamp(84px,9.4vw,148px)]">{numero}</m.h1>
+        <m.p {...surge(2)} className="mt-3 max-w-[36ch] text-white/85 max-md:mx-auto md:text-lg">O Trade já recebeu. Quando ficar pronto, retire no {SITE.retirada}.</m.p>
+        <div className="mt-7 flex flex-col gap-2 md:mt-9 md:flex-row">
+          <button type="button" className="btn btn-acao !min-h-14 text-[17px] [--acao-forte:#fff] [--acao:#f4f7f1] [--sobre-acao:#0f3a1b]" onClick={() => ir('pedidos')}>Acompanhar pedido</button>
+          <button type="button" className="btn !min-h-14 hover:bg-white/10" onClick={() => trocar('inicio')}>Voltar ao catálogo</button>
         </div>
       </div>
     </main>

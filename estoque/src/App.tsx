@@ -1,11 +1,14 @@
-import { ClipboardList, LayoutGrid, Moon, Sun, UserRound } from 'lucide-react'
+import { ClipboardList, LayoutGrid, Moon, ShoppingBasket, Sun, UserRound, type LucideIcon } from 'lucide-react'
 import { AnimatePresence, LazyMotion, MotionConfig, domMax } from 'motion/react'
-import { useEffect, useRef, useState } from 'react'
+import * as m from 'motion/react-m'
+import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { SITE } from './config/site'
 import { useLoja } from './lib/loja'
+import { elastica } from './lib/movimento'
 import { ehCamada, ir, trocar, useRota, voltar } from './lib/rota'
 import { Aviso } from './pecas/Aviso'
-import { BotaoCarrinho } from './pecas/BotaoCarrinho'
+import { useContador, usePulso } from './pecas/BotaoCarrinho'
+import { Numero } from './pecas/Numero'
 import { Abertura } from './telas/Abertura'
 import { Carrinho } from './telas/Carrinho'
 import { Catalogo } from './telas/Catalogo'
@@ -17,42 +20,62 @@ import { Finalizar } from './telas/Finalizar'
 import { Pedidos } from './telas/Pedidos'
 import { Pessoa } from './telas/Pessoa'
 
-function Topo({ folga }: { folga: boolean }) {
-  const s = useLoja((e) => e.sessao)!, tema = useLoja((e) => e.tema), alternar = useLoja((e) => e.alternarTema)
+const Admin = lazy(() => import('./telas/Admin'))
+const NAV: [string, string, LucideIcon][] = [['inicio', 'Catálogo', LayoutGrid], ['carrinho', 'Carrinho', ShoppingBasket], ['pedidos', 'Pedidos', ClipboardList]]
+
+function Contador({ className = '' }: { className?: string }) {
+  const { n, un } = useContador(), ref = usePulso(un)
+  return <span ref={ref} aria-hidden className={`grid h-[22px] min-w-[22px] place-items-center rounded-full bg-[#f4f7f1] px-1.5 text-[13px] font-bold leading-none text-[#0f3a1b] shadow-md ${className}`} style={{ display: n ? undefined : 'none' }}><Numero n={n} /></span>
+}
+
+/** Menu do computador: a marcação escorrega entre as telas. */
+function Trilho({ tela }: { tela: string }) {
+  const s = useLoja((e) => e.sessao)!, tema = useLoja((e) => e.tema), alternar = useLoja((e) => e.alternarTema), { n } = useContador()
+  const linha = 'relative flex min-h-12 w-full items-center gap-3 rounded-2xl px-3.5 text-left font-semibold transition-colors max-xl:justify-center'
   return (
-    <header className="na-faixa bg-faixa text-white">
-      <div className={`miolo flex items-center gap-1 pt-[max(8px,env(safe-area-inset-top))] md:pt-4 ${folga ? 'pb-1 md:pb-4' : ''}`}>
-        <button type="button" className="mr-auto min-h-11 text-left text-lg font-bold tracking-tight [font-stretch:122%] md:text-xl" onClick={() => ir('inicio')}>{SITE.nome}</button>
-        <button type="button" className="btn !px-3 hover:bg-white/10 max-md:!hidden" onClick={() => ir('pedidos')}><ClipboardList size={20} />Meus pedidos</button>
-        <button type="button" className="btn !px-3 text-[15px] hover:bg-white/10 max-md:!min-h-11" onClick={() => ir('pessoa')} aria-label={`${s.vendedor.nome}, ${s.vendedor.mesa}. Abrir opções`}><UserRound size={20} />{s.vendedor.mesa}</button>
-        <button type="button" className="btn-icone" aria-label={tema === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'} onClick={alternar}>{tema === 'dark' ? <Sun size={21} /> : <Moon size={21} />}</button>
-        <BotaoCarrinho texto className="ml-2 border border-white/35 hover:bg-white/10 max-md:!hidden" />
+    <aside className="fixed inset-y-3 left-3 z-30 hidden w-[76px] flex-col rounded-[26px] bg-superficie p-3 md:flex xl:w-[232px]" style={{ boxShadow: 'var(--sombra)' }}>
+      <button type="button" className="mb-6 min-h-12 px-3 pt-2 text-left font-titulo text-[23px] font-extrabold leading-[.95] tracking-[-.035em] max-xl:px-0 max-xl:text-center max-xl:text-[15px]" onClick={() => ir('inicio')}>{SITE.nome}</button>
+      <nav aria-label="Principal" className="grid gap-1">
+        {NAV.map(([rota, nome, Icone]) => (
+          <button key={rota} type="button" data-alvo-carrinho={rota === 'carrinho' || undefined} aria-label={rota === 'carrinho' ? `Carrinho, ${n} ${n === 1 ? 'material' : 'materiais'}` : nome} aria-current={tela === rota ? 'page' : undefined} className={`${linha} ${tela === rota ? 'text-white' : 'text-suave hover:text-tinta'}`} onClick={() => ir(rota)}>
+            {tela === rota && <m.span layoutId="trilho" aria-hidden className="absolute inset-0 bg-verde" style={{ borderRadius: 16 }} transition={elastica} />}
+            <Icone size={22} className="relative shrink-0" /><span className="relative max-xl:hidden">{nome}</span>
+            {rota === 'carrinho' && <Contador className="relative ml-auto max-xl:!absolute max-xl:right-0.5 max-xl:top-0.5" />}
+          </button>
+        ))}
+      </nav>
+      <div className="mt-auto grid gap-1">
+        <button type="button" className={`${linha} text-suave hover:text-tinta`} aria-label={tema === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'} onClick={alternar}>{tema === 'dark' ? <Sun size={22} className="shrink-0" /> : <Moon size={22} className="shrink-0" />}<span className="max-xl:hidden">{tema === 'dark' ? 'Tema claro' : 'Tema escuro'}</span></button>
+        <button type="button" className={`${linha} bg-alta`} aria-label={`${s.vendedor.nome}, ${s.vendedor.mesa}. Abrir opções`} onClick={() => ir('pessoa')}><UserRound size={22} className="shrink-0" /><span className="min-w-0 py-2 leading-tight max-xl:hidden"><span className="block truncate">{s.vendedor.nome}</span><span className="block text-[13px] font-normal text-suave">{s.vendedor.mesa}</span></span></button>
       </div>
-    </header>
+    </aside>
   )
 }
 
-function Barra({ tela }: { tela: string }) {
-  const aba = (rota: string, nome: string, Icone: typeof LayoutGrid) => (
-    <button type="button" aria-current={tela === rota ? 'page' : undefined} className={`flex min-h-14 flex-col items-center justify-center gap-0.5 text-[13px] ${tela === rota ? 'font-bold text-marca' : 'text-suave'}`} onClick={() => ir(rota)}><Icone size={22} />{nome}</button>
-  )
+/** Menu do celular, na altura do polegar. */
+function Doca({ tela }: { tela: string }) {
+  const { n } = useContador()
   return (
-    <nav aria-label="Principal" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-3 border-t border-linha bg-superficie px-2 pb-[env(safe-area-inset-bottom)] md:hidden">
-      {aba('inicio', 'Catálogo', LayoutGrid)}
-      <div className="relative flex min-h-14 flex-col items-center justify-end pb-1 text-[13px] text-suave">
-        <BotaoCarrinho className="!-mt-5 !h-[52px] !w-[52px] !rounded-2xl bg-[#205527] text-white [&]:hover:bg-[#205527]" /><span aria-hidden>Carrinho</span>
-      </div>
-      {aba('pedidos', 'Pedidos', ClipboardList)}
+    <nav aria-label="Principal" className="noite fixed inset-x-3 bottom-[max(12px,env(safe-area-inset-bottom))] z-30 grid grid-cols-3 rounded-[24px] border border-white/10 bg-[#101e15] p-1.5 text-white md:hidden" style={{ boxShadow: '0 18px 40px -12px rgb(0 0 0 / .65)' }}>
+      {NAV.map(([rota, nome, Icone]) => (
+        <button key={rota} type="button" data-alvo-carrinho={rota === 'carrinho' || undefined} aria-label={rota === 'carrinho' ? `Carrinho, ${n} ${n === 1 ? 'material' : 'materiais'}` : nome} aria-current={tela === rota ? 'page' : undefined} className={`relative flex min-h-[52px] flex-col items-center justify-center gap-0.5 text-[13px] font-semibold ${tela === rota ? '' : 'text-[#b4c4b7]'}`} onClick={() => ir(rota)}>
+          {tela === rota && <m.span layoutId="doca" aria-hidden className="absolute inset-0 bg-[#1f7a36]" style={{ borderRadius: 18 }} transition={elastica} />}
+          <Icone size={22} className="relative" /><span className="relative">{nome}</span>
+          {rota === 'carrinho' && <Contador className="!absolute left-[calc(50%+7px)] top-0.5" />}
+        </button>
+      ))}
     </nav>
   )
 }
 
 export function App() {
   const rota = useRota(), sessao = useLoja((e) => e.sessao), materiais = useLoja((e) => e.materiais), carregar = useLoja((e) => e.carregar)
-  const camada = !!sessao && ehCamada(rota)
+  const admin = rota === 'admin' || rota.startsWith('admin-')
+  const camada = (admin || !!sessao) && ehCamada(rota)
   // a tela de baixo continua montada enquanto uma camada está aberta
-  const [base, setBase] = useState(camada ? 'inicio' : rota)
-  if (!camada && base !== rota) setBase(rota)
+  const [base, setBase] = useState(camada ? (admin ? 'admin' : 'inicio') : rota)
+  const certa = !camada ? rota : admin ? 'admin' : base === 'admin' ? 'inicio' : base
+  if (certa !== base) setBase(certa)
   const foco = useRef<HTMLElement | null>(null)
 
   useEffect(() => { void carregar() }, [carregar])
@@ -78,18 +101,19 @@ export function App() {
   useEffect(() => { if (rota.startsWith('m-') && materiais && !material) trocar('inicio') }, [rota, materiais, material])
 
   const enviado = base.startsWith('enviado-') ? base.slice(8) : ''
+  const naTela = rota === 'carrinho' ? 'carrinho' : base === 'finalizar' ? 'carrinho' : base
   return (
     <LazyMotion features={domMax} strict>
       <MotionConfig reducedMotion="user">
         <Abertura />
-        {!sessao ? <Entrada /> : (
+        {admin ? <Suspense fallback={<div role="status" aria-label="Carregando" className="min-h-dvh" />}><Admin rota={rota} camada={camada} /></Suspense> : !sessao ? <Entrada /> : (
           <>
             <div id="fundo" inert={camada}>
               {enviado ? <Enviado numero={enviado} /> : (
                 <>
-                  <Topo folga={base !== 'inicio'} />
-                  {base === 'finalizar' ? <Finalizar /> : base === 'pedidos' ? <Pedidos /> : <Catalogo />}
-                  {base !== 'finalizar' && <Barra tela={base} />}
+                  <Trilho tela={naTela} />
+                  <div className="md:pl-[88px] xl:pl-[244px]">{base === 'finalizar' ? <Finalizar /> : base === 'pedidos' ? <Pedidos /> : <Catalogo />}</div>
+                  {base !== 'finalizar' && <Doca tela={naTela} />}
                 </>
               )}
             </div>

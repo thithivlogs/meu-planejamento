@@ -1,4 +1,4 @@
-import { Trash2 } from 'lucide-react'
+import { ShoppingBasket, Trash2 } from 'lucide-react'
 import { AnimatePresence } from 'motion/react'
 import * as m from 'motion/react-m'
 import { useLoja } from '../lib/loja'
@@ -7,7 +7,7 @@ import { maximo, motivoDoLimite } from '../lib/regras'
 import { trocar, voltar } from '../lib/rota'
 import { useContador } from '../pecas/BotaoCarrinho'
 import { Painel } from '../pecas/Camada'
-import { Miniatura, foto } from '../pecas/Foto'
+import { Miniatura } from '../pecas/Foto'
 import { Numero } from '../pecas/Numero'
 import { Quantidade } from '../pecas/Quantidade'
 
@@ -40,8 +40,8 @@ export function Carrinho() {
         <AnimatePresence initial={false}>
           {linhas.map(({ x, quantidade, codigo }) => (
             <m.li key={codigo} className="overflow-hidden" initial={{ height: 0, opacity: 0 }} animate={{ height: 'auto', opacity: 1 }} exit={{ height: 0, opacity: 0, x: 60 }} transition={{ duration: 0.24, ease: suave }}>
-              <div className="flex gap-3 border-b border-linha py-3.5">
-                <Miniatura m={x} className="h-[84px] w-[84px]" />
+              <div className="flex gap-3.5 border-b border-linha py-3.5">
+                <Miniatura m={x} className="h-[96px] w-[77px]" />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-1">
                     <div className="min-w-0"><p className="font-semibold leading-snug">{x.nome}</p><p className="num text-sm text-suave">{x.marca}, {x.codigo}</p></div>
@@ -60,8 +60,8 @@ export function Carrinho() {
       </ul>
       {n === 0 && (
         <m.div className="pb-6 text-center" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={{ delay: 0.1 }}>
-          <img src={foto('BD-3003')} alt="" width={400} height={400} className="mx-auto w-44 opacity-60 grayscale" />
-          <p className="text-lg font-bold">Nada por aqui ainda</p>
+          <span className="mx-auto mb-4 mt-10 grid h-24 w-24 place-items-center rounded-full bg-alta text-marca"><ShoppingBasket size={40} strokeWidth={1.5} /></span>
+          <p className="font-titulo text-2xl font-bold tracking-tight">Nada por aqui ainda</p>
           <p className="text-suave">Toque no + de um material para começar.</p>
         </m.div>
       )}

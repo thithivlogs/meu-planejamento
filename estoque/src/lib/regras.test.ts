@@ -1,14 +1,15 @@
 import { beforeEach, describe, expect, it } from 'vitest'
 import { EQUIPE, MATERIAIS } from '../dados/exemplo'
-import type { Material } from '../tipos'
+import type { Ficha } from '../tipos'
 import { criarApiDemo, zerarDemo } from './apiDemo'
-import { bate, disponivel, encaixar, maximo, motivoDoLimite, repartir, selo } from './regras'
+import { bate, encaixar, livre, maximo, motivoDoLimite, paraVendedor, repartir, selo } from './regras'
 
-const m = (o: Partial<Material>): Material => ({ codigo: 'X-1', nome: 'Balde de alumínio', marca: 'Amstel', categoria: 'Balde', dimensoes: '', multiplo: 1, minimo: 5, criadoEm: '', saldos: [{ campanha: 'A', total: 47, reservado: 0 }], ...o })
+const f = (o: Partial<Ficha>): Ficha => ({ codigo: 'X-1', nome: 'Balde de alumínio', marca: 'Amstel', categoria: 'Balde', dimensoes: '', multiplo: 1, minimo: 5, criadoEm: '', mostrarQuantidade: true, saldos: [{ campanha: 'A', total: 47, reservado: 0 }], ...o })
+const m = (o: Partial<Ficha>) => paraVendedor(f(o))
 const s = (id = EQUIPE[0].id) => ({ token: '', vendedor: EQUIPE.find((v) => v.id === id)! })
 
 describe('regras', () => {
-  it('soma o disponível das campanhas', () => expect(disponivel(m({ saldos: [{ campanha: 'A', total: 10, reservado: 4 }, { campanha: 'B', total: 5, reservado: 5 }] }))).toBe(6))
+  it('soma o disponível das campanhas', () => expect(livre(f({ saldos: [{ campanha: 'A', total: 10, reservado: 4 }, { campanha: 'B', total: 5, reservado: 5 }] }))).toBe(6))
   it('respeita múltiplo, limite e saldo', () => {
     expect(maximo(m({ multiplo: 10 }))).toBe(40)
     expect(maximo(m({ limite: 12 }))).toBe(12)
@@ -16,6 +17,14 @@ describe('regras', () => {
     expect(encaixar(m({ multiplo: 10 }), 999)).toBe(40)
     expect(encaixar(m({}), NaN)).toBe(0)
     expect(motivoDoLimite(m({ multiplo: 10 }))).toContain('10 em 10')
+  })
+  it('com a quantidade oculta, nenhum número de saldo chega ao vendedor', () => {
+    const o = m({ mostrarQuantidade: false, minimo: 60, saldos: [{ campanha: 'A', total: 47, reservado: 3 }] })
+    expect(JSON.stringify(o)).not.toMatch(/47|44|60|saldos|minimo|reservado/)
+    expect(o.situacao).toBe('tem')
+    expect(selo(o)).toBeNull()
+    expect(motivoDoLimite(o)).not.toMatch(/\d/)
+    expect(m({ mostrarQuantidade: false, saldos: [{ campanha: 'A', total: 5, reservado: 5 }] }).situacao).toBe('acabou')
   })
   it('reparte entre campanhas ou devolve nulo', () => {
     const l = [{ campanha: 'A', total: 5, reservado: 2 }, { campanha: 'B', total: 9, reservado: 0 }]
@@ -30,7 +39,7 @@ describe('regras', () => {
   it('exemplos cobrem os casos pedidos', () => {
     expect(MATERIAIS).toHaveLength(24)
     expect(EQUIPE).toHaveLength(27)
-    expect(MATERIAIS.map(selo)).toEqual(expect.arrayContaining(['Sem saldo', 'Últimas unidades', 'Novo']))
+    expect(MATERIAIS.map((x) => selo(paraVendedor(x)))).toEqual(expect.arrayContaining(['Sem saldo', 'Últimas unidades', 'Novo']))
     expect(MATERIAIS.some((x) => x.saldos.length > 1)).toBe(true)
   })
 })
@@ -38,11 +47,11 @@ describe('regras', () => {
 describe('servidor de demonstração', () => {
   const api = criarApiDemo(0)
   beforeEach(zerarDemo)
-  const saldo = async (c: string) => disponivel((await api.catalogo()).find((x) => x.codigo === c)!)
+  const saldo = async (c: string) => livre((await api.admin.fichas()).find((x) => x.codigo === c)!)
 
   it('a última unidade só sai uma vez', async () => {
-    const livre = await saldo('BJ-4002')
-    await api.criarPedido(s(), { chave: 'a', itens: [{ codigo: 'BJ-4002', quantidade: livre - 1 }] })
+    const resta = await saldo('BJ-4002')
+    await api.criarPedido(s(), { chave: 'a', itens: [{ codigo: 'BJ-4002', quantidade: resta - 1 }] })
     const r = await Promise.allSettled([1, 2].map((i) => api.criarPedido(s(), { chave: `b${i}`, itens: [{ codigo: 'BJ-4002', quantidade: 1 }] })))
     expect(r.map((x) => x.status).sort()).toEqual(['fulfilled', 'rejected'])
     expect(await saldo('BJ-4002')).toBe(0)
@@ -66,6 +75,24 @@ describe('servidor de demonstração', () => {
   it('recusa múltiplo e limite errados', async () => {
     await expect(api.criarPedido(s(), { chave: 'd', itens: [{ codigo: 'CT-1001', quantidade: 7 }] })).rejects.toThrow('10 em 10')
     await expect(api.criarPedido(s(), { chave: 'e', itens: [{ codigo: 'OB-6001', quantidade: 3 }] })).rejects.toThrow('limite')
+  })
+  it('oculto: recusa o que não cabe sem dizer quanto há', async () => {
+    const resta = await saldo('CM-1101')
+    await api.admin.mudar(['BD-3003'], { mostrarQuantidade: false })
+    for (let i = 0; i < 4; i++) await api.criarPedido(s(), { chave: `g${i}`, itens: [{ codigo: 'BD-3003', quantidade: 8 }] })
+    const e = await api.criarPedido(s(), { chave: 'h', itens: [{ codigo: 'BD-3003', quantidade: 8 }] }).catch((x) => x)
+    expect(e.faltas).toEqual([{ codigo: 'BD-3003', nome: 'Balde acrílico translúcido' }])
+    expect(resta).toBe(26)
+    expect(JSON.stringify(await api.meusPedidos(s()))).not.toContain('origem')
+  })
+  it('administrador mostra, oculta e troca a foto', async () => {
+    const ver = async () => (await api.catalogo()).find((x) => x.codigo === 'BD-3001')!
+    await api.admin.mudar(['BD-3001'], { mostrarQuantidade: false, foto: { p: 'data:p', g: 'data:g' } })
+    expect(await ver()).toMatchObject({ foto: { p: 'data:p' } })
+    expect((await ver()).disponivel).toBeUndefined()
+    await api.admin.mudar(['BD-3001'], { mostrarQuantidade: true, foto: null })
+    expect((await ver()).foto).toBeUndefined()
+    expect((await ver()).disponivel).toBe(70)
   })
   it('exige o código da equipe', async () => { await expect(api.equipe('errado')).rejects.toThrow() })
 })
