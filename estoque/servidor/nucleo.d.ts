@@ -1,0 +1,12 @@
+import type { Ficha, Material, Saldo } from '../src/tipos'
+export type Linha = Record<string, unknown>
+export interface Banco { t(nome: string): Linha[]; incluir(nome: string, o: Linha): Linha; alterar(nome: string, o: Linha, muda: Linha): void; trocar(nome: string, linhas: Linha[]): void; gravar(): void }
+export interface Ambiente { banco: Banco; agora(): number; hoje(): string; assinar(t: string): string; marcaAdmin(): string; senhaConfere(s: string): boolean; tentativas(k: string): number; errou(k: string, segundos: number): void; registrar?(e: unknown): void }
+export const ABAS: Record<string, Record<string, '' | 'n' | 'b'>>
+export const ESCREVE: string[]
+export function atender(amb: Ambiente, req: { acao: string; dados?: unknown; token?: string }): { ok: true; dados: unknown } | { ok: false; erro: string; faltas?: unknown; sessao?: boolean; interno?: boolean }
+export function semAcento(s: unknown): string
+export function chaveCodigo(s: unknown): string
+export function livre(f: Pick<Ficha, 'saldos'>): number
+export function paraVendedor(f: Ficha): Material
+export function repartir(saldos: Saldo[], qtd: number): { campanha: string; quantidade: number }[] | null
