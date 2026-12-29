@@ -1,5 +1,5 @@
 // Tudo aqui é fictício: materiais, saldos, mesas e pessoas.
-import type { Ficha, Vendedor } from '../tipos'
+import type { Ficha } from '../tipos'
 
 type Linha = [codigo: string, nome: string, marca: string, categoria: string, dimensoes: string, multiplo: number, minimo: number, saldos: [string, number, number][], extra?: Partial<Ficha>]
 
@@ -35,20 +35,48 @@ const linhas: Linha[] = [
 /** Exemplos com a quantidade oculta para o vendedor. */
 const OCULTOS = ['OB-6001', 'DP-9001', 'CM-1101', 'BN-7001']
 
-export const MATERIAIS: Ficha[] = linhas.map(([codigo, nome, marca, categoria, dimensoes, multiplo, minimo, saldos, extra], i) => ({
-  codigo, nome, marca, categoria, dimensoes, multiplo, minimo,
-  mostrarQuantidade: !OCULTOS.includes(codigo),
-  criadoEm: new Date(Date.UTC(2026, 10, 28 - i)).toISOString(),
-  saldos: saldos.map(([campanha, total, reservado]) => ({ campanha, total, reservado })),
-  ...extra,
-}))
+const CUSTO: Record<string, number> = { CT: 2.4, BD: 38, OB: 289, BC: 0.35, BJ: 42, CP: 6.9, AG: 54, DP: 176, FG: 3.1, CM: 47, BN: 119 }
+const texto = (d: Date) => d.toISOString().slice(0, 10)
+const dia = (n: number) => texto(new Date(Date.now() + n * 864e5))
 
-const nomes: Record<string, string[]> = {
-  'Mesa 1': ['Aline Prado', 'Bento Farias', 'Caio Moura', 'Dora Lins', 'Edson Vale', 'Flávia Reis'],
-  'Mesa 2': ['Gil Nazaré', 'Helena Couto', 'Ivo Barreto', 'Jade Pires', 'Kléber Assis'],
-  'Mesa 3': ['Lia Monteiro', 'Murilo Sá', 'Nina Duarte', 'Otávio Brito', 'Paula Siqueira', 'Quirino Alves'],
-  'Mesa 4': ['Rita Bastos', 'Saulo Freire', 'Talita Nunes', 'Ulisses Rocha', 'Vera Campos'],
-  'Mesa 5': ['Wagner Leal', 'Xênia Matos', 'Yuri Peixoto', 'Zilda Ramos', 'Davi Torres'],
+const SETORES = [
+  ['201', 'Helena Couto', 'Mesa 2'], ['202', 'Gil Nazaré', 'Mesa 2'], ['203', 'Ivo Barreto', 'Mesa 2'], ['101', 'Aline Prado', 'Mesa 1'], ['102', 'Bento Farias', 'Mesa 1'], ['301', 'Lia Monteiro', 'Mesa 3'],
+]
+const CLIENTES = [
+  ['10422', 'Bar do Porto', 'Porto Bebidas Ltda', 'Bar', '201'], ['10437', 'Mercadinho Lua Nova', 'L. N. Comércio', 'Mercearia', '201'], ['10455', 'Restaurante Maré Alta', 'Maré Alta Refeições', 'Restaurante', '201'], ['10460', 'Conveniência Trevo', 'Trevo Combustíveis', 'Conveniência', '201'],
+  ['20311', 'Boteco da Praça', 'Praça Lanches', 'Bar', '202'], ['20318', 'Super Estrela Azul', 'Estrela Azul Supermercados', 'Supermercado', '202'], ['30125', 'Quiosque Areia Fina', 'Areia Fina Bar', 'Quiosque', '101'],
+]
+
+/** Monta as mesmas abas da planilha de verdade, com dados inventados. */
+export function planilhaDeExemplo(): Record<string, Record<string, unknown>[]> {
+  const nome = (c: string) => linhas.find((l) => l[0] === c)![1], custo = (c: string) => CUSTO[c.slice(0, 2)]
+  const Pedidos: Record<string, unknown>[] = [], Saidas: Record<string, unknown>[] = [], reserva = new Map<string, number>()
+  const pedido = (n: number, setor: string, pdv: string, haDias: number, status: string, saida: string, itens: [string, number][], mais = {}) => {
+    const numero = `TR-00${n}`, [, vendedor, mesa] = SETORES.find((x) => x[0] === setor)!, [, fantasia, cliente, canal] = CLIENTES.find((x) => x[0] === pdv)!
+    const comum = { setor, vendedor, mesa, pdv, fantasia, cliente, canal, criado_em: new Date(Date.now() - haDias * 864e5).toISOString() }
+    Pedidos.push({ ...comum, numero, chave: `ex${n}`, status, fora_da_base: false, repetido: '', precisa_em: '', saida_em: saida, observacao: '', motivo: '', nota: '', ...mais })
+    itens.forEach(([codigo, quantidade], i) => {
+      const campanha = linhas.find((l) => l[0] === codigo)![7][0][0], aberto = ['Recebido', 'Em separação', 'Pronto para retirada'].includes(status)
+      if (aberto) reserva.set(codigo, (reserva.get(codigo) ?? 0) + quantidade)
+      Saidas.push({ ...comum, id: `${numero}/${i + 1}`, pedido: numero, situacao: status === 'Recebido' ? 'Pedido novo' : aberto ? 'Programado' : status, data: saida, codigo, material: nome(codigo), quantidade, custo: custo(codigo), valor: Math.round(quantidade * custo(codigo) * 100) / 100, origem: JSON.stringify([{ campanha, quantidade }]) })
+    })
+  }
+  pedido(37, '201', '10437', 12, 'Entregue', dia(-10), [['CT-1001', 20], ['FG-8001', 30]])
+  pedido(38, '202', '20318', 8, 'Entregue', dia(-6), [['DP-9001', 1], ['CT-1002', 15]])
+  pedido(39, '201', '10422', 6, 'Recusado', '', [['BN-7001', 1]], { motivo: 'O banner está emprestado até sexta. Peça de novo na semana que vem.' })
+  pedido(40, '201', '10422', 1, 'Em separação', dia(1), [['BJ-4001', 4], ['BC-5001', 100]])
+  pedido(41, '202', '20311', 0.1, 'Recebido', '', [['BD-3001', 4], ['CT-1001', 10]], { observacao: 'É para a reabertura no sábado.', precisa_em: dia(3) })
+  const historico = (pdv: string, codigo: string, quantidade: number, situacao: string, data: string) => {
+    const [, fantasia, cliente, canal, setor] = CLIENTES.find((x) => x[0] === pdv)!
+    Saidas.push({ id: `H|${pdv}|${codigo}|${quantidade}|1`, pedido: '', situacao, data, setor, vendedor: SETORES.find((x) => x[0] === setor)![1], mesa: '', pdv, fantasia, cliente, canal, codigo, material: nome(codigo), quantidade, custo: custo(codigo), valor: Math.round(quantidade * custo(codigo) * 100) / 100, origem: '', criado_em: new Date().toISOString() })
+  }
+  historico('10422', 'BD-3001', 6, 'Entregue', dia(-48)); historico('10455', 'OB-6001', 2, 'Entregue', dia(-73)); historico('10460', 'AG-2001', 1, 'Aguardando estoque', ''); historico('30125', 'OB-6001', 2, 'Entregue', dia(-30))
+  return {
+    Hierarquia: SETORES.map(([setor, vendedor, mesa]) => ({ setor, vendedor, mesa, pin: '', ativo: true })),
+    Clientes: CLIENTES.map(([codigo, fantasia, n, canal, setor]) => ({ codigo, fantasia, nome: n, canal, setor })),
+    Materiais: linhas.map(([codigo, n, marca, categoria, dimensoes, multiplo, minimo, , extra], i) => ({ codigo, nome: n, marca, categoria, dimensoes, observacoes: extra?.observacoes ?? '', custo: custo(codigo), minimo, multiplo, limite: extra?.limite ?? 0, novo: !!extra?.novo, mostrar: !OCULTOS.includes(codigo), ativo: true, foto: '', criado_em: new Date(Date.UTC(2026, 10, 28 - i)).toISOString() })),
+    Estoque: linhas.flatMap(([codigo, , , , , , , saldos]) => saldos.map(([campanha, total, reservado], i) => ({ codigo, campanha, total, reservado: reservado + (i ? 0 : reserva.get(codigo) ?? 0) }))),
+    Pedidos, Saidas, Movimentos: [], Fotos: [],
+  }
 }
-export const EQUIPE: Vendedor[] = Object.entries(nomes).flatMap(([mesa, l], m) => l.map((nome, i) => ({ id: `v${m + 1}${i + 1}`, nome, mesa })))
-export const CODIGO_DEMO = 'TRADE26'
+export const CODIGO_DEMO = '201'

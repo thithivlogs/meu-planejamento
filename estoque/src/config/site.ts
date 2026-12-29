@@ -4,5 +4,6 @@ export const SITE = {
   descricao: 'Catálogo e pedidos de materiais de trade marketing.',
   /** Texto do local de retirada mostrado depois do pedido. */
   retirada: 'CDA Benevides',
-  prefixoPedido: 'TR-',
+  /** Endereço do servidor no Google (termina em /exec). Vazio = demonstração com dados fictícios neste aparelho. */
+  servidor: (import.meta.env?.VITE_SERVIDOR as string | undefined) ?? '',
 }

@@ -30,7 +30,7 @@ function Capa({ refBusca }: { refBusca: React.Ref<HTMLDivElement> }) {
         <div className="relative flex min-h-[380px] flex-col px-4 pb-4 pt-[max(10px,env(safe-area-inset-top))] md:min-h-[400px] md:justify-end md:p-10">
           <div className="mb-3 flex items-center justify-between md:hidden">
             <p className="font-titulo text-lg font-extrabold tracking-tight">{SITE.nome}</p>
-            <button type="button" className="btn !min-h-11 !px-3 bg-black/35 text-[15px]" onClick={() => ir('pessoa')} aria-label={`${s?.vendedor.nome}, ${s?.vendedor.mesa}. Abrir opções`}><UserRound size={19} />{s?.vendedor.mesa}</button>
+            <button type="button" className="btn !min-h-11 !px-3 bg-black/35 text-[15px]" onClick={() => ir('pessoa')} aria-label={`${s?.vendedor.nome}, ${s?.vendedor.mesa}. Abrir opções`}><UserRound size={19} />Setor {s?.vendedor.setor}</button>
           </div>
           <h1 className="text-[38px] font-extrabold md:text-[clamp(38px,4.2vw,62px)]"><Linhas atraso={0.1}>{['O que vai para', `o PDV hoje${nome ? `, ${nome}` : ''}?`]}</Linhas></h1>
           <div ref={refBusca} className="relative mt-auto md:mt-7 md:max-w-[520px]">

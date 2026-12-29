@@ -20,7 +20,7 @@ import { Finalizar } from './telas/Finalizar'
 import { Pedidos } from './telas/Pedidos'
 import { Pessoa } from './telas/Pessoa'
 
-const Admin = lazy(() => import('./telas/Admin'))
+const Admin = lazy(() => import('./telas/admin/Admin'))
 const NAV: [string, string, LucideIcon][] = [['inicio', 'Catálogo', LayoutGrid], ['carrinho', 'Carrinho', ShoppingBasket], ['pedidos', 'Pedidos', ClipboardList]]
 
 function Contador({ className = '' }: { className?: string }) {
@@ -46,7 +46,7 @@ function Trilho({ tela }: { tela: string }) {
       </nav>
       <div className="mt-auto grid gap-1">
         <button type="button" className={`${linha} text-suave hover:text-tinta`} aria-label={tema === 'dark' ? 'Usar tema claro' : 'Usar tema escuro'} onClick={alternar}>{tema === 'dark' ? <Sun size={22} className="shrink-0" /> : <Moon size={22} className="shrink-0" />}<span className="max-xl:hidden">{tema === 'dark' ? 'Tema claro' : 'Tema escuro'}</span></button>
-        <button type="button" className={`${linha} bg-alta`} aria-label={`${s.vendedor.nome}, ${s.vendedor.mesa}. Abrir opções`} onClick={() => ir('pessoa')}><UserRound size={22} className="shrink-0" /><span className="min-w-0 py-2 leading-tight max-xl:hidden"><span className="block truncate">{s.vendedor.nome}</span><span className="block text-[13px] font-normal text-suave">{s.vendedor.mesa}</span></span></button>
+        <button type="button" className={`${linha} bg-alta`} aria-label={`${s.vendedor.nome}, ${s.vendedor.mesa}. Abrir opções`} onClick={() => ir('pessoa')}><UserRound size={22} className="shrink-0" /><span className="min-w-0 py-2 leading-tight max-xl:hidden"><span className="block truncate">{s.vendedor.nome}</span><span className="block text-[13px] font-normal text-suave">Setor {s.vendedor.setor}</span></span></button>
       </div>
     </aside>
   )
@@ -73,12 +73,14 @@ export function App() {
   const admin = rota === 'admin' || rota.startsWith('admin-')
   const camada = (admin || !!sessao) && ehCamada(rota)
   // a tela de baixo continua montada enquanto uma camada está aberta
-  const [base, setBase] = useState(camada ? (admin ? 'admin' : 'inicio') : rota)
-  const certa = !camada ? rota : admin ? 'admin' : base === 'admin' ? 'inicio' : base
+  const paginaAdmin = rota.startsWith('admin-p-') ? 'admin' : 'admin-materiais'
+  const [base, setBase] = useState(camada ? (admin ? paginaAdmin : 'inicio') : rota)
+  const certa = !camada ? rota : admin ? (base.startsWith('admin') ? base : paginaAdmin) : base.startsWith('admin') ? 'inicio' : base
   if (certa !== base) setBase(certa)
   const foco = useRef<HTMLElement | null>(null)
 
-  useEffect(() => { void carregar() }, [carregar])
+  const token = sessao?.token
+  useEffect(() => { if (token) void carregar() }, [carregar, token])
   useEffect(() => { if (base !== 'inicio') scrollTo(0, 0) }, [base])
   // guarda o último foco do fundo, porque ele se perde assim que o fundo fica inerte
   useEffect(() => {
@@ -106,7 +108,7 @@ export function App() {
     <LazyMotion features={domMax} strict>
       <MotionConfig reducedMotion="user">
         <Abertura />
-        {admin ? <Suspense fallback={<div role="status" aria-label="Carregando" className="min-h-dvh" />}><Admin rota={rota} camada={camada} /></Suspense> : !sessao ? <Entrada /> : (
+        {admin ? <Suspense fallback={<div role="status" aria-label="Carregando" className="min-h-dvh" />}><Admin rota={rota} pagina={base} camada={camada} /></Suspense> : !sessao ? <Entrada /> : (
           <>
             <div id="fundo" inert={camada}>
               {enviado ? <Enviado numero={enviado} /> : (

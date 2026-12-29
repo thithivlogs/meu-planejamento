@@ -1,8 +1,9 @@
 import { flushSync } from 'react-dom'
 import { create } from 'zustand'
 import type { Material, Sessao } from '../tipos'
-import { api } from './api'
-import { gravar, ler } from './memoria'
+import { api, ErroApi, recado } from './api'
+import { buscarFotos } from './fotos'
+import { apagar, gravar, ler } from './memoria'
 import { poucoMovimento } from './movimento'
 import { encaixar } from './regras'
 
@@ -16,6 +17,10 @@ interface Aviso { id: number; texto: string; acao?: { rotulo: string; fazer: () 
 
 interface Loja {
   sessao: Sessao | null
+  /** Acesso do administrador. O servidor confere e vence em 12 horas. */
+  admin: string
+  /** Sobe quando chega foto nova, para as imagens se redesenharem. */
+  fotosV: number
   materiais: Material[] | null
   erroCatalogo: boolean
   carrinho: Carrinho
@@ -24,6 +29,9 @@ interface Loja {
   tema: 'light' | 'dark'
   aviso: Aviso | null
   entrar(s: Sessao | null): void
+  entrarAdmin(token: string): void
+  /** Acesso vencido volta para a entrada. Devolve o texto do erro para a tela. */
+  tratar(e: unknown, padrao?: string): string
   carregar(): Promise<void>
   /** Define a quantidade já encaixada nas regras. Zero remove. */
   definir(codigo: string, qtd: number): void
@@ -39,8 +47,10 @@ const novaChave = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Ma
 let n = 0
 
 export const useLoja = create<Loja>((set, get) => ({
-  sessao: ler<Sessao | null>('sessao', null),
-  materiais: null,
+  sessao: ler<Sessao | null>('sessao2', null),
+  admin: ler('admin', ''),
+  fotosV: 0,
+  materiais: ler<Material[] | null>('catalogo', null),
   erroCatalogo: false,
   carrinho: ler<Carrinho>('carrinho', { chave: novaChave(), itens: [] }),
   filtros: SEM_FILTROS,
@@ -48,11 +58,30 @@ export const useLoja = create<Loja>((set, get) => ({
   tema: (document.documentElement.dataset.theme as 'light' | 'dark') || 'dark',
   aviso: null,
 
-  entrar(sessao) { gravar('sessao', sessao); set({ sessao }) },
+  entrar(sessao) { gravar('sessao2', sessao); if (!sessao) { apagar('catalogo'); set({ materiais: null }) } set({ sessao }) },
+  entrarAdmin(admin) { gravar('admin', admin); set({ admin }) },
+  tratar(e, padrao) {
+    if (e instanceof ErroApi && e.sessao) {
+      if (location.hash.startsWith('#admin')) get().entrarAdmin(''); else get().entrar(null)
+      get().avisar(e.message)
+    }
+    return recado(e, padrao)
+  },
 
   async carregar() {
+    const sessao = get().sessao
+    if (!sessao) return
     set({ erroCatalogo: false })
-    try { set({ materiais: await api.catalogo() }) } catch { set({ erroCatalogo: true }) }
+    try {
+      const { vendedor, materiais } = await api.catalogo(sessao)
+      if (get().sessao?.token !== sessao.token) return
+      gravar('catalogo', materiais); set({ materiais })
+      if (JSON.stringify(vendedor) !== JSON.stringify(sessao.vendedor)) { const s = { ...sessao, vendedor }; gravar('sessao2', s); set({ sessao: s }) }
+      void buscarFotos(materiais, 'p', sessao.token, false, () => set((e) => ({ fotosV: e.fotosV + 1 })))
+    } catch (e) {
+      const texto = get().tratar(e)
+      if (get().materiais) get().avisar(`Mostrando a última versão guardada. ${texto}`); else set({ erroCatalogo: true })
+    }
   },
 
   definir(codigo, qtd) {

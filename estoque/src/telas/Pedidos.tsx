@@ -33,10 +33,10 @@ function Linha({ status }: { status: Pedido['status'] }) {
 
 function Cartao({ p, mudou }: { p: Pedido; mudou: (p: Pedido) => void }) {
   const [indo, setIndo] = useState(false)
-  const sessao = useLoja((e) => e.sessao)!, avisar = useLoja((e) => e.avisar), carregar = useLoja((e) => e.carregar)
+  const sessao = useLoja((e) => e.sessao)!, avisar = useLoja((e) => e.avisar), carregar = useLoja((e) => e.carregar), tratar = useLoja((e) => e.tratar)
   const cancelar = async () => {
     setIndo(true)
-    try { mudou(await api.cancelar(sessao, p.numero)); avisar(`${p.numero} cancelado. O material voltou para o estoque.`); void carregar() } catch (e) { avisar((e as Error).message) }
+    try { mudou(await api.cancelar(sessao, p.numero)); avisar(`${p.numero} cancelado. O material voltou para o estoque.`); void carregar() } catch (e) { avisar(tratar(e)) }
     setIndo(false)
   }
   const parou = p.status === 'Recusado' || p.status === 'Cancelado'
@@ -44,12 +44,12 @@ function Cartao({ p, mudou }: { p: Pedido; mudou: (p: Pedido) => void }) {
     <li className="rounded-[24px] bg-superficie p-4 md:p-7" style={{ boxShadow: 'var(--sombra)' }}>
       <div className="flex flex-wrap items-baseline justify-between gap-x-4">
         <h2 className="num text-[30px] font-extrabold">{p.numero}</h2>
-        <p className="text-[15px] text-suave">{data(p.criadoEm)}{p.clienteNome && `, ${p.clienteNome}`}</p>
+        <p className="text-[15px] text-suave">{data(p.criadoEm)}, {p.pdv.fantasia}</p>
       </div>
-      {p.precisaEm && <p className="text-[15px] text-suave">Precisa até {data(p.precisaEm)}</p>}
+      {(p.saidaEm || p.precisaEm) && <p className="text-[15px] text-suave">{p.saidaEm ? <strong className="text-tinta">{p.status === 'Entregue' ? 'Saiu' : 'Sai'} em {data(p.saidaEm)}</strong> : `Precisa até ${data(p.precisaEm!)}`}</p>}
       {parou ? <div className={`mt-3 rounded-xl p-3.5 ${p.status === 'Recusado' ? 'bg-erro-fundo' : 'bg-alta'}`}><p className={`font-bold ${p.status === 'Recusado' ? 'text-erro' : ''}`}>{p.status}</p>{p.motivo && <p className="text-[15px]">{p.motivo}</p>}</div> : <Linha status={p.status} />}
       <ul className="mt-4 border-t border-linha">
-        {p.itens.map((i) => <li key={i.codigo} className="flex items-center gap-3 border-b border-linha py-2"><Miniatura m={i} className="h-[60px] w-12" /><span className="min-w-0 flex-1 text-[15px] leading-snug">{i.nome}</span><strong className="num">{i.quantidade}</strong></li>)}
+        {p.itens.filter((i) => i.quantidade > 0).map((i) => <li key={i.id} className="flex items-center gap-3 border-b border-linha py-2"><Miniatura m={i} className="h-[60px] w-12" /><span className="min-w-0 flex-1 text-[15px] leading-snug">{i.nome}</span><strong className="num">{i.quantidade}</strong></li>)}
       </ul>
       {p.observacao && <p className="mt-3 break-words text-[15px] text-suave">{p.observacao}</p>}
       {p.status === 'Recebido' && <div className="mt-4 flex flex-wrap items-center justify-end gap-3"><p className="text-[15px] text-suave">Mudou de ideia?</p><Segurar fazer={cancelar} disabled={indo}>{indo ? 'Cancelando' : 'Segure para cancelar'}</Segurar></div>}
@@ -60,7 +60,7 @@ function Cartao({ p, mudou }: { p: Pedido; mudou: (p: Pedido) => void }) {
 export function Pedidos() {
   const sessao = useLoja((e) => e.sessao)!
   const [lista, setLista] = useState<Pedido[] | null>(null), [erro, setErro] = useState(false)
-  const buscar = () => { setErro(false); api.meusPedidos(sessao).then(setLista, () => setErro(true)) }
+  const buscar = () => { setErro(false); api.meusPedidos(sessao).then(setLista, (e) => { useLoja.getState().tratar(e); setErro(true) }) }
   useEffect(buscar, [sessao])
   return (
     <m.main className="miolo !max-w-[760px] pb-32 pt-3 md:pt-8" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={tela}>

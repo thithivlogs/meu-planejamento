@@ -4,6 +4,7 @@ import { createRequire } from 'node:module'
 import { mkdirSync, readFileSync } from 'node:fs'
 import sharp from 'sharp'
 import { preview } from 'vite'
+import lerExcel from 'read-excel-file/node'
 const req = createRequire(import.meta.url), { chromium } = req('playwright')
 const axe = readFileSync(req.resolve('axe-core/axe.min.js'), 'utf8')
 const dir = process.env.SAIDA ?? 'prints'; mkdirSync(dir, { recursive: true })
@@ -35,8 +36,8 @@ async function rodar({ nome, w, h, tema, dpr = 1 }) {
   try {
     await passo('entrada', async () => {
       await p.goto(url); await p.waitForTimeout(1200); await foto('01-entrada')
-      await p.fill('#codigo', 'trade26'); await p.click('text=Continuar'); await p.click('text=Mesa 2'); await p.waitForSelector('text=Helena Couto'); await foto('02-quem')
-      await p.click('text=Helena Couto'); await p.waitForSelector('.cartao')
+      await p.fill('#codigo', '999'); await p.click('button >> text=Entrar >> nth=0'); await p.waitForSelector('text=Não achei esse setor'); await foto('02-erro')
+      await p.fill('#codigo', '201'); await p.keyboard.press('Enter'); await p.waitForSelector('.cartao')
     })
     await passo('catálogo', async () => {
       await foto('03-catalogo')
@@ -66,12 +67,16 @@ async function rodar({ nome, w, h, tema, dpr = 1 }) {
       await p.click('text=Finalizar pedido')
     })
     await passo('finalizar', async () => {
-      await p.fill('#cc', '10422'); await p.fill('#cn', 'Bar do Porto'); await p.click('text=Amanhã'); await foto('10-finalizar')
+      await p.click('text=Enviar pedido'); await p.waitForSelector('text=Informe o código do PDV')
+      await p.fill('#cc', '99999'); await p.waitForSelector('text=não está na base'); await p.fill('#cc', '')
+      await p.fill('#cn', 'mare'); await p.click('[role=option] >> text=Restaurante Maré Alta'); await p.waitForSelector('text=Maré Alta Refeições')
+      await p.fill('#cc', '10437'); await p.waitForSelector('text=L. N. Comércio'); if (await p.inputValue('#cn') !== 'Mercadinho Lua Nova') diz('nome fantasia não veio da base')
+      await p.waitForSelector('text=já foi para esse PDV'); await p.click('text=Amanhã'); await foto('10-finalizar')
       // toque duplo no botão de enviar
       await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.startsWith('Enviar pedido')); b.click(); b.click() })
       await p.waitForSelector('text=Pedido enviado'); await p.waitForTimeout(700); await p.screenshot({ path: `${dir}/${nome}-11-caixa.png` })
       await p.waitForTimeout(3000); await foto('12-enviado'); await p.click('text=Acompanhar pedido'); await p.waitForSelector('h2 >> text=TR-0042'); await p.waitForTimeout(500); await foto('13-pedidos')
-      if (await p.locator('li h2').count() !== 4) diz('esperava 4 pedidos (3 de exemplo + 1)')
+      if (await p.locator('li h2').count() !== 4) diz('esperava 4 pedidos (3 do setor + 1)')
       const seg = p.locator('text=Segure para cancelar'); await seg.scrollIntoViewIfNeeded(); const b = await seg.boundingBox()
       const segurar = async (ms) => { await p.mouse.move(b.x + 20, b.y + 10); await p.mouse.down(); await p.waitForTimeout(ms); await p.mouse.up() }
       await segurar(300); await p.waitForTimeout(200); if (!(await seg.count())) diz('cancelou sem segurar até o fim')
@@ -80,13 +85,35 @@ async function rodar({ nome, w, h, tema, dpr = 1 }) {
     await passo('saldo mudou', async () => {
       await p.evaluate(() => { location.hash = 'inicio' }); await p.waitForSelector('.cartao'); await p.waitForTimeout(700)
       await p.click('[aria-label="Adicionar Ombrelone 2 m"]')
-      await p.evaluate(() => { const b = JSON.parse(localStorage['estoque:demo3']); const s = b.materiais.find((x) => x.codigo === 'OB-6001').saldos[0]; s.reservado = s.total; localStorage['estoque:demo3'] = JSON.stringify(b); location.hash = 'finalizar' })
-      await p.click('text=Enviar pedido'); await p.waitForSelector('text=Não há saldo'); await p.locator('[role=alert]').scrollIntoViewIfNeeded(); await foto('14-saldo-mudou')
+      await p.evaluate(() => { const b = JSON.parse(localStorage['estoque:demo4']); b.Estoque.filter((x) => x.codigo === 'OB-6001').forEach((x) => { x.reservado = x.total }); localStorage['estoque:demo4'] = JSON.stringify(b); location.hash = 'finalizar' })
+      await p.fill('#cc', '10422'); await p.waitForSelector('text=Porto Bebidas'); await p.click('text=Enviar pedido'); await p.waitForSelector('text=Não há saldo'); await p.locator('[role=alert]').scrollIntoViewIfNeeded(); await foto('14-saldo-mudou')
       await p.evaluate(() => { location.hash = 'inicio' }); await p.waitForSelector('.cartao'); await p.click('[aria-label="Ver lista compacta"]'); await foto('15-compacto')
       await p.click('[aria-label*="Abrir opções"]:visible'); await foto('16-pessoa')
     })
     await passo('administrador', async () => {
-      await p.click('text=Área do administrador'); await p.waitForSelector('text=livres'); await foto('17-admin')
+      await p.click('text=Área do administrador'); await p.fill('#senha', 'qualquer'); await foto('17-senha'); await p.keyboard.press('Enter')
+      const linha = p.locator('li button', { hasText: 'TR-0041' }); await linha.waitFor(); await foto('17-pedidos'); await linha.click(); await p.waitForSelector('[role=dialog] >> text=Data de saída')
+      const d = p.locator('[role=dialog]'); await d.locator('[aria-label^="Quantidade de Balde"]').fill('3'); await d.locator('text=Hoje').click(); await foto('17-pedido')
+      await d.locator('text=Aprovar e separar').click(); await p.waitForSelector('text=TR-0041 aprovado'); await p.waitForTimeout(600); await p.click('text=/^Programados/'); await foto('17-programados')
+      await p.locator('li button', { hasText: 'TR-0041' }).click(); await d.locator('text=Já saiu').click(); await p.waitForSelector('text=O estoque já baixou'); await p.waitForTimeout(500)
+      await p.click('text=/^Entregues/'); await p.locator('li button', { hasText: 'TR-0041' }).waitFor()
+    })
+    await passo('pdvs', async () => {
+      await p.click('role=tab[name="PDVs"]').catch(() => p.click('text=/^PDVs$/')); await p.waitForSelector('text=em material entregue'); await p.fill('[aria-label="Buscar PDV"]', '20311'); await p.click('text=Boteco da Praça'); await p.waitForSelector('text=TR-0041'); await foto('17-pdvs')
+    })
+    await passo('planilhas', async () => {
+      await p.click('text=/^Planilhas$/'); await p.waitForSelector('text=Baixar em Excel'); await foto('17-planilhas')
+      const [baixado] = await Promise.all([p.waitForEvent('download'), p.click('text=Baixar planilha')]); const arq = `${dir}/${nome}.xlsx`; await baixado.saveAs(arq)
+      const abas = await lerExcel(arq); if (abas.map((a) => a.sheet).join() !== 'Estoque,Entregues,A entregar,Investido por PDV') diz('abas erradas no Excel')
+      if (!abas[1].data.some((l) => l[2] === 'TR-0041' && l[12] === 3)) diz('a saída não apareceu no Excel')
+      // a própria planilha baixada serve de teste de leitura
+      await p.click('text=Controle de saída'); await p.setInputFiles('[data-planilha]', arq); await p.waitForSelector('text=Qual coluna é o quê?'); await p.selectOption('#aba', '2'); await p.waitForTimeout(300); await foto('17-importar')
+      await p.click('text=Voltar para planilhas'); await p.click('text=Hierarquia'); await p.evaluate(() => { const dt = new DataTransfer(); dt.setData('text', 'Setor\tVendedor\tMesa\n201\tHelena Couto\tMesa 2\n202\tGil Nazaré\tMesa 2\n\tSem setor\tMesa 3'); document.querySelector('#colar').dispatchEvent(new ClipboardEvent('paste', { clipboardData: dt, bubbles: true, cancelable: true })) })
+      await p.waitForSelector('text=2 linhas prontas'); await p.click('text=Gravar 2 linhas'); await p.waitForSelector('text=Hoje: 2 setores')
+    })
+    await passo('materiais', async () => {
+      await p.click('text=/^Materiais$/'); await p.waitForSelector('text=livres'); await foto('17-admin')
+      await p.click('text=Novo material'); await p.fill('[role=dialog] input >> nth=0', 'Testeira de teste'); await p.locator('[role=dialog] >> text=Criar material').click(); await p.waitForSelector('text=TE-1001'); await p.waitForTimeout(500); await foto('17-novo'); await p.keyboard.press('Escape'); await p.waitForTimeout(600)
       if (!(await p.locator('text=Ombrelone 2 m').count())) diz('faltou material no admin')
       const chave = p.locator('[aria-label^="Mostrar quantidade de Balde de gelo 5 litros"]'); await chave.click(); await p.waitForTimeout(300)
       if (await chave.getAttribute('aria-checked') !== 'false') diz('chave não mudou')

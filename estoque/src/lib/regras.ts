@@ -1,21 +1,10 @@
-import type { Ficha, Material, Saldo } from '../tipos'
+import { semAcento } from '../../servidor/nucleo.js'
+import type { Material } from '../tipos'
+
+export { chaveCodigo, livre, paraVendedor, repartir, semAcento } from '../../servidor/nucleo.js'
 
 /** Teto de segurança quando não há limite nem quantidade visível. */
 export const TETO = 9990
-
-export const livre = (f: Pick<Ficha, 'saldos'>) => f.saldos.reduce((s, x) => s + Math.max(0, x.total - x.reservado), 0)
-
-/** Monta a versão do vendedor. Se a quantidade é oculta, nenhum número de saldo vai junto. */
-export function paraVendedor(f: Ficha): Material {
-  const { saldos, minimo, criadoEm: _c, mostrarQuantidade: ver, ...dados } = f
-  const d = livre(f), acabou = d < f.multiplo
-  return {
-    ...dados,
-    situacao: acabou ? 'acabou' : ver && d <= minimo ? 'ultimas' : 'tem',
-    ...(ver && { disponivel: d }),
-    campanhas: saldos.map((s) => { const n = Math.max(0, s.total - s.reservado); return { nome: s.campanha, tem: n > 0, ...(ver && { disponivel: n }) } }),
-  }
-}
 
 /** Maior quantidade que cabe em um pedido, arredondada para baixo no múltiplo. */
 export function maximo(m: Material) {
@@ -39,22 +28,8 @@ export function motivoDoLimite(m: Material) {
   return `Só há ${d} no estoque.`
 }
 
-/** Divide a quantidade entre as campanhas, na ordem em que estão cadastradas. Nulo se não couber. */
-export function repartir(saldos: Saldo[], qtd: number) {
-  const origem: { campanha: string; quantidade: number }[] = []
-  let falta = qtd
-  for (const s of saldos) {
-    const q = Math.min(falta, Math.max(0, s.total - s.reservado))
-    if (q > 0) origem.push({ campanha: s.campanha, quantidade: q })
-    falta -= q
-  }
-  return falta > 0 ? null : origem
-}
-
 export const selo = (m: Material): 'Sem saldo' | 'Últimas unidades' | 'Novo' | null =>
   m.situacao === 'acabou' ? 'Sem saldo' : m.situacao === 'ultimas' ? 'Últimas unidades' : m.novo ? 'Novo' : null
-
-export const semAcento = (s: string) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase()
 
 export function bate(m: { codigo: string; nome: string; marca: string; categoria: string }, busca: string) {
   const alvo = semAcento(`${m.codigo} ${m.codigo.replace('-', '')} ${m.nome} ${m.marca} ${m.categoria}`)

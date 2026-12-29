@@ -1,28 +1,32 @@
-import { ArrowLeft, ArrowRight } from 'lucide-react'
+import { ArrowLeft, ArrowRight, History } from 'lucide-react'
 import * as m from 'motion/react-m'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, ErroApi } from '../lib/api'
 import { useLoja } from '../lib/loja'
 import { gravar, ler } from '../lib/memoria'
 import { poucoMovimento, tela } from '../lib/movimento'
-import { encaixar } from '../lib/regras'
+import { chaveCodigo, encaixar, semAcento } from '../lib/regras'
 import { ir, trocar, voltar } from '../lib/rota'
 import { useContador } from '../pecas/BotaoCarrinho'
 import { BotaoProgresso } from '../pecas/BotaoProgresso'
 import { Miniatura } from '../pecas/Foto'
 import type { Falta } from '../tipos'
+import { Pdv, quando, type Achado } from './Pdv'
 
 const dia = (mais = 0) => { const d = new Date(); d.setDate(d.getDate() + mais); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10) }
-const VAZIO = { clienteCodigo: '', clienteNome: '', precisaEm: '', observacao: '' }
+const VAZIO = { pdvCodigo: '', pdvFantasia: '', precisaEm: '', observacao: '' }
 
 export function Finalizar() {
   const sessao = useLoja((e) => e.sessao)!, carrinho = useLoja((e) => e.carrinho), materiais = useLoja((e) => e.materiais)
   const { trocarItens, carregar } = useLoja.getState()
   const { n, un } = useContador()
-  const [d, setD] = useState(() => ({ ...VAZIO, ...ler('rascunho', VAZIO) }))
+  const [d, setD] = useState(() => ({ ...VAZIO, ...ler('rascunho2', VAZIO) }))
   const [estado, setEstado] = useState<'livre' | 'indo' | 'pronto'>('livre'), trava = useRef(false)
   const [erro, setErro] = useState<{ texto: string; faltas: Falta[] } | null>(null)
-  const por = (k: keyof typeof VAZIO, v: string) => { const x = { ...d, [k]: v }; setD(x); gravar('rascunho', x) }
+  const por = (muda: Partial<typeof VAZIO>) => setD((v) => { const x = { ...v, ...muda }; gravar('rascunho2', x); return x })
+  const [achado, setAchado] = useState<Achado | null>(null)
+  const jaTem = (codigo: string, nome: string) => (achado?.chave === chaveCodigo(d.pdvCodigo) ? achado.recebidos.find((r) => (r.codigo ? r.codigo === codigo : semAcento(r.material) === semAcento(nome))) : undefined)
+  const repetidos = carrinho.itens.filter((i) => { const x = materiais?.find((y) => y.codigo === i.codigo); return x && jaTem(x.codigo, x.nome) }).length
 
   // deixa a animação do pedido enviado pronta antes de precisar dela
   useEffect(() => { if (!poucoMovimento()) void fetch('./cenas/caixa.mp4').then((r) => r.blob()).catch(() => {}); new Image().src = './cenas/caixa.webp' }, [])
@@ -30,17 +34,19 @@ export function Finalizar() {
   async function enviar(e: FormEvent) {
     e.preventDefault()
     if (trava.current || !n) return
+    const falta = !d.pdvCodigo.trim() ? ['cc', 'Informe o código do PDV.'] : !d.pdvFantasia.trim() ? ['cn', 'Informe o nome fantasia do PDV.'] : null
+    if (falta) { document.getElementById(falta[0])?.focus(); return setErro({ texto: falta[1], faltas: [] }) }
     if (d.precisaEm && d.precisaEm < dia()) return setErro({ texto: 'A data em que precisa já passou. Escolha de hoje em diante.', faltas: [] })
     trava.current = true; setEstado('indo'); setErro(null)
     try {
       const limpo = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v.trim() || undefined]))
-      const p = await api.criarPedido(sessao, { chave: carrinho.chave, itens: carrinho.itens, ...limpo })
+      const p = await api.criarPedido(sessao, { chave: carrinho.chave, itens: carrinho.itens, ...limpo, pdvCodigo: d.pdvCodigo.trim() })
       setEstado('pronto')
       await new Promise((r) => setTimeout(r, poucoMovimento() ? 0 : 420))
       trocar(`enviado-${p.numero}`)
-      trocarItens([]); gravar('rascunho', VAZIO); void carregar()
+      trocarItens([]); gravar('rascunho2', VAZIO); void carregar()
     } catch (x) {
-      setErro({ texto: x instanceof ErroApi ? x.message : 'O pedido não foi enviado. Confira a internet e toque em enviar de novo. Ele não vai duplicar.', faltas: x instanceof ErroApi ? x.faltas : [] })
+      setErro({ texto: x instanceof ErroApi ? useLoja.getState().tratar(x) : 'O pedido não foi enviado. Confira a internet e toque em enviar de novo. Ele não vai duplicar.', faltas: x instanceof ErroApi ? x.faltas : [] })
       if (x instanceof ErroApi && x.faltas.length) void carregar()
       trava.current = false; setEstado('livre')
     }
@@ -68,30 +74,25 @@ export function Finalizar() {
       <h1 className="mb-6 mt-2 text-[38px] font-extrabold md:text-[56px]">Revise e envie</h1>
       <form className="grid items-start gap-8 md:grid-cols-[1fr_400px] md:gap-14" onSubmit={enviar} noValidate>
         <div className="space-y-6">
-          <fieldset>
-            <legend className="mb-3 font-titulo text-xl font-bold tracking-tight">Para qual cliente? <span className="text-base font-normal text-suave tracking-normal font-sans">Opcional</span></legend>
-            <div className="grid gap-4 sm:grid-cols-[140px_1fr]">
-              <div><label className="rotulo" htmlFor="cc">Código</label><input id="cc" className="campo num" inputMode="numeric" maxLength={20} value={d.clienteCodigo} onChange={(e) => por('clienteCodigo', e.target.value)} /></div>
-              <div><label className="rotulo" htmlFor="cn">Nome do PDV</label><input id="cn" className="campo" maxLength={80} autoComplete="off" value={d.clienteNome} onChange={(e) => por('clienteNome', e.target.value)} /></div>
-            </div>
-          </fieldset>
+          <Pdv codigo={d.pdvCodigo} fantasia={d.pdvFantasia} mudar={por} achou={setAchado} />
           <div>
             <label className="rotulo" htmlFor="data">Precisa até quando?</label>
             <div className="flex flex-wrap gap-2">
-              {([['Hoje', dia()], ['Amanhã', dia(1)]] as const).map(([t, v]) => <button key={t} type="button" className="chip !min-h-12" aria-pressed={d.precisaEm === v} onClick={() => por('precisaEm', d.precisaEm === v ? '' : v)}>{t}</button>)}
-              <input id="data" type="date" className="campo num !w-auto min-w-40 flex-1" min={dia()} value={d.precisaEm} onChange={(e) => por('precisaEm', e.target.value)} />
+              {([['Hoje', dia()], ['Amanhã', dia(1)]] as const).map(([t, v]) => <button key={t} type="button" className="chip !min-h-12" aria-pressed={d.precisaEm === v} onClick={() => por({ precisaEm: d.precisaEm === v ? '' : v })}>{t}</button>)}
+              <input id="data" type="date" className="campo num !w-auto min-w-40 flex-1" min={dia()} value={d.precisaEm} onChange={(e) => por({ precisaEm: e.target.value })} />
             </div>
           </div>
-          <div><label className="rotulo" htmlFor="obs">Observação</label><textarea id="obs" className="campo" rows={3} maxLength={400} placeholder="Ex.: preciso para montar ponto extra" value={d.observacao} onChange={(e) => por('observacao', e.target.value)} /></div>
+          <div><label className="rotulo" htmlFor="obs">Observação</label><textarea id="obs" className="campo" rows={3} maxLength={400} placeholder="Ex.: preciso para montar ponto extra" value={d.observacao} onChange={(e) => por({ observacao: e.target.value })} /></div>
         </div>
         <section aria-label="Itens do pedido" className="rounded-[24px] bg-superficie p-4 md:p-6" style={{ boxShadow: 'var(--sombra)' }}>
           <div className="mb-1 flex items-center justify-between"><h2 className="text-xl">Seu pedido</h2><button type="button" className="min-h-11 px-1 text-[15px] font-semibold text-marca underline underline-offset-4" onClick={() => ir('carrinho')}>Editar</button></div>
           <ul>
             {carrinho.itens.map((i) => { const x = materiais?.find((y) => y.codigo === i.codigo); return x && (
-              <li key={i.codigo} className="flex items-center gap-3 border-b border-linha py-2.5"><Miniatura m={x} className="h-[60px] w-12" /><div className="min-w-0 flex-1"><p className="font-semibold leading-snug">{x.nome}</p><p className="text-sm text-suave">{x.marca}</p></div><strong className="num text-lg">{i.quantidade}</strong></li>
+              <li key={i.codigo} className="flex items-center gap-3 border-b border-linha py-2.5"><Miniatura m={x} className="h-[60px] w-12" /><div className="min-w-0 flex-1"><p className="font-semibold leading-snug">{x.nome}</p><p className="text-sm text-suave">{x.marca}</p>{jaTem(x.codigo, x.nome) && <p className="mt-0.5 flex items-start gap-1.5 text-sm font-semibold"><History aria-hidden size={16} className="mt-0.5 shrink-0" />Já recebeu: {quando(jaTem(x.codigo, x.nome)!)}</p>}</div><strong className="num text-lg">{i.quantidade}</strong></li>
             ) })}
           </ul>
           <p className="num flex justify-between pt-3 text-[15px] text-suave"><span>{n} {n === 1 ? 'material' : 'materiais'}</span><span>{un} {un === 1 ? 'unidade' : 'unidades'}</span></p>
+          {repetidos > 0 && <p role="status" className="mt-3 rounded-xl bg-[#ffd27a] p-3.5 text-[15px] font-medium text-[#2e1f00]">{repetidos === 1 ? 'Um material deste pedido já foi' : `${repetidos} materiais deste pedido já foram`} para esse PDV. Se for para repor mesmo, conte o motivo na observação.</p>}
           <div role="alert">
             {erro && <div className="mt-4 rounded-xl bg-erro-fundo p-3.5 text-[15px] text-tinta">
               <p className="font-semibold text-erro">{erro.texto}</p>

@@ -1,39 +1,45 @@
-import { ArrowLeft, Camera, Eye, EyeOff, ImagePlus, Search, SquareArrowOutUpRight, Trash2, X } from 'lucide-react'
+import { Camera, Eye, EyeOff, ImagePlus, Plus, Search, SquareArrowOutUpRight, Trash2, X } from 'lucide-react'
 import { AnimatePresence } from 'motion/react'
-import * as m from 'motion/react-m'
-import { useEffect, useMemo, useRef, useState } from 'react'
-import { api, type Mudanca } from '../lib/api'
-import { useLoja } from '../lib/loja'
-import { poucoMovimento, tela } from '../lib/movimento'
-import { bate, livre, paraVendedor } from '../lib/regras'
-import { ir, trocar, voltar } from '../lib/rota'
-import { Abas } from '../pecas/Abas'
-import { BotaoProgresso } from '../pecas/BotaoProgresso'
-import { Painel } from '../pecas/Camada'
-import { Foto } from '../pecas/Foto'
-import { Menu } from '../pecas/Menu'
-import { abrirFoto, Recorte, type Recortavel } from '../pecas/Recorte'
-import type { Ficha } from '../tipos'
-import { Saldo } from './Cartao'
+import { useId, useMemo, useRef, useState, type FormEvent } from 'react'
+import type { ApiAdmin, FichaNova, Mudanca } from '../../lib/api'
+import { numero } from '../../lib/excel'
+import { useLoja } from '../../lib/loja'
+import { poucoMovimento } from '../../lib/movimento'
+import { bate, livre, paraVendedor } from '../../lib/regras'
+import { ir, trocar, voltar } from '../../lib/rota'
+import { Abas } from '../../pecas/Abas'
+import { BotaoProgresso } from '../../pecas/BotaoProgresso'
+import { Painel } from '../../pecas/Camada'
+import { Foto } from '../../pecas/Foto'
+import { Menu } from '../../pecas/Menu'
+import { abrirFoto, Recorte, type Recortavel } from '../../pecas/Recorte'
+import type { Ficha } from '../../tipos'
+import { Saldo } from '../Cartao'
 
+type Salvar = (x: FichaNova) => Promise<string>
 type Mudar = (codigos: string[], x: Mudanca) => Promise<boolean>
 
-/** Prévia da administração: quantidade visível e foto de cada material. O resto do painel vem na Fase 3. */
-export default function Admin({ rota, camada }: { rota: string; camada: boolean }) {
-  const [fichas, setFichas] = useState<Ficha[] | null>(null), [erro, setErro] = useState(false)
+/** Materiais: estoque, valor, quantidade visível e foto de cada um. */
+export function Materiais({ rota, camada, api, fichas, trocar: setFichas }: { rota: string; camada: boolean; api: ApiAdmin; fichas: Ficha[] | null; trocar: (f: Ficha[]) => void }) {
   const [busca, setBusca] = useState(''), [ver, setVer] = useState('')
-  const avisar = useLoja((e) => e.avisar), carregar = useLoja((e) => e.carregar)
-  const buscar = () => { setErro(false); api.admin.fichas().then(setFichas, () => setErro(true)) }
-  useEffect(buscar, [])
+  const avisar = useLoja((e) => e.avisar), carregar = useLoja((e) => e.carregar), tratar = useLoja((e) => e.tratar)
 
   const mudar: Mudar = async (codigos, x) => {
     const antes = fichas
     // a chave responde na hora; se o servidor recusar, volta
-    if (x.mostrarQuantidade !== undefined) setFichas((l) => l && l.map((f) => (codigos.includes(f.codigo) ? { ...f, mostrarQuantidade: x.mostrarQuantidade! } : f)))
-    try { setFichas(await api.admin.mudar(codigos, x)); void carregar(); return true } catch (e) { setFichas(antes); avisar((e as Error).message); return false }
+    if (x.mostrarQuantidade !== undefined && antes) setFichas(antes.map((f) => (codigos.includes(f.codigo) ? { ...f, mostrarQuantidade: x.mostrarQuantidade! } : f)))
+    try { setFichas(await api.mudar(codigos, x)); void carregar(); return true } catch (e) { if (antes) setFichas(antes); avisar(tratar(e)); return false }
   }
   const lista = useMemo(() => fichas?.filter((f) => bate(f, busca) && (!ver || f.mostrarQuantidade === (ver === 'mostrando'))) ?? [], [fichas, busca, ver])
-  const aberta = rota.startsWith('admin-') ? fichas?.find((f) => f.codigo === rota.slice(6)) : undefined
+  const salvar: Salvar = async (x) => {
+    try {
+      const antes = new Set(fichas?.map((f) => f.codigo)), l = await api.material(x), novo = !x.codigo && l.find((f) => !antes.has(f.codigo))
+      setFichas(l); void carregar(); avisar(novo ? `${novo.nome} entrou no catálogo com o código ${novo.codigo}.` : 'Material salvo.')
+      if (novo) trocar(`admin-m-${novo.codigo}`)
+      return ''
+    } catch (e) { return tratar(e) }
+  }
+  const aberta = rota.startsWith('admin-m-') ? fichas?.find((f) => f.codigo === rota.slice(8)) : undefined
   const ocultos = fichas?.filter((f) => !f.mostrarQuantidade).length ?? 0
   const todos = (mostrarQuantidade: boolean) => {
     const alvo = lista.filter((f) => f.mostrarQuantidade !== mostrarQuantidade).map((f) => f.codigo)
@@ -43,11 +49,8 @@ export default function Admin({ rota, camada }: { rota: string; camada: boolean 
 
   return (
     <>
-      <div id="fundo" inert={camada}>
-        <m.main className="miolo !max-w-[1080px] pb-20 pt-[max(12px,env(safe-area-inset-top))] md:pt-8" initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={tela}>
-          <button type="button" className="btn -ml-2.5 !px-2.5" onClick={() => voltar()}><ArrowLeft size={22} />Voltar</button>
-          <h1 className="mt-2 text-[38px] font-extrabold md:text-[56px]">Materiais</h1>
-          <p className="mb-6 mt-2 max-w-[62ch] text-suave">Escolha o que o vendedor vê e troque as fotos. Esta é uma demonstração aberta. Na versão final, só entra aqui quem tiver e-mail e senha de administrador.</p>
+      <div inert={camada}>
+          <div className="mb-3 flex flex-wrap items-end justify-between gap-3"><h1 className="text-[38px] font-extrabold md:text-[56px]">Materiais</h1><button type="button" className="btn btn-acao" onClick={() => ir('admin-m-novo')}><Plus size={20} />Novo material</button></div>
 
           <div className="sticky top-0 z-10 -mx-4 bg-fundo px-4 py-2 md:mx-0 md:px-0">
             <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
@@ -65,13 +68,11 @@ export default function Admin({ rota, camada }: { rota: string; camada: boolean 
             {lista.length > 0 && <div className="flex gap-5"><button type="button" className="link" onClick={() => todos(true)}>Mostrar todos</button><button type="button" className="link" onClick={() => todos(false)}>Ocultar todos</button></div>}
           </div>
 
-          {erro ? <p className="py-10">Os materiais não carregaram. <button type="button" className="link" onClick={buscar}>Tentar de novo</button></p>
-            : !fichas ? <div role="status" aria-label="Carregando materiais" className="space-y-3">{[0, 1, 2, 3, 4].map((i) => <div key={i} className="esqueleto h-[92px] !rounded-[20px]" />)}</div>
+          {!fichas ? <div role="status" aria-label="Carregando materiais" className="space-y-3">{[0, 1, 2, 3, 4].map((i) => <div key={i} className="esqueleto h-[92px] !rounded-[20px]" />)}</div>
               : lista.length === 0 ? <p className="py-14 text-center text-suave">Nenhum material encontrado.</p>
                 : <ul>{lista.map((f) => <Linha key={f.codigo} f={f} mudar={mudar} />)}</ul>}
-        </m.main>
       </div>
-      <AnimatePresence>{aberta && <Editor key={aberta.codigo} f={aberta} mudar={mudar} />}</AnimatePresence>
+      <AnimatePresence>{rota === 'admin-m-novo' ? <Painel key="novo" titulo="Novo material" fechar={() => voltar('admin-materiais')}><Dados salvar={salvar} /></Painel> : aberta && <Editor key={aberta.codigo} f={aberta} mudar={mudar} salvar={salvar} />}</AnimatePresence>
     </>
   )
 }
@@ -81,12 +82,12 @@ const Chave = ({ f, mudar, children }: { f: Ficha; mudar: Mudar; children?: Reac
 )
 
 function Linha({ f, mudar }: { f: Ficha; mudar: Mudar }) {
-  const d = livre(f), abrir = () => ir(`admin-${f.codigo}`)
+  const d = livre(f), abrir = () => ir(`admin-m-${f.codigo}`)
   return (
     <li className="flex items-center gap-3 border-b border-linha py-3 md:gap-5">
       <button type="button" className="h-[84px] w-[67px] shrink-0 overflow-hidden rounded-[14px]" aria-label={`Editar ${f.nome}`} onClick={abrir}><Foto x={f} /></button>
       <div className="min-w-0 flex-1 md:grid md:grid-cols-[1fr_120px] md:items-center md:gap-4">
-        <div className="min-w-0"><h2 className="font-sans text-base font-semibold leading-snug tracking-normal">{f.nome}</h2><p className="num text-sm text-suave">{f.marca}, {f.codigo}</p></div>
+        <div className="min-w-0"><h2 className="font-sans text-base font-semibold leading-snug tracking-normal">{f.nome}</h2><p className="num text-sm text-suave">{[f.marca, f.codigo].filter(Boolean).join(', ')}{!f.ativo && <strong className="text-tinta">, fora do catálogo</strong>}</p></div>
         <p className="mt-1 md:mt-0 md:text-right"><strong className={`numero text-[24px] ${d < f.multiplo ? 'text-erro' : ''}`}>{d.toLocaleString('pt-BR')}</strong><span className="text-sm text-suave"> livres</span></p>
       </div>
       <div className="flex shrink-0 items-center gap-1 max-sm:flex-col-reverse max-sm:items-end md:gap-4">
@@ -101,12 +102,12 @@ function Linha({ f, mudar }: { f: Ficha; mudar: Mudar }) {
   )
 }
 
-function Editor({ f, mudar }: { f: Ficha; mudar: Mudar }) {
+function Editor({ f, mudar, salvar: salvarDados }: { f: Ficha; mudar: Mudar; salvar: Salvar }) {
   const [nova, setNova] = useState<Awaited<ReturnType<typeof abrirFoto>> | null>(null)
   const [erro, setErro] = useState(''), [estado, setEstado] = useState<'livre' | 'indo' | 'pronto'>('livre')
   const galeria = useRef<HTMLInputElement>(null), camera = useRef<HTMLInputElement>(null), recorte = useRef<Recortavel>(null)
   const avisar = useLoja((e) => e.avisar), visto = paraVendedor(f)
-  const fechar = () => voltar('admin')
+  const fechar = () => voltar('admin-materiais')
 
   async function escolher(e: React.ChangeEvent<HTMLInputElement>) {
     const arquivo = e.target.files?.[0]
@@ -146,10 +147,47 @@ function Editor({ f, mudar }: { f: Ficha; mudar: Mudar }) {
               <div className="flex min-h-[49px] items-baseline justify-between py-2.5"><dt className="text-suave">O vendedor vê</dt><dd><Saldo x={visto} /></dd></div>
             </dl>
           </div>
-          {useLoja.getState().sessao && <button type="button" className="btn btn-quieto mt-2 w-full" onClick={() => trocar(`m-${f.codigo}`)}>Abrir como vendedor</button>}
+          <div className="mt-4 border-t border-linha pt-5"><Dados key={JSON.stringify([f.saldos, f.nome])} f={f} salvar={salvarDados} /></div>
+          {useLoja.getState().sessao && f.ativo && <button type="button" className="btn btn-quieto mt-2 w-full" onClick={() => trocar(`m-${f.codigo}`)}>Abrir como vendedor</button>}
         </>
       )}
       <p role="alert" className="mt-3 text-[15px] font-medium text-erro empty:hidden">{erro}</p>
     </Painel>
+  )
+}
+
+/** Cadastro e contagem. A quantidade é a que existe de verdade no depósito, contando o que está reservado. */
+function Dados({ f, salvar }: { f?: Ficha; salvar: Salvar }) {
+  const v = (n?: number) => (n ? String(n).replace('.', ',') : '')
+  const [d, setD] = useState({ nome: f?.nome ?? '', marca: f?.marca ?? '', categoria: f?.categoria ?? '', dimensoes: f?.dimensoes ?? '', observacoes: f?.observacoes ?? '', custo: v(f?.custo), minimo: v(f?.minimo), limite: v(f?.limite) })
+  const [saldos, setSaldos] = useState(() => (f?.saldos.length ? f.saldos : [{ campanha: 'Geral', total: 0, reservado: 0 }]).map((s) => ({ ...s, texto: f ? String(s.total) : '' })))
+  const [motivo, setMotivo] = useState(''), [erro, setErro] = useState(''), [indo, setIndo] = useState(false)
+  const contou = saldos.some((s) => numero(s.texto || '0') !== s.total), id = useId()
+  const campo = (k: keyof typeof d, nome: string, mais: React.InputHTMLAttributes<HTMLInputElement> = {}) => <div><label className="rotulo" htmlFor={id + k}>{nome}</label><input id={id + k} className="campo" autoComplete="off" value={d[k]} onChange={(e) => setD({ ...d, [k]: e.target.value })} {...mais} /></div>
+  async function enviar(e: FormEvent) {
+    e.preventDefault()
+    if (indo) return
+    const n = (t: string) => numero(t || '0')
+    if ([d.custo, d.minimo, d.limite, ...saldos.map((s) => s.texto)].some((t) => !(n(t) >= 0))) return setErro('Confira os números: só dá para usar algarismos.')
+    setErro(''); setIndo(true)
+    setErro(await salvar({ codigo: f?.codigo, ...d, custo: n(d.custo), minimo: n(d.minimo), limite: n(d.limite), ...(contou && { saldos: saldos.filter((s) => n(s.texto) !== s.total).map((s) => ({ campanha: s.campanha, total: n(s.texto) })), motivo }) }))
+    setIndo(false)
+  }
+  return (
+    <form className="space-y-4" onSubmit={enviar} noValidate>
+      <h3 className="text-xl">Dados e estoque</h3>
+      {campo('nome', 'Nome', { required: true, maxLength: 120 })}
+      <div className="grid grid-cols-2 gap-3">{campo('marca', 'Marca')}{campo('categoria', 'Categoria')}{campo('dimensoes', 'Medidas')}{campo('custo', 'Valor unitário (R$)', { inputMode: 'decimal' })}</div>
+      <fieldset className="grid grid-cols-2 gap-3">
+        <legend className="so-leitor">Quantidade contada</legend>
+        {saldos.map((s, i) => <div key={s.campanha}><label className="rotulo truncate" htmlFor={`${id}s${i}`}>{saldos.length > 1 || s.campanha !== 'Geral' ? `Total, ${s.campanha}` : 'Total no estoque'}</label><input id={`${id}s${i}`} className="campo num" inputMode="numeric" value={s.texto} onChange={(e) => setSaldos(saldos.map((x, j) => (j === i ? { ...x, texto: e.target.value } : x)))} />{s.reservado > 0 && <p className="num mt-1 text-sm text-suave">{s.reservado} em pedidos abertos</p>}</div>)}
+      </fieldset>
+      {f && contou && <div><label className="rotulo" htmlFor={`${id}mot`}>Por que mudou a quantidade?</label><input id={`${id}mot`} className="campo" maxLength={200} placeholder="Ex.: chegou material novo" value={motivo} onChange={(e) => setMotivo(e.target.value)} /></div>}
+      <div className="grid grid-cols-2 gap-3">{campo('minimo', 'Avisar com menos de', { inputMode: 'numeric' })}{campo('limite', 'Limite por pedido', { inputMode: 'numeric', placeholder: 'Sem limite' })}</div>
+      {campo('observacoes', 'Observação para o vendedor', { maxLength: 300 })}
+      <p role="alert" className="text-[15px] font-medium text-erro empty:hidden">{erro}</p>
+      <BotaoProgresso estado={indo ? 'indo' : 'livre'} indo="Salvando" pronto="Pronto" className="w-full">{f ? 'Salvar dados' : 'Criar material'}</BotaoProgresso>
+      {f && <button type="button" className="btn w-full text-suave" onClick={() => void salvar({ codigo: f.codigo, ativo: !f.ativo }).then(setErro)}>{f.ativo ? 'Tirar do catálogo' : 'Voltar para o catálogo'}</button>}
+    </form>
   )
 }

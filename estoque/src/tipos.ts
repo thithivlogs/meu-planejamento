@@ -19,6 +19,8 @@ interface Dados {
   limite?: number
   novo?: boolean
   foto?: Foto
+  /** Muda quando o administrador troca a foto. */
+  versaoFoto?: string
 }
 
 /** O que o vendedor recebe. Com a quantidade oculta, os números nem saem do servidor. */
@@ -35,29 +37,45 @@ export interface Ficha extends Dados {
   criadoEm: string
   mostrarQuantidade: boolean
   saldos: Saldo[]
+  /** Valor de uma unidade, para saber quanto foi investido em cada PDV. */
+  custo: number
+  ativo: boolean
 }
 
-export interface Vendedor { id: string; nome: string; mesa: string }
+export interface Vendedor { setor: string; nome: string; mesa: string }
 export interface Sessao { token: string; vendedor: Vendedor }
+
+export interface Cliente { codigo: string; fantasia: string; nome: string; canal: string }
+/** Material que o PDV já recebeu ou vai receber. */
+export interface Recebido { codigo: string; material: string; quantidade: number; situacao: string; data: string }
 
 export interface PedidoNovo {
   /** Chave de idempotência: a mesma chave nunca gera dois pedidos. */
   chave: string
   itens: { codigo: string; quantidade: number }[]
-  clienteCodigo?: string
-  clienteNome?: string
+  pdvCodigo: string
+  pdvFantasia?: string
   precisaEm?: string
   observacao?: string
 }
 
-export interface PedidoItem { codigo: string; nome: string; quantidade: number; origem?: { campanha: string; quantidade: number }[] }
-export interface Pedido extends Omit<PedidoNovo, 'itens'> {
+export interface PedidoItem { id: string; codigo: string; nome: string; quantidade: number; custo?: number }
+export interface Pedido {
   numero: string
-  vendedorId: string
   criadoEm: string
   status: Status
+  pdv: Cliente
+  precisaEm?: string
+  /** Data de saída: prevista até entregar, real depois. */
+  saidaEm?: string
+  observacao?: string
   motivo?: string
   itens: PedidoItem[]
 }
+export interface PedidoAdmin extends Pedido { vendedor: Vendedor; foraDaBase: boolean; repetido?: string; nota?: string }
+export interface MudancaPedido { numero: string; era: Status; status?: Status; saidaEm?: string; motivo?: string; nota?: string; itens?: { id: string; quantidade: number }[] }
+
+export interface Saida { id: string; pedido: string; situacao: string; data: string; setor: string; vendedor: string; mesa: string; pdv: string; fantasia: string; cliente: string; canal: string; codigo: string; material: string; quantidade: number; valor: number; criadoEm: string }
+export interface Base { setores: { setor: string; vendedor: string; mesa: string; pin: boolean; ativo: boolean }[]; clientes: number; historico: number }
 
 export type Falta = { codigo: string; nome: string; disponivel?: number }
