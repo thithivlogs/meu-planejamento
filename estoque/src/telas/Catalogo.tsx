@@ -23,16 +23,16 @@ function Capa({ refBusca }: { refBusca: React.Ref<HTMLDivElement> }) {
   return (
     <div className="noite md:p-3 md:pl-0">
       <div className="relative overflow-hidden bg-[#07140b] text-white max-md:rounded-b-[28px] md:rounded-[28px]">
-        <m.picture className="absolute inset-0 block" initial={{ scale: 1.06 }} animate={{ scale: 1 }} transition={{ duration: 1.2, ease: [0.2, 0.7, 0.2, 1] }}>
+        <m.picture className="absolute inset-0 block md:left-[6%] md:-right-[2%]" initial={{ scale: 1.06 }} animate={{ scale: 1 }} transition={{ duration: 1.2, ease: [0.2, 0.7, 0.2, 1] }}>
           <source media="(min-width: 768px)" srcSet="./cenas/larga.webp" /><img src="./cenas/alta.webp" alt="" className="h-full w-full object-cover max-md:object-[50%_100%] md:object-[50%_60%]" fetchPriority="high" />
         </m.picture>
-        <div aria-hidden className="absolute inset-0 bg-[linear-gradient(to_bottom,rgb(5_13_8/.94),rgb(5_13_8/.8)_42%,rgb(5_13_8/.1)_66%)] md:bg-[linear-gradient(to_right,rgb(5_13_8/.7),transparent_62%)]" />
+        <div aria-hidden className="absolute inset-0 bg-[linear-gradient(to_bottom,rgb(5_13_8/.94),rgb(5_13_8/.8)_42%,rgb(5_13_8/.1)_66%)] md:bg-[linear-gradient(to_right,#07140b_7%,rgb(7_20_11/.55)_38%,transparent_60%)]" />
         <div className="relative flex min-h-[380px] flex-col px-4 pb-4 pt-[max(10px,env(safe-area-inset-top))] md:min-h-[400px] md:justify-end md:p-10">
           <div className="mb-3 flex items-center justify-between md:hidden">
             <p className="font-titulo text-lg font-extrabold tracking-tight">{SITE.nome}</p>
             <button type="button" className="btn !min-h-11 !px-3 bg-black/35 text-[15px]" onClick={() => ir('pessoa')} aria-label={`${s?.vendedor.nome}, ${s?.vendedor.mesa}. Abrir opções`}><UserRound size={19} />{s?.vendedor.mesa}</button>
           </div>
-          <h1 className="text-[38px] font-extrabold md:text-[68px]"><Linhas atraso={0.1}>{['O que vai para', `o PDV hoje${nome ? `, ${nome}` : ''}?`]}</Linhas></h1>
+          <h1 className="text-[38px] font-extrabold md:text-[clamp(38px,4.2vw,62px)]"><Linhas atraso={0.1}>{['O que vai para', `o PDV hoje${nome ? `, ${nome}` : ''}?`]}</Linhas></h1>
           <div ref={refBusca} className="relative mt-auto md:mt-7 md:max-w-[520px]">
             <Search aria-hidden size={21} className="pointer-events-none absolute left-5 top-[17px] text-[#3f5545]" />
             <input id="busca" type="search" className="h-14 w-full rounded-full border-0 bg-[#f4f7f1] pl-[52px] pr-14 text-[17px] text-[#0c1a11] placeholder:text-[#4a5b4e] [&::-webkit-search-cancel-button]:hidden" placeholder="Buscar por nome ou código" aria-label="Buscar por nome ou código" value={busca} onChange={(e) => filtrar({ busca: e.target.value })} enterKeyHint="search" autoComplete="off" />
