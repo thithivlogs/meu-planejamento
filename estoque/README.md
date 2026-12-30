@@ -33,6 +33,7 @@ A senha do administrador é criada pelo menu da planilha e só um resumo dela fi
 - A base de clientes completa serve para **clientes** (tira inativos e usa o subcanal) e para **hierarquia** (um vendedor por setor de venda).
 - Status do controle: AGUARDO vira Programado, N-POSSUI vira Sem material, em branco vira Aguardando estoque. Linha já mexida no site não é trocada pela planilha.
 - O material é reconhecido por nome e marca, mesmo escrito de outro jeito (`chaveMaterial`, em `servidor/nucleo.js`). Caixa, pacote e unidade nunca são somados.
+- Material novo entra desligado, sem mostrar material nem quantidade. São duas chaves separadas.
 - **O que o vendedor vê**: só material ligado em Materiais (`ativo`) e com estoque. Oculto não sai do servidor; sem estoque é filtrado na tela (`podeSair`).
 - **Regra por canal**: fica em cada material, 0 é não vai e outro número é o máximo por pedido. O servidor confere.
 - Mudou o `Code.gs`? Colar de novo e publicar uma **nova versão** na mesma implantação. As colunas novas entram sozinhas.

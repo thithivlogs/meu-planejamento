@@ -459,7 +459,7 @@ function contar(amb, codigo, campanha, valor, motivo) {
   if (s) b.alterar('Estoque', s, { total }); else b.incluir('Estoque', { codigo, campanha, total, reservado: 0 })
   if (total !== antes) movimento(amb, total > antes ? 'Entrada' : 'Ajuste', codigo, campanha, total - antes, '', motivo)
 }
-const materialNovo = (amb, codigo, nome) => ({ codigo, nome, marca: '', categoria: '', dimensoes: '', observacoes: '', custo: 0, minimo: 0, multiplo: 1, limite: 0, novo: false, mostrar: true, ativo: true, foto: '', criado_em: new Date(amb.agora()).toISOString(), medida: '', canais: '' })
+const materialNovo = (amb, codigo, nome) => ({ codigo, nome, marca: '', categoria: '', dimensoes: '', observacoes: '', custo: 0, minimo: 0, multiplo: 1, limite: 0, novo: false, mostrar: false, ativo: false, foto: '', criado_em: new Date(amb.agora()).toISOString(), medida: '', canais: '' })
 function codigoLivre(amb, nome) {
   const pre = (chaveNome(nome).replace(/[^a-z]/g, '').slice(0, 2) || 'mt').toUpperCase(), usados = new Set(amb.banco.t('Materiais').map((x) => x.codigo))
   let n = 1001
