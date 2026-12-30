@@ -164,7 +164,7 @@ describe('administrador no servidor do Google', () => {
   it('material novo ganha código e pode sair do catálogo', async () => {
     const x = (await adm.material({ nome: 'Testeira', custo: 12.5, saldos: [{ campanha: 'Geral', total: 7 }] })).at(-1)!
     expect(x).toMatchObject({ codigo: 'TE-1001', custo: 12.5, saldos: [{ total: 7 }] })
-    await adm.material({ codigo: x.codigo, ativo: false })
+    await adm.mudar([x.codigo], { ativo: false })
     expect((await api.catalogo(s)).materiais.map((m) => m.codigo)).toEqual(['BD-1', 'CT-1'])
   })
 })

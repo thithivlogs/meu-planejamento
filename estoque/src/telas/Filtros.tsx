@@ -1,17 +1,19 @@
 import { useMemo } from 'react'
 import { SEM_FILTROS, useLoja, type Ordem } from '../lib/loja'
+import { podeSair } from '../lib/regras'
 import { voltar } from '../lib/rota'
 import { Painel } from '../pecas/Camada'
 
 const ORDENS: [Ordem, string][] = [['destaque', 'Destaques'], ['nome', 'Nome, A a Z'], ['saldo', 'Maior saldo']]
 
 export function Filtros() {
-  const materiais = useLoja((e) => e.materiais) ?? [], f = useLoja((e) => e.filtros), filtrar = useLoja((e) => e.filtrar)
+  const todos = useLoja((e) => e.materiais), f = useLoja((e) => e.filtros), filtrar = useLoja((e) => e.filtrar)
   const { categorias, campanhas } = useMemo(() => {
+    const materiais = (todos ?? []).filter(podeSair)
     const ord = (l: string[]) => [...new Set(l)].sort((a, b) => a.localeCompare(b, 'pt-BR'))
     // só campanhas que ainda têm material disponível
     return { categorias: ord(materiais.map((x) => x.categoria)), campanhas: ord(materiais.flatMap((x) => x.campanhas.filter((s) => s.tem).map((s) => s.nome))) }
-  }, [materiais])
+  }, [todos])
 
   const grupo = (titulo: string, opcoes: string[], campo: 'categoria' | 'campanha') => (
     <fieldset className="mt-5">
@@ -35,10 +37,6 @@ export function Filtros() {
       </fieldset>
       {grupo('Categoria', categorias, 'categoria')}
       {grupo('Campanha', campanhas, 'campanha')}
-      <button type="button" role="switch" aria-checked={f.semSaldo} className="mt-6 flex min-h-14 w-full items-center justify-between border-t border-linha pt-3 text-left font-semibold" onClick={() => filtrar({ semSaldo: !f.semSaldo })}>
-        Mostrar materiais sem saldo
-        <span aria-hidden className="chave" />
-      </button>
     </Painel>
   )
 }

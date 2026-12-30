@@ -1,6 +1,9 @@
 import { semAcento } from '../../servidor/nucleo.js'
 import type { Material } from '../tipos'
 
+/** O vendedor só vê o que pode sair: liberado pelo administrador e com saldo. */
+export const podeSair = (x: Material) => x.situacao !== 'acabou'
+
 export { chaveCodigo, chaveMaterial, livre, paraVendedor, repartir, semAcento } from '../../servidor/nucleo.js'
 
 /** Teto de segurança quando não há limite nem quantidade visível. */

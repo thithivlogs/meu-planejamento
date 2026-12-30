@@ -2,7 +2,7 @@ import { SITE } from '../config/site'
 import type { Base, Cliente, ClienteAdmin, Falta, Ficha, Foto, Material, MudancaPedido, MudancaSaida, Pedido, PedidoAdmin, PedidoNovo, Recebido, Saida, Sessao, Vendedor } from '../tipos'
 
 /** `foto: null` remove a foto enviada. */
-export interface Mudanca { mostrarQuantidade?: boolean; foto?: Foto | null; canais?: Record<string, number> }
+export interface Mudanca { /** Falso esconde o material dos vendedores. */ ativo?: boolean; mostrarQuantidade?: boolean; foto?: Foto | null; canais?: Record<string, number> }
 export interface FichaNova { codigo?: string; nome?: string; marca?: string; categoria?: string; dimensoes?: string; observacoes?: string; custo?: number; medida?: string; minimo?: number; limite?: number; ativo?: boolean; saldos?: { campanha: string; total: number }[]; motivo?: string }
 export type TipoPlanilha = 'hierarquia' | 'clientes' | 'materiais' | 'saidas'
 

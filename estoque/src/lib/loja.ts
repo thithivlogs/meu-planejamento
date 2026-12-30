@@ -8,8 +8,8 @@ import { poucoMovimento } from './movimento'
 import { encaixar } from './regras'
 
 export type Ordem = 'destaque' | 'nome' | 'saldo'
-export interface Filtros { busca: string; marca: string; categoria: string; campanha: string; semSaldo: boolean; ordem: Ordem }
-export const SEM_FILTROS: Filtros = { busca: '', marca: '', categoria: '', campanha: '', semSaldo: true, ordem: 'destaque' }
+export interface Filtros { busca: string; marca: string; categoria: string; campanha: string; ordem: Ordem }
+export const SEM_FILTROS: Filtros = { busca: '', marca: '', categoria: '', campanha: '', ordem: 'destaque' }
 
 type Item = { codigo: string; quantidade: number }
 interface Carrinho { chave: string; itens: Item[] }
@@ -76,6 +76,9 @@ export const useLoja = create<Loja>((set, get) => ({
       const { vendedor, materiais } = await api.catalogo(sessao)
       if (get().sessao?.token !== sessao.token) return
       gravar('catalogo', materiais); set({ materiais })
+      // o que foi ocultado sai também do carrinho, senão o envio trava num item que a pessoa não vê
+      const itens = get().carrinho.itens, ficam = itens.filter((i) => materiais.some((x) => x.codigo === i.codigo)), fora = itens.length - ficam.length
+      if (fora) { get().trocarItens(ficam); get().avisar(fora === 1 ? 'Um material não está mais disponível e saiu do seu pedido.' : `${fora} materiais não estão mais disponíveis e saíram do seu pedido.`) }
       if (JSON.stringify(vendedor) !== JSON.stringify(sessao.vendedor)) { const s = { ...sessao, vendedor }; gravar('sessao2', s); set({ sessao: s }) }
       void buscarFotos(materiais, 'p', sessao.token, false, () => set((e) => ({ fotosV: e.fotosV + 1 })))
     } catch (e) {
