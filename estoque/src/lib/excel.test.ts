@@ -37,6 +37,10 @@ describe('planilhas do dia a dia do Trade', () => {
   })
   it('entende os status do controle', () => expect(['AGUARDO', 'N-POSSUI', 'VERIFICAR', 'DESCONSIDERADO', 'CANCELADO', ''].map((x) => situacao(x, ''))).toEqual(['Programado', 'Sem material', 'Verificar', 'Desconsiderado', 'Cancelado', 'Aguardando estoque']))
   const base = 'Nome GV;Nome SV;Cod.Setor;Nome Vendedor;Descrição Setor;Cliente;Razão;Fantasia;Canal;Subcanal\nG;Mesa A;201;Pessoa Um;VENDEDOR;500;Um Ltda;Bar Um;FRIO;Bar C/D\nG;Mesa A;201;Pessoa Um;VENDEDOR;501;Dois Ltda;Bar Dois;FRIO;Não encontrado\nG;X;900;Pessoa X;Inativo 00;502;Tres;Bar Tres;FRIO;Adega\nG;Mesa A;201;Pessoa Um;VENDEDOR;503;ZZ_Quatro;Bar Quatro;FRIO;Adega'
+  it('códigos: aceita material só com SAP e pula quem não tem nenhum', () => {
+    const r = ler('codigos', 'Material;Marca;Código Pierserv;Código SAP\nBalde;A;ABC1;11\nQuadro;A;;22\nCopo;A;;')
+    expect(r.linhas).toEqual([{ nome: 'Balde', marca: 'A', pier: 'ABC1', sap: '11' }, { nome: 'Quadro', marca: 'A', pier: '', sap: '22' }]); expect(r.pulados).toEqual([{ motivo: 'sem código', n: 1 }])
+  })
   it('base de clientes completa: usa o subcanal e tira inativos', () => {
     const r = ler('clientes', base)
     expect(r.linhas).toEqual([{ codigo: '500', nome: 'Um Ltda', fantasia: 'Bar Um', canal: 'Bar C/D', setor: '201' }, { codigo: '501', nome: 'Dois Ltda', fantasia: 'Bar Dois', canal: '', setor: '201' }])
