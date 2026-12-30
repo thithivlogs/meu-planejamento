@@ -51,6 +51,7 @@ export function Detalhe({ x }: { x: Material }) {
   }
   const dados: [string, string][] = [
     ['Código', x.codigo], ['Dimensões', x.dimensoes],
+    ...(x.medida && x.medida !== 'Unidade' ? [['Vai em', `${x.medida}. Pedir 1 é pedir 1 ${x.medida.toLowerCase()}`] as [string, string]] : []),
     ...(x.multiplo > 1 ? [['Sai de', `${x.multiplo} em ${x.multiplo}`] as [string, string]] : []),
     ...(x.limite ? [['Limite por pedido', String(x.limite)] as [string, string]] : []),
   ]

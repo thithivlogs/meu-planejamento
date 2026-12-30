@@ -8,10 +8,10 @@ import { tela } from '../lib/movimento'
 import { chaveCodigo, semAcento } from '../lib/regras'
 import type { Cliente, Recebido } from '../tipos'
 
-export interface Achado { chave: string; cliente: Cliente | null; recebidos: Recebido[] }
+export interface Achado { chave: string; cliente: Cliente | null; recebidos: Recebido[]; regras?: Record<string, number> }
 export const diaCurto = (s: string) => new Date(`${s.slice(0, 10)}T12:00`).toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: '2-digit' })
 /** Frase do que o PDV já recebeu: "20 em 12/11/26" ou "4 a caminho". */
-export const quando = (r: Recebido) => `${r.quantidade.toLocaleString('pt-BR')} ${r.situacao === 'Entregue' ? (r.data ? `em ${diaCurto(r.data)}` : 'já entregues') : r.situacao === 'Aguardando estoque' ? 'aguardando estoque' : 'a caminho'}`
+export const quando = (r: Recebido) => `${r.quantidade.toLocaleString('pt-BR')} ${r.situacao === 'Entregue' ? (r.data ? `em ${diaCurto(r.data)}` : r.pedidoEm ? `entregues, pedido de ${diaCurto(r.pedidoEm)}` : 'já entregues') : r.situacao === 'Aguardando estoque' ? 'aguardando estoque' : 'a caminho'}`
 
 let carteira: { token: string; lista: Promise<Cliente[]> } | null = null
 

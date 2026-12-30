@@ -132,7 +132,7 @@ describe('administrador no servidor do Google', () => {
   })
   it('avisa quando o PDV já recebeu o material', async () => {
     await adm.importar('saidas', [{ pdv: '500', material: 'balde', quantidade: 3, data: '2026-01-05', situacao: 'Entregue' }])
-    expect((await api.pdv(s, '0500')).recebidos).toEqual([{ codigo: 'BD-1', material: 'balde', quantidade: 3, situacao: 'Entregue', data: '2026-01-05' }])
+    expect((await api.pdv(s, '0500')).recebidos).toEqual([{ codigo: 'BD-1', material: 'Balde', quantidade: 3, situacao: 'Entregue', data: '2026-01-05', pedidoEm: '2026-03-10' }])
     await api.criarPedido(s, novo({ itens: [{ codigo: 'BD-1', quantidade: 1 }, { codigo: 'CT-1', quantidade: 1 }] }))
     expect((await adm.pedidos())[0].repetido).toBe('Balde')
   })
@@ -177,5 +177,47 @@ describe('demonstração', () => {
     expect((await d.meusPedidos(eu)).map((x) => x.numero)).toContain('TR-0042')
     const f = await d.admin((await d.entrarAdmin('qualquer')).token).fichas()
     f.forEach((x) => x.saldos.forEach((y) => { expect(y.reservado).toBeLessThanOrEqual(y.total) }))
+  })
+})
+
+describe('controle de saída no servidor do Google', () => {
+  const linha = { pdv: '500', material: 'Balde', quantidade: 2, medida: 'Unidades', pedidoEm: '2026-03-01', situacao: 'Programado', vendedor: 'Pessoa Um' }
+  const importar = async (mais = {}) => { await adm.importar('saidas', [{ ...linha, ...mais }]); return (await adm.saidas())[0] }
+  it('confirma a saída, baixa o estoque uma vez e desfaz', async () => {
+    const x = await importar()
+    const [y] = await adm.saida({ ids: [x.id], situacao: 'Entregue', motorista: 'Fulano', carro: 'abc1d23', pier: true, baixar: true })
+    expect(y).toMatchObject({ situacao: 'Entregue', data: '2026-03-10', carro: 'ABC1D23', motorista: 'Fulano', pier: true, valor: 60 })
+    expect(await saldo()).toMatchObject({ total: 3, reservado: 0 })
+    await adm.saida({ ids: [x.id], situacao: 'Entregue', baixar: true }); expect((await saldo()).total).toBe(3)
+    // a planilha antiga não desfaz o que foi feito no site
+    await importar({ situacao: 'Aguardando estoque' }); expect((await adm.saidas())[0].situacao).toBe('Entregue')
+    await adm.saida({ ids: [x.id], situacao: 'Programado', saidaEm: '' }); expect(await saldo()).toMatchObject({ total: 5, reservado: 0 })
+  })
+  it('sem saldo ou em outra medida, nada é gravado', async () => {
+    const x = await importar({ quantidade: 9 })
+    await expect(adm.saida({ ids: [x.id], situacao: 'Entregue', baixar: true })).rejects.toThrow('só há 5')
+    expect((await adm.saidas())[0].situacao).toBe('Programado'); expect(await saldo()).toMatchObject({ total: 5, reservado: 0 })
+    await adm.material({ codigo: 'BD-1', medida: 'Caixa' })
+    await expect(adm.saida({ ids: [x.id], quantidade: 1, situacao: 'Entregue', baixar: true })).rejects.toThrow('contado em caixa')
+  })
+  it('vendedor não chega no controle nem na consulta', async () => {
+    const doVendedor = api.admin(s.token)
+    await expect(doVendedor.saida({ ids: ['x'] })).rejects.toThrow('venceu'); await expect(doVendedor.pdv('500')).rejects.toThrow('venceu')
+    expect(await adm.pdv('0500')).toMatchObject({ vendedor: 'Pessoa Um', canal: 'Bar' }); expect(await adm.pdv('9')).toBeNull()
+  })
+  it('regra por canal vale no servidor', async () => {
+    await adm.mudar(['BD-1'], { canais: { Bar: 1 } }); await adm.mudar(['CT-1'], { canais: { bar: 0 } })
+    expect((await api.pdv(s, '500')).regras).toEqual({ 'BD-1': 1, 'CT-1': 0 }); expect((await api.catalogo(s)).materiais[0]).not.toHaveProperty('canais')
+    await expect(api.criarPedido(s, novo())).rejects.toThrow('no máximo 1'); await expect(api.criarPedido(s, novo({ itens: [{ codigo: 'CT-1', quantidade: 1 }] }))).rejects.toThrow('não pode ir')
+    await api.criarPedido(s, novo({ itens: [{ codigo: 'BD-1', quantidade: 1 }] }))
+  })
+  it('reconhece o material escrito de outro jeito e não soma caixa com unidade', async () => {
+    await adm.importar('materiais', [{ nome: 'Porta Garrafa Amstel 600ml', marca: 'Amstel', quantidade: 3, medida: 'Caixa(s)' }, { nome: 'Porta Garrafa Amstel 600ml', marca: 'Amstel', quantidade: 40, medida: 'Unidade(s)' }])
+    const f = (await adm.fichas()).filter((x) => x.nome.startsWith('Porta')); expect(f.map((x) => [x.medida, x.saldos[0].total]).sort()).toEqual([['Caixa', 3], ['Unidade', 40]])
+    const x = await importar({ material: 'PORTA GARRAFA - 600 ML', marca: 'Amstel' }); expect(x.codigo).toBe(f.find((y) => y.medida === 'Unidade')!.codigo)
+  })
+  it('planilha antiga ganha as colunas novas sozinha', async () => {
+    const m = g.folhas.get('Materiais'); m.c = m.c.map((l: unknown[]) => l.slice(0, -2)); g.props.delete('ABAS')
+    await api.catalogo(s); expect(g.folhas.get('Materiais').c[0].slice(-2)).toEqual(['medida', 'canais'])
   })
 })

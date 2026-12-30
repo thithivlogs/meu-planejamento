@@ -1,9 +1,9 @@
 import { SITE } from '../config/site'
-import type { Base, Cliente, Falta, Ficha, Foto, Material, MudancaPedido, Pedido, PedidoAdmin, PedidoNovo, Recebido, Saida, Sessao, Vendedor } from '../tipos'
+import type { Base, Cliente, ClienteAdmin, Falta, Ficha, Foto, Material, MudancaPedido, MudancaSaida, Pedido, PedidoAdmin, PedidoNovo, Recebido, Saida, Sessao, Vendedor } from '../tipos'
 
 /** `foto: null` remove a foto enviada. */
-export interface Mudanca { mostrarQuantidade?: boolean; foto?: Foto | null }
-export interface FichaNova { codigo?: string; nome?: string; marca?: string; categoria?: string; dimensoes?: string; observacoes?: string; custo?: number; minimo?: number; limite?: number; ativo?: boolean; saldos?: { campanha: string; total: number }[]; motivo?: string }
+export interface Mudanca { mostrarQuantidade?: boolean; foto?: Foto | null; canais?: Record<string, number> }
+export interface FichaNova { codigo?: string; nome?: string; marca?: string; categoria?: string; dimensoes?: string; observacoes?: string; custo?: number; medida?: string; minimo?: number; limite?: number; ativo?: boolean; saldos?: { campanha: string; total: number }[]; motivo?: string }
 export type TipoPlanilha = 'hierarquia' | 'clientes' | 'materiais' | 'saidas'
 
 type Resposta = { ok: true; dados: unknown } | { ok: false; erro: string; faltas?: unknown; sessao?: boolean }
@@ -33,7 +33,7 @@ export function criarApi(enviar: Enviar) {
     catalogo: (s: Sessao) => pedir<{ vendedor: Vendedor; materiais: Material[] }>('catalogo', undefined, s.token),
     fotos: (token: string, codigos: string[], tam: 'p' | 'g', admin = false) => pedir<Record<string, string>>(admin ? 'adm.fotos' : 'fotos', { codigos, tam }, token),
     carteira: (s: Sessao) => pedir<Cliente[]>('carteira', undefined, s.token),
-    pdv: (s: Sessao, codigo: string) => pedir<{ cliente: Cliente | null; recebidos: Recebido[] }>('pdv', { codigo }, s.token),
+    pdv: (s: Sessao, codigo: string) => pedir<{ cliente: Cliente | null; recebidos: Recebido[]; regras?: Record<string, number> }>('pdv', { codigo }, s.token),
     criarPedido: (s: Sessao, p: PedidoNovo) => pedir<Pedido>('criarPedido', p, s.token),
     meusPedidos: (s: Sessao) => pedir<Pedido[]>('meusPedidos', undefined, s.token),
     cancelar: (s: Sessao, numero: string) => pedir<Pedido>('cancelar', { numero }, s.token),
@@ -46,6 +46,8 @@ export function criarApi(enviar: Enviar) {
       base: () => pedir<Base>('adm.base', undefined, token),
       pedido: (m: MudancaPedido) => pedir<PedidoAdmin>('adm.pedido', m, token),
       mudar: (codigos: string[], m: Mudanca) => pedir<Ficha[]>('adm.mudar', { codigos, ...m }, token),
+      saida: (m: MudancaSaida) => pedir<Saida[]>('adm.saida', m, token),
+      pdv: (codigo: string) => pedir<ClienteAdmin | null>('adm.pdv', { codigo }, token),
       material: (f: FichaNova) => pedir<Ficha[]>('adm.material', f, token),
       importar: (tipo: TipoPlanilha, linhas: Record<string, string | number>[]) => pedir<{ gravadas: number; novos?: number }>('adm.importar', { tipo, linhas }, token),
     }),

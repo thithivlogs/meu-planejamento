@@ -1,7 +1,7 @@
 import { semAcento } from '../../servidor/nucleo.js'
 import type { Material } from '../tipos'
 
-export { chaveCodigo, livre, paraVendedor, repartir, semAcento } from '../../servidor/nucleo.js'
+export { chaveCodigo, chaveMaterial, livre, paraVendedor, repartir, semAcento } from '../../servidor/nucleo.js'
 
 /** Teto de segurança quando não há limite nem quantidade visível. */
 export const TETO = 9990

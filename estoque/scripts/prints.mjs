@@ -68,10 +68,12 @@ async function rodar({ nome, w, h, tema, dpr = 1 }) {
     })
     await passo('finalizar', async () => {
       await p.click('text=Enviar pedido'); await p.waitForSelector('text=Informe o código do PDV')
-      await p.fill('#cc', '99999'); await p.waitForSelector('text=não está na base'); await p.fill('#cc', '')
+      await p.fill('#cc', '99999'); await p.waitForSelector('text=não está na base'); await p.fill('#cc', '10437'); await p.waitForSelector('text=Para esse canal, vão até 6'); await foto('10-canal'); await p.fill('#cc', '')
       await p.fill('#cn', 'mare'); await p.click('[role=option] >> text=Restaurante Maré Alta'); await p.waitForSelector('text=Maré Alta Refeições')
       await p.fill('#cc', '10437'); await p.waitForSelector('text=L. N. Comércio'); if (await p.inputValue('#cn') !== 'Mercadinho Lua Nova') diz('nome fantasia não veio da base')
       await p.waitForSelector('text=já foi para esse PDV'); await p.click('text=Amanhã'); await foto('10-finalizar')
+      await p.click('text=Enviar pedido'); await p.waitForSelector('text=Ajuste os materiais que não vão'); await p.waitForTimeout(700); if (!(await p.locator('text=Ajuste os materiais que não vão').evaluate((e) => { const r = e.getBoundingClientRect(); return r.top > 0 && r.bottom < innerHeight - 90 }))) diz('aviso do canal fora da tela'); await foto('10-bloqueio')
+      await p.click('text=Ajustar meu pedido'); await p.waitForSelector('text=Para esse canal', { state: 'detached' })
       // toque duplo no botão de enviar
       await p.evaluate(() => { const b = [...document.querySelectorAll('button')].find((x) => x.textContent.startsWith('Enviar pedido')); b.click(); b.click() })
       await p.waitForSelector('text=Pedido enviado'); await p.waitForTimeout(700); await p.screenshot({ path: `${dir}/${nome}-11-caixa.png` })
@@ -85,7 +87,7 @@ async function rodar({ nome, w, h, tema, dpr = 1 }) {
     await passo('saldo mudou', async () => {
       await p.evaluate(() => { location.hash = 'inicio' }); await p.waitForSelector('.cartao'); await p.waitForTimeout(700)
       await p.click('[aria-label="Adicionar Ombrelone 2 m"]')
-      await p.evaluate(() => { const b = JSON.parse(localStorage['estoque:demo4']); b.Estoque.filter((x) => x.codigo === 'OB-6001').forEach((x) => { x.reservado = x.total }); localStorage['estoque:demo4'] = JSON.stringify(b); location.hash = 'finalizar' })
+      await p.evaluate(() => { const b = JSON.parse(localStorage['estoque:demo5']); b.Estoque.filter((x) => x.codigo === 'OB-6001').forEach((x) => { x.reservado = x.total }); localStorage['estoque:demo5'] = JSON.stringify(b); location.hash = 'finalizar' })
       await p.fill('#cc', '10422'); await p.waitForSelector('text=Porto Bebidas'); await p.click('text=Enviar pedido'); await p.waitForSelector('text=Não há saldo'); await p.locator('[role=alert]').scrollIntoViewIfNeeded(); await foto('14-saldo-mudou')
       await p.evaluate(() => { location.hash = 'inicio' }); await p.waitForSelector('.cartao'); await p.click('[aria-label="Ver lista compacta"]'); await foto('15-compacto')
       await p.click('[aria-label*="Abrir opções"]:visible'); await foto('16-pessoa')
@@ -98,8 +100,13 @@ async function rodar({ nome, w, h, tema, dpr = 1 }) {
       await p.locator('li button', { hasText: 'TR-0041' }).click(); await d.locator('text=Já saiu').click(); await p.waitForSelector('text=O estoque já baixou'); await p.waitForTimeout(500)
       await p.click('text=/^Entregues/'); await p.locator('li button', { hasText: 'TR-0041' }).waitFor()
     })
+    await passo('controle', async () => {
+      await p.click('text=/^Da planilha/'); await p.waitForSelector('text=Para entregar'); await foto('17-controle'); await p.locator('li button', { hasText: 'Mercadinho Lua Nova' }).click()
+      const d = p.locator('[role=dialog]'); await d.locator('text=Quem leva').waitFor(); await d.locator('input[id$=motorista]').fill('Nivaldo'); await d.locator('role=switch[name=/Tirar do estoque/]').click(); await foto('17-saida')
+      await d.locator('text=Confirmar saída').click(); await p.waitForSelector('text=Saída registrada e estoque baixado'); await p.waitForTimeout(600); await p.click('text=/^Entregues \\d+$/ >> nth=-1'); await p.locator('li button', { hasText: 'Mercadinho Lua Nova' }).waitFor()
+    })
     await passo('pdvs', async () => {
-      await p.click('role=tab[name="PDVs"]').catch(() => p.click('text=/^PDVs$/')); await p.waitForSelector('text=em material entregue'); await p.fill('[aria-label="Buscar PDV"]', '20311'); await p.click('text=Boteco da Praça'); await p.waitForSelector('text=TR-0041'); await foto('17-pdvs')
+      await p.click('role=tab[name="PDVs"]').catch(() => p.click('text=/^PDVs$/')); await p.waitForSelector('text=em material entregue'); await p.fill('#consulta', '10422'); await p.waitForSelector('text=Atenção: já recebeu'); await p.selectOption('#consulta-m', 'BD-3001'); await p.waitForSelector('text=Não enviar'); await foto('17-consulta'); await p.fill('#consulta', ''); await p.fill('[aria-label="Buscar PDV"]', '20311'); await p.click('text=Boteco da Praça'); await p.waitForSelector('text=TR-0041'); await foto('17-pdvs')
     })
     await passo('planilhas', async () => {
       await p.click('text=/^Planilhas$/'); await p.waitForSelector('text=Baixar em Excel'); await foto('17-planilhas')
@@ -118,7 +125,7 @@ async function rodar({ nome, w, h, tema, dpr = 1 }) {
       const chave = p.locator('[aria-label^="Mostrar quantidade de Balde de gelo 5 litros"]'); await chave.click(); await p.waitForTimeout(300)
       if (await chave.getAttribute('aria-checked') !== 'false') diz('chave não mudou')
       const menu = p.locator('[aria-label^="Opções de Balde de gelo 5 litros"]'); await menu.click(); await p.waitForTimeout(350); await foto('18-menu')
-      await p.click('[role=menuitem] >> text=Trocar a foto'); await p.waitForTimeout(600); await foto('19-editor')
+      await p.click('[role=menuitem] >> text=Trocar a foto'); await p.waitForTimeout(600); await foto('19-editor'); await p.click('summary >> text=Regra por canal'); await p.locator('[role=dialog] li', { hasText: 'Mercearia' }).locator('select').selectOption('nao'); await foto('19-canais'); await p.click('text=Salvar regra'); await p.waitForSelector('text=Regra por canal salva'); await p.waitForTimeout(300)
       await p.setInputFiles('[data-foto]', { name: 'x.txt', mimeType: 'image/png', buffer: Buffer.from('nada') }); await p.waitForSelector('text=Não consegui abrir')
       await p.setInputFiles('[data-foto]', FOTO); await p.waitForSelector('text=Salvar foto')
       const d = p.locator('.deslizador'); const c = await d.boundingBox(); await p.mouse.move(c.x + c.width * .1, c.y + 22); await p.mouse.down(); await p.mouse.move(c.x + c.width * .35, c.y + 22, { steps: 5 }); await p.screenshot({ path: `${dir}/${nome}-20-recorte.png` }); await p.mouse.up(); await foto('21-recorte')

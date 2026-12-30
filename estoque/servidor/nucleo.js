@@ -5,16 +5,20 @@
 export const ABAS = {
   Hierarquia: { setor: '', vendedor: '', mesa: '', pin: '', ativo: 'b' },
   Clientes: { codigo: '', fantasia: '', nome: '', canal: '', setor: '' },
-  Materiais: { codigo: '', nome: '', marca: '', categoria: '', dimensoes: '', observacoes: '', custo: 'n', minimo: 'n', multiplo: 'n', limite: 'n', novo: 'b', mostrar: 'b', ativo: 'b', foto: '', criado_em: '' },
+  Materiais: { codigo: '', nome: '', marca: '', categoria: '', dimensoes: '', observacoes: '', custo: 'n', minimo: 'n', multiplo: 'n', limite: 'n', novo: 'b', mostrar: 'b', ativo: 'b', foto: '', criado_em: '', medida: '', canais: '' },
   Estoque: { codigo: '', campanha: '', total: 'n', reservado: 'n' },
-  Pedidos: { numero: '', chave: '', criado_em: '', status: '', setor: '', vendedor: '', mesa: '', pdv: '', fantasia: '', cliente: '', canal: '', fora_da_base: 'b', repetido: '', precisa_em: '', saida_em: '', observacao: '', motivo: '', nota: '' },
-  Saidas: { id: '', pedido: '', situacao: '', data: '', setor: '', vendedor: '', mesa: '', pdv: '', fantasia: '', cliente: '', canal: '', codigo: '', material: '', quantidade: 'n', custo: 'n', valor: 'n', origem: '', criado_em: '' },
+  Pedidos: { numero: '', chave: '', criado_em: '', status: '', setor: '', vendedor: '', mesa: '', pdv: '', fantasia: '', cliente: '', canal: '', fora_da_base: 'b', repetido: '', precisa_em: '', saida_em: '', observacao: '', motivo: '', nota: '', carro: '', motorista: '', pier: 'b' },
+  Saidas: { id: '', pedido: '', situacao: '', data: '', setor: '', vendedor: '', mesa: '', pdv: '', fantasia: '', cliente: '', canal: '', codigo: '', material: '', quantidade: 'n', custo: 'n', valor: 'n', origem: '', criado_em: '', medida: '', nota: '', carro: '', motorista: '', pier: 'b' },
   Movimentos: { quando: '', tipo: '', codigo: '', campanha: '', quantidade: 'n', pedido: '', motivo: '' },
   Fotos: { codigo: '', p: '', g1: '', g2: '', g3: '', g4: '', g5: '' },
 }
 
 const ABERTOS = ['Recebido', 'Em separação', 'Pronto para retirada']
 const SITUACAO = { Recebido: 'Pedido novo', 'Em separação': 'Programado', 'Pronto para retirada': 'Programado', Entregue: 'Entregue', Recusado: 'Recusado', Cancelado: 'Cancelado' }
+/** Situações das linhas que vieram da planilha de controle. */
+const DA_PLANILHA = ['Entregue', 'Programado', 'Aguardando estoque', 'Verificar', 'Sem material', 'Desconsiderado', 'Cancelado']
+/** O que conta como já recebido ou a caminho. */
+const VALE = ['Pedido novo', 'Programado', 'Entregue', 'Aguardando estoque', 'Verificar']
 const DIA = /^\d{4}-\d{2}-\d{2}$/
 const CELULA = 45000
 const SESSAO_VENDEDOR = 30 * 864e5, SESSAO_ADMIN = 12 * 36e5
@@ -24,6 +28,20 @@ export const semAcento = (s) => String(s ?? '').normalize('NFD').replace(/[\u030
 /** Código do jeito que se compara: 00123, 123 e " 123 " são o mesmo. */
 export const chaveCodigo = (s) => String(s ?? '').trim().toUpperCase().replace(/^0+(?=.)/, '')
 const chaveNome = (s) => semAcento(s).replace(/[^a-z0-9]+/g, ' ').trim()
+const APELIDOS = { hnk: 'heineken', lt: 'litro', l: 'litro', lts: 'litro', tant: 'tent', cervejela: 'cervegela', cervejelas: 'cervegela', asmtel: 'amstel', acrilica: 'acrilico' }
+const SOLTAS = ['ml', 'de', 'do', 'da', 'para', 'e', 'com']
+/** Reconhece o mesmo material escrito de jeitos diferentes: "Porta Garrafa - 600 ml" da Amstel é "Porta Garrafa Amstel 600ml". */
+export function chaveMaterial(nome, marca) {
+  const p = chaveNome(`${nome || ''} ${marca || ''}`).replace(/(\d)(ml|l|lt)\b/g, '$1 $2').split(' ').map((w) => (tem(APELIDOS, w) ? APELIDOS[w] : w.length > 3 && w.endsWith('s') ? w.slice(0, -1) : w))
+  return [...new Set(p.filter((w) => w && !SOLTAS.includes(w)))].sort().join(' ')
+}
+const semSufixo = (nome) => String(nome || '').replace(/ \((caixa|pacote|unidade)\)$/i, '')
+/** Unidade(s), Unidades e UN viram "Unidade". */
+export function medidaDe(v) { const t = chaveNome(v); return !t ? '' : /^(cx|caixa)/.test(t) ? 'Caixa' : /^(pc|pct|pacote)/.test(t) ? 'Pacote' : /^un/.test(t) ? 'Unidade' : texto(v, 20) }
+const mesmaMedida = (a, b) => (medidaDe(a) || 'Unidade') === (medidaDe(b) || 'Unidade')
+const lerCanais = (v) => { try { return JSON.parse(v || '{}') } catch (_e) { return {} } }
+/** Regra do material para um canal: undefined = livre, 0 = não pode, N = até N por pedido. */
+export function regraDoCanal(canais, canal) { const k = canal && Object.keys(canais || {}).find((c) => chaveNome(c) === chaveNome(canal)); return k ? canais[k] : undefined }
 const texto = (v, n) => String(v ?? '').replace(/\s+/g, ' ').trim().slice(0, n || 120)
 
 function falha(mensagem, extra) { const e = new Error(mensagem); e.publico = true; return Object.assign(e, extra) }
@@ -32,7 +50,7 @@ export const livre = (f) => f.saldos.reduce((s, x) => s + Math.max(0, x.total - 
 
 /** Monta a versão do vendedor. Se a quantidade é oculta, nenhum número de saldo vai junto. Custo nunca vai. */
 export function paraVendedor(f) {
-  const { saldos, minimo, criadoEm: _c, mostrarQuantidade: ver, custo: _v, ativo: _a, ...dados } = f
+  const { saldos, minimo, criadoEm: _c, mostrarQuantidade: ver, custo: _v, ativo: _a, canais: _k, ...dados } = f
   const d = livre(f), acabou = d < f.multiplo
   return {
     ...dados,
@@ -58,9 +76,9 @@ export function repartir(saldos, qtd) {
 
 const PUBLICAS = { ola, entrar, 'adm.entrar': admEntrar }
 const VENDEDOR = { catalogo, fotos, carteira, pdv, criarPedido, meusPedidos, cancelar }
-const ADMIN = { 'adm.pedidos': admPedidos, 'adm.fichas': (a) => fichas(a), 'adm.fotos': fotos, 'adm.saidas': (a) => a.banco.t('Saidas').map(saida), 'adm.base': admBase, 'adm.pedido': admPedido, 'adm.mudar': admMudar, 'adm.material': admMaterial, 'adm.importar': admImportar }
+const ADMIN = { 'adm.pedidos': admPedidos, 'adm.fichas': (a) => fichas(a), 'adm.fotos': fotos, 'adm.saidas': (a) => a.banco.t('Saidas').map(saida), 'adm.base': admBase, 'adm.pedido': admPedido, 'adm.mudar': admMudar, 'adm.material': admMaterial, 'adm.importar': admImportar, 'adm.saida': admSaida, 'adm.pdv': admPdv }
 /** Ações que mexem em dados: o servidor só deixa rodar uma por vez. */
-export const ESCREVE = ['criarPedido', 'cancelar', 'adm.pedido', 'adm.mudar', 'adm.material', 'adm.importar']
+export const ESCREVE = ['criarPedido', 'cancelar', 'adm.pedido', 'adm.mudar', 'adm.material', 'adm.importar', 'adm.saida']
 
 const tem = (o, k) => Object.prototype.hasOwnProperty.call(o, k)
 
@@ -80,7 +98,7 @@ export function atender(amb, req) {
   }
 }
 
-function ola() { return { app: 'estoque-trade', versao: 1 } }
+function ola() { return { app: 'estoque-trade', versao: 2 } }
 
 /* ---------- sessões ---------- */
 
@@ -137,6 +155,7 @@ function fichas(amb) {
     codigo: x.codigo, nome: x.nome, marca: x.marca, categoria: x.categoria, dimensoes: x.dimensoes, observacoes: x.observacoes || undefined,
     multiplo: Math.max(1, x.multiplo || 1), limite: x.limite || undefined, novo: x.novo === true, versaoFoto: x.foto || undefined,
     minimo: x.minimo || 0, criadoEm: x.criado_em, mostrarQuantidade: x.mostrar !== false, custo: x.custo || 0, ativo: x.ativo !== false,
+    medida: x.medida || undefined, canais: x.canais ? lerCanais(x.canais) : undefined,
     saldos: porCodigo[x.codigo] || [],
   }))
 }
@@ -156,20 +175,22 @@ function pdv(amb, { codigo }) {
   const k = chaveCodigo(codigo)
   if (!k) return { cliente: null, recebidos: [] }
   const c = amb.banco.t('Clientes').find((x) => chaveCodigo(x.codigo) === k)
-  return { cliente: c ? cliente(c) : null, recebidos: recebidos(amb, k) }
+  const regras = {}
+  if (c && c.canal) for (const m of amb.banco.t('Materiais')) { const r = m.canais ? regraDoCanal(lerCanais(m.canais), c.canal) : undefined; if (r !== undefined) regras[m.codigo] = r }
+  return { cliente: c ? cliente(c) : null, recebidos: recebidos(amb, k), regras }
 }
 /** O que o PDV já recebeu ou vai receber. Não diz quem pediu nem quanto custou. */
 function recebidos(amb, k) {
-  return amb.banco.t('Saidas').filter((s) => chaveCodigo(s.pdv) === k && s.quantidade > 0 && s.situacao !== 'Cancelado' && s.situacao !== 'Recusado')
-    .map((s) => ({ codigo: s.codigo, material: s.material, quantidade: s.quantidade, situacao: s.situacao, data: s.data || (s.pedido ? s.criado_em.slice(0, 10) : '') }))
-    .sort((a, b) => (b.data || '9').localeCompare(a.data || '9')).slice(0, 60)
+  return amb.banco.t('Saidas').filter((s) => chaveCodigo(s.pdv) === k && s.quantidade > 0 && VALE.includes(s.situacao))
+    .map((s) => ({ codigo: s.codigo, material: s.material, quantidade: s.quantidade, situacao: s.situacao, data: s.data, pedidoEm: s.criado_em.slice(0, 10) }))
+    .sort((a, b) => (b.data || b.pedidoEm).localeCompare(a.data || a.pedidoEm)).slice(0, 60)
 }
-const mesmo = (codigo, nome) => (r) => (r.codigo ? r.codigo === codigo : chaveNome(r.material) === chaveNome(nome))
+const mesmo = (m) => (r) => (r.codigo ? r.codigo === m.codigo : chaveMaterial(r.material) === chaveMaterial(m.nome, m.marca))
 
 function pedido(amb, p, admin, saidas) {
   const itens = (saidas || amb.banco.t('Saidas').filter((s) => s.pedido === p.numero)).map((s) => ({ id: s.id, codigo: s.codigo, nome: s.material, quantidade: s.quantidade, ...(admin && { custo: s.custo }) }))
   const r = { numero: p.numero, criadoEm: p.criado_em, status: p.status, pdv: { codigo: p.pdv, fantasia: p.fantasia, nome: p.cliente, canal: p.canal }, precisaEm: p.precisa_em || undefined, saidaEm: p.saida_em || undefined, observacao: p.observacao || undefined, motivo: p.motivo || undefined, itens }
-  return admin ? { ...r, vendedor: { setor: p.setor, nome: p.vendedor, mesa: p.mesa }, foraDaBase: p.fora_da_base === true, repetido: p.repetido || undefined, nota: p.nota || undefined } : r
+  return admin ? { ...r, vendedor: { setor: p.setor, nome: p.vendedor, mesa: p.mesa }, foraDaBase: p.fora_da_base === true, repetido: p.repetido || undefined, nota: p.nota || undefined, carro: p.carro || undefined, motorista: p.motorista || undefined, pier: p.pier === true } : r
 }
 function pedidos(amb, lista, admin) {
   const por = {}
@@ -204,6 +225,9 @@ function criarPedido(amb, d, v) {
     vistos[codigo] = true
     if (!Number.isInteger(quantidade) || quantidade <= 0 || quantidade % m.multiplo) throw falha(m.multiplo > 1 ? `${m.nome} só sai de ${m.multiplo} em ${m.multiplo}.` : `Confira a quantidade de ${m.nome}.`)
     if (m.limite && quantidade > m.limite) throw falha(`${m.nome}: limite de ${m.limite} por pedido.`)
+    const regra = c && regraDoCanal(m.canais, c.canal)
+    if (regra === 0) throw falha(`${m.nome} não pode ir para o canal ${c.canal}. Tire do pedido ou fale com o Trade.`)
+    if (regra && quantidade > regra) throw falha(`${m.nome}: para o canal ${c.canal} vão no máximo ${regra}.`)
     const origem = repartir(m.saldos, quantidade)
     if (origem) itens.push({ m, quantidade, origem })
     else faltas.push({ codigo, nome: m.nome, ...(m.mostrarQuantidade && { disponivel: livre(m) }) })
@@ -214,12 +238,12 @@ function criarPedido(amb, d, v) {
   const n = b.t('Pedidos').reduce((x, p) => Math.max(x, Number(String(p.numero).replace(/\D/g, '')) || 0), 0) + 1
   const comum = { setor: v.setor, vendedor: v.nome, mesa: v.mesa, pdv: c ? c.codigo : texto(d.pdvCodigo, 30), fantasia, cliente: c ? c.nome : '', canal: c ? c.canal : '', criado_em: agora }
   const p = {
-    ...comum, numero: 'TR-' + String(n).padStart(4, '0'), chave, status: 'Recebido', fora_da_base: !c, precisa_em: precisa, saida_em: '', motivo: '', nota: '',
-    observacao: String(d.observacao ?? '').trim().slice(0, 400), repetido: itens.filter((i) => antes.some(mesmo(i.m.codigo, i.m.nome))).map((i) => i.m.nome).join(', ').slice(0, 1000),
+    ...comum, numero: 'TR-' + String(n).padStart(4, '0'), chave, status: 'Recebido', fora_da_base: !c, precisa_em: precisa, saida_em: '', motivo: '', nota: '', carro: '', motorista: '', pier: false,
+    observacao: String(d.observacao ?? '').trim().slice(0, 400), repetido: itens.filter((i) => antes.some(mesmo(i.m))).map((i) => i.m.nome).join(', ').slice(0, 1000),
   }
   b.incluir('Pedidos', p)
   itens.forEach((i, x) => {
-    b.incluir('Saidas', { ...comum, id: p.numero + '/' + (x + 1), pedido: p.numero, situacao: SITUACAO.Recebido, data: '', codigo: i.m.codigo, material: i.m.nome, quantidade: i.quantidade, custo: i.m.custo, valor: centavos(i.quantidade * i.m.custo), origem: JSON.stringify(i.origem) })
+    b.incluir('Saidas', { ...comum, id: p.numero + '/' + (x + 1), pedido: p.numero, situacao: SITUACAO.Recebido, data: '', codigo: i.m.codigo, material: i.m.nome, quantidade: i.quantidade, custo: i.m.custo, valor: centavos(i.quantidade * i.m.custo), origem: JSON.stringify(i.origem), medida: i.m.medida || '', nota: '', carro: '', motorista: '', pier: false })
     reservar(amb, i.m.codigo, i.origem, 1)
   })
   return pedido(amb, p)
@@ -268,14 +292,14 @@ function trocarStatus(amb, p, novo, dados) {
     else if (!ABERTOS.includes(novo)) reservar(amb, it.codigo, origemDe(it), -1)
   }
   b.alterar('Pedidos', p, { ...dados, status: novo })
-  for (const it of itens) b.alterar('Saidas', it, { situacao: SITUACAO[novo], data: ABERTOS.includes(novo) || novo === 'Entregue' ? p.saida_em : '' })
+  for (const it of itens) b.alterar('Saidas', it, { situacao: SITUACAO[novo], data: ABERTOS.includes(novo) || novo === 'Entregue' ? p.saida_em : '', carro: p.carro || '', motorista: p.motorista || '', pier: p.pier === true })
 }
 
 /* ---------- administrador ---------- */
 
 function admPedidos(amb) { return pedidos(amb, amb.banco.t('Pedidos'), true) }
-const saida = (s) => ({ id: s.id, pedido: s.pedido, situacao: s.situacao, data: s.data, setor: s.setor, vendedor: s.vendedor, mesa: s.mesa, pdv: s.pdv, fantasia: s.fantasia, cliente: s.cliente, canal: s.canal, codigo: s.codigo, material: s.material, quantidade: s.quantidade, valor: s.valor || 0, criadoEm: s.criado_em })
-function admBase(amb) { return { setores: amb.banco.t('Hierarquia').filter((x) => x.setor).map((h) => ({ setor: h.setor, vendedor: h.vendedor, mesa: h.mesa, pin: !!h.pin, ativo: h.ativo !== false })), clientes: amb.banco.t('Clientes').length, historico: amb.banco.t('Saidas').filter((s) => !s.pedido).length } }
+const saida = (s) => ({ id: s.id, pedido: s.pedido, situacao: s.situacao, data: s.data, setor: s.setor, vendedor: s.vendedor, mesa: s.mesa, pdv: s.pdv, fantasia: s.fantasia, cliente: s.cliente, canal: s.canal, codigo: s.codigo, material: s.material, quantidade: s.quantidade, valor: s.valor || 0, criadoEm: s.criado_em, medida: s.medida || undefined, nota: s.nota || undefined, carro: s.carro || undefined, motorista: s.motorista || undefined, pier: s.pier === true })
+function admBase(amb) { return { versao: 2, canais: [...new Set(amb.banco.t('Clientes').map((c) => c.canal).filter(Boolean))].sort(), setores: amb.banco.t('Hierarquia').filter((x) => x.setor).map((h) => ({ setor: h.setor, vendedor: h.vendedor, mesa: h.mesa, pin: !!h.pin, ativo: h.ativo !== false })), clientes: amb.banco.t('Clientes').length, historico: amb.banco.t('Saidas').filter((s) => !s.pedido).length } }
 
 function admPedido(amb, d) {
   const b = amb.banco, p = b.t('Pedidos').find((x) => x.numero === d.numero)
@@ -302,6 +326,7 @@ function admPedido(amb, d) {
   const dados = {}
   if (d.nota !== undefined) dados.nota = String(d.nota).trim().slice(0, 400)
   if (d.saidaEm !== undefined) { if (d.saidaEm && !DIA.test(d.saidaEm)) throw falha('Confira a data de saída.'); dados.saida_em = d.saidaEm }
+  transporte(d, dados)
   if (novo !== p.status) {
     const volta = p.status === 'Entregue' && novo === 'Pronto para retirada'
     if (!volta && !(aberto && (ABERTOS.includes(novo) || novo === 'Entregue' || novo === 'Recusado'))) throw falha(`Um pedido "${p.status}" não pode virar "${novo}".`)
@@ -312,9 +337,68 @@ function admPedido(amb, d) {
   return pedido(amb, p, true)
 }
 
-function admMudar(amb, { codigos, mostrarQuantidade, foto }) {
+function transporte(d, dados) {
+  if (d.carro !== undefined) dados.carro = texto(d.carro, 20).toUpperCase()
+  if (d.motorista !== undefined) dados.motorista = texto(d.motorista, 60)
+  if (d.pier !== undefined) dados.pier = !!d.pier
+}
+
+/** Atualiza linhas que vieram da planilha de controle: programar, dar saída, corrigir a quantidade. */
+function admSaida(amb, d) {
+  const b = amb.banco, ids = new Set(d.ids || []), alvo = b.t('Saidas').filter((s) => !s.pedido && ids.has(s.id))
+  if (!alvo.length || alvo.length !== ids.size) throw falha('Não achei essa linha. Atualize a tela e tente de novo.')
+  if (d.situacao && !DA_PLANILHA.includes(d.situacao)) throw falha('Situação desconhecida.')
+  if (d.saidaEm && !DIA.test(d.saidaEm)) throw falha('Confira a data de saída.')
+  for (const s of alvo) {
+    const eraEntregue = s.situacao === 'Entregue', novo = d.situacao || s.situacao, muda = { origem: s.origem || '[]' }
+    if (d.codigo !== undefined && !eraEntregue) {
+      const m = d.codigo && b.t('Materiais').find((x) => x.codigo === d.codigo)
+      if (d.codigo && !m) throw falha('Material não encontrado.')
+      muda.codigo = m ? m.codigo : ''; muda.custo = m ? m.custo || 0 : 0
+    }
+    if (d.quantidade !== undefined && d.quantidade !== s.quantidade) {
+      if (eraEntregue) throw falha('Desfaça a saída antes de mudar a quantidade.')
+      if (!Number.isInteger(d.quantidade) || d.quantidade < 1) throw falha('Confira a quantidade.')
+      muda.quantidade = d.quantidade
+    }
+    if (d.nota !== undefined) muda.nota = String(d.nota).trim().slice(0, 400)
+    if (d.saidaEm !== undefined) muda.data = d.saidaEm
+    transporte(d, muda)
+    if (novo === 'Entregue' && !eraEntregue && !(muda.data ?? s.data)) muda.data = amb.hoje()
+    if (eraEntregue && novo !== 'Entregue') { devolver(amb, s); muda.origem = '[]' }
+    b.alterar('Saidas', s, muda)
+    if (s.custo) b.alterar('Saidas', s, { valor: centavos(s.quantidade * s.custo) })
+    if (novo === 'Entregue' && !eraEntregue && d.baixar) {
+      const m = fichas(amb).find((x) => x.codigo === s.codigo)
+      if (!m) throw falha(`${s.material}: diga qual é o material do estoque ou desligue "Tirar do estoque".`)
+      if (!mesmaMedida(m.medida, s.medida)) throw falha(`${m.nome} está contado em ${(m.medida || 'unidade').toLowerCase()} e a saída está em ${(s.medida || 'unidade').toLowerCase()}. Desligue "Tirar do estoque" ou acerte a contagem.`)
+      const origem = repartir(m.saldos, s.quantidade)
+      if (!origem) throw falha(`${m.nome}: só há ${livre(m)} livres no estoque. Diminua ou desligue "Tirar do estoque".`)
+      reservar(amb, m.codigo, origem, 1)
+      b.alterar('Saidas', s, { origem: JSON.stringify(origem) })
+      baixar(amb, s, 1, 'Saída da planilha para ' + s.fantasia)
+    }
+    b.alterar('Saidas', s, { situacao: novo })
+  }
+  return alvo.map(saida)
+}
+function devolver(amb, s) { const o = origemDe(s); if (o.length) { baixar(amb, s, -1, 'Saída desfeita'); reservar(amb, s.codigo, o, -1) } }
+
+/** Consulta de um PDV pelo código, com o vendedor da carteira. */
+function admPdv(amb, { codigo }) {
+  const k = chaveCodigo(codigo), c = k && amb.banco.t('Clientes').find((x) => chaveCodigo(x.codigo) === k), h = c && c.setor && acharSetor(amb, c.setor)
+  return c ? { ...cliente(c), setor: c.setor, vendedor: h ? h.vendedor : '' } : null
+}
+
+function validarCanais(v) {
+  const r = {}
+  for (const c of Object.keys(v || {}).slice(0, 60)) { const n = v[c]; if (!Number.isInteger(n) || n < 0) throw falha('Confira a quantidade máxima por canal.'); r[texto(c, 60)] = n }
+  return Object.keys(r).length ? JSON.stringify(r) : ''
+}
+function admMudar(amb, { codigos, mostrarQuantidade, foto, canais }) {
   const b = amb.banco, alvo = b.t('Materiais').filter((x) => (codigos || []).includes(x.codigo))
   if (mostrarQuantidade !== undefined) alvo.forEach((x) => b.alterar('Materiais', x, { mostrar: !!mostrarQuantidade }))
+  if (canais !== undefined) { const t = validarCanais(canais); alvo.forEach((x) => b.alterar('Materiais', x, { canais: t })) }
   if (foto !== undefined) for (const x of alvo) {
     const velha = b.t('Fotos').find((f) => f.codigo === x.codigo), nova = { codigo: x.codigo, p: '', g1: '', g2: '', g3: '', g4: '', g5: '' }
     if (foto) {
@@ -342,6 +426,7 @@ function admMaterial(amb, d) {
   if (!m) m = b.incluir('Materiais', materialNovo(amb, codigoLivre(amb, nome), nome))
   const muda = { nome }
   for (const c of ['marca', 'categoria', 'dimensoes']) if (d[c] !== undefined) muda[c] = texto(d[c], 60)
+  if (d.medida !== undefined) muda.medida = medidaDe(d.medida)
   if (d.observacoes !== undefined) muda.observacoes = texto(d.observacoes, 300)
   if (d.custo !== undefined) muda.custo = centavos(naoNegativo(d.custo, 'custo'))
   for (const c of ['minimo', 'limite']) if (d[c] !== undefined) muda[c] = Math.floor(naoNegativo(d[c], c === 'minimo' ? 'estoque mínimo' : 'limite por pedido'))
@@ -359,7 +444,7 @@ function contar(amb, codigo, campanha, valor, motivo) {
   if (s) b.alterar('Estoque', s, { total }); else b.incluir('Estoque', { codigo, campanha, total, reservado: 0 })
   if (total !== antes) movimento(amb, total > antes ? 'Entrada' : 'Ajuste', codigo, campanha, total - antes, '', motivo)
 }
-const materialNovo = (amb, codigo, nome) => ({ codigo, nome, marca: '', categoria: '', dimensoes: '', observacoes: '', custo: 0, minimo: 0, multiplo: 1, limite: 0, novo: false, mostrar: true, ativo: true, foto: '', criado_em: new Date(amb.agora()).toISOString() })
+const materialNovo = (amb, codigo, nome) => ({ codigo, nome, marca: '', categoria: '', dimensoes: '', observacoes: '', custo: 0, minimo: 0, multiplo: 1, limite: 0, novo: false, mostrar: true, ativo: true, foto: '', criado_em: new Date(amb.agora()).toISOString(), medida: '', canais: '' })
 function codigoLivre(amb, nome) {
   const pre = (chaveNome(nome).replace(/[^a-z]/g, '').slice(0, 2) || 'mt').toUpperCase(), usados = new Set(amb.banco.t('Materiais').map((x) => x.codigo))
   let n = 1001
@@ -373,7 +458,7 @@ function codigoLivre(amb, nome) {
 function admImportar(amb, { tipo, linhas }) {
   if (!tem(IMPORTA, tipo)) throw falha('Tipo de planilha desconhecido.')
   if (!Array.isArray(linhas) || !linhas.length) throw falha('A planilha não tem nenhuma linha para importar.')
-  if (linhas.length > 30000) throw falha('A planilha tem linhas demais. Envie só as colunas e linhas em uso.')
+  if (linhas.length > 45000) throw falha('A planilha tem linhas demais. Envie só as colunas e linhas em uso.')
   return IMPORTA[tipo](amb, linhas)
 }
 function semRepetir(linhas, chave) { const m = new Map(); linhas.forEach((l) => { const k = chave(l); if (k) m.set(k, l) }); return [...m.values()] }
@@ -399,18 +484,24 @@ const IMPORTA = {
   },
   // materiais: atualiza os que já existem (por código ou nome) e cria os que faltam
   materiais(amb, linhas) {
-    const b = amb.banco, porCodigo = new Map(), porNome = new Map(), soma = new Map(), codigos = new Set(b.t('Materiais').map((x) => x.codigo))
-    b.t('Materiais').forEach((x) => { porCodigo.set(chaveCodigo(x.codigo), x); porNome.set(chaveNome(x.nome), x) })
+    // o mesmo material contado em caixa e em unidade vira dois, porque não dá para somar
+    const porNome = new Map(), chave = (nome, marca, medida) => chaveMaterial(semSufixo(nome), marca) + '|' + (medidaDe(medida) || 'Unidade')
+    const indexar = (x) => porNome.set(chave(x.nome, x.marca, x.medida), x)
+    const b = amb.banco, porCodigo = new Map(), nomes = new Set(b.t('Materiais').map((x) => chaveMaterial(x.nome, x.marca))), soma = new Map(), codigos = new Set(b.t('Materiais').map((x) => x.codigo))
+    b.t('Materiais').forEach((x) => { porCodigo.set(chaveCodigo(x.codigo), x); indexar(x) })
     let novos = 0
     for (const l of linhas) {
-      const nome = texto(l.nome), k = chaveCodigo(l.codigo)
-      let m = (k && porCodigo.get(k)) || (!k && porNome.get(chaveNome(nome)))
+      const k = chaveCodigo(l.codigo), medida = medidaDe(l.medida)
+      let nome = texto(l.nome), m = (k && porCodigo.get(k)) || (!k && porNome.get(chave(nome, l.marca, medida)))
       if (!m) {
         if (!nome) continue
+        if (!k && nomes.has(chaveMaterial(nome, l.marca))) nome = `${nome} (${(medida || 'unidade').toLowerCase()})`
         m = b.incluir('Materiais', materialNovo(amb, k ? texto(l.codigo, 30) : codigoLivre(amb, nome), nome)); novos++
-        codigos.add(m.codigo); porCodigo.set(chaveCodigo(m.codigo), m); porNome.set(chaveNome(nome), m)
+        codigos.add(m.codigo); porCodigo.set(chaveCodigo(m.codigo), m); porNome.set(chave(nome, l.marca, medida), m); nomes.add(chaveMaterial(nome, l.marca))
       }
-      const muda = nome ? { nome } : {}
+      // achado pelo nome, fica o nome que já está no site
+      const muda = nome && (k || !m.nome) ? { nome } : {}
+      if (medida) muda.medida = medida
       for (const c of ['marca', 'categoria', 'dimensoes']) if (texto(l[c])) muda[c] = texto(l[c], 60)
       if (l.custo !== undefined && l.custo !== '') muda.custo = centavos(naoNegativo(l.custo, `custo de ${nome}`))
       b.alterar('Materiais', m, muda)
@@ -426,28 +517,33 @@ const IMPORTA = {
   // histórico de saída: só registra o que foi para cada PDV, sem mexer no estoque contado
   saidas(amb, linhas) {
     const b = amb.banco, porCodigo = new Map(), porNome = new Map(), base = new Map(), vez = new Map(), agora = new Date(amb.agora()).toISOString()
-    b.t('Materiais').forEach((x) => { porCodigo.set(chaveCodigo(x.codigo), x); porNome.set(chaveNome(x.nome), x) })
+    b.t('Materiais').forEach((x) => { porCodigo.set(chaveCodigo(x.codigo), x); const c = chaveMaterial(semSufixo(x.nome), x.marca); if (!porNome.has(c) || medidaDe(x.medida) === 'Unidade') porNome.set(c, x) })
     b.t('Clientes').forEach((c) => base.set(chaveCodigo(c.codigo), c))
     const antigas = new Map(b.t('Saidas').map((s) => [s.id, s])), junto = []
-    let gravadas = 0
+    let gravadas = 0, jaNoSite = 0
     for (const l of linhas) {
-      const k = chaveCodigo(l.pdv), material = texto(l.material), m = porCodigo.get(chaveCodigo(l.codigo)) || porNome.get(chaveNome(material))
-      if ((!k && !texto(l.fantasia)) || (!material && !m)) continue
-      const quantidade = naoNegativo(l.quantidade || 1, `quantidade de ${material}`), c = base.get(k), data = DIA.test(l.data || '') ? l.data : ''
+      const k = chaveCodigo(l.pdv), marcaDele = texto(l.marca, 40), escrito = texto(l.material), m = porCodigo.get(chaveCodigo(l.codigo)) || porNome.get(chaveMaterial(escrito, marcaDele))
+      // sem PDV é uso interno: brinde, evento, incentivo
+      const quem = texto(l.fantasia) || texto(l.cliente) || (texto(l.vendedor) ? 'Interno: ' + texto(l.vendedor) : '')
+      if ((!k && !quem) || (!escrito && !m)) continue
+      const material = m ? m.nome : chaveMaterial(escrito) === chaveMaterial(escrito, marcaDele) ? escrito : `${escrito} ${marcaDele}`
+      const quantidade = naoNegativo(l.quantidade || 1, `quantidade de ${material}`), c = base.get(k), data = DIA.test(l.data || '') ? l.data : '', pedidoEm = DIA.test(l.pedidoEm || '') ? l.pedidoEm : ''
       // a mesma linha ganha sempre o mesmo número, mesmo quando a data ou a situação muda depois
-      const marca = [k || chaveNome(l.fantasia), m ? m.codigo : chaveNome(material), quantidade].join('|'), n = (vez.get(marca) || 0) + 1
+      const marca = [k || chaveNome(quem), chaveMaterial(escrito, marcaDele) || m.codigo, pedidoEm || quantidade].join('|'), n = (vez.get(marca) || 0) + 1
       vez.set(marca, n)
       const custo = m ? m.custo || 0 : 0
       const linha = {
-        id: 'H|' + marca + '|' + n, pedido: '', situacao: ['Entregue', 'Programado', 'Aguardando estoque'].includes(l.situacao) ? l.situacao : data ? 'Entregue' : 'Aguardando estoque', data,
-        setor: texto(l.setor, 30), vendedor: texto(l.vendedor), mesa: '', pdv: texto(l.pdv, 30), fantasia: texto(l.fantasia) || (c ? c.fantasia : ''), cliente: c ? c.nome : texto(l.cliente), canal: c ? c.canal : texto(l.canal, 60),
-        codigo: m ? m.codigo : '', material: material || m.nome, quantidade, custo, valor: l.valor !== undefined && l.valor !== '' ? centavos(naoNegativo(l.valor, 'valor')) : centavos(quantidade * custo), origem: '',
+        id: 'H|' + marca + '|' + n, pedido: '', situacao: DA_PLANILHA.includes(l.situacao) ? l.situacao : data ? 'Entregue' : 'Aguardando estoque', data,
+        setor: texto(l.setor, 30), vendedor: texto(l.vendedor), mesa: '', pdv: texto(l.pdv, 30), fantasia: texto(l.fantasia) || (c ? c.fantasia : quem), cliente: c ? c.nome : texto(l.cliente), canal: c ? c.canal : texto(l.canal, 60),
+        codigo: m ? m.codigo : '', material, quantidade, custo, medida: medidaDe(l.medida), nota: texto(l.nota, 400), carro: texto(l.carro, 20).replace(/^-$/, ''), motorista: texto(l.motorista, 60), pier: /^s/i.test(texto(l.pier)), valor: l.valor !== undefined && l.valor !== '' ? centavos(naoNegativo(l.valor, 'valor')) : centavos(quantidade * custo), origem: '', criado_em: pedidoEm ? pedidoEm + 'T12:00:00.000Z' : agora,
       }
       const velha = antigas.get(linha.id)
-      if (velha) b.alterar('Saidas', velha, linha); else junto.push({ ...linha, criado_em: agora })
+      // o que já foi mexido no site vale mais que a planilha
+      if (velha && velha.origem) { jaNoSite++; continue }
+      if (velha) b.alterar('Saidas', velha, pedidoEm ? linha : { ...linha, criado_em: velha.criado_em }); else junto.push(linha)
       gravadas++
     }
-    if (!gravadas) throw falha('Nenhuma linha tem PDV e material.')
+    if (!gravadas && !jaNoSite) throw falha('Nenhuma linha tem PDV e material.')
     junto.forEach((l) => b.incluir('Saidas', l))
     return { gravadas, novos: junto.length }
   },

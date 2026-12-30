@@ -1,14 +1,24 @@
 /* ---------- Google: planilha, sessões e menu ---------- */
 
 function doGet() { return saida_({ ok: true, app: 'estoque-trade', recado: 'O servidor do Estoque Trade está no ar.' }); }
+/** Sobe quando o código passa a usar uma coluna nova: as abas se ajustam sozinhas na primeira chamada. */
+const VERSAO_ABAS = '2';
 function doPost(e) {
   let req = {};
   try { req = JSON.parse((e && e.postData && e.postData.contents) || '{}'); } catch (_e) { return saida_({ ok: false, erro: 'Pedido inválido.' }); }
+  atualizarAbas_();
   if (ESCREVE.indexOf(req.acao) < 0) return saida_(atender(ambiente_(), req));
   const trava = LockService.getScriptLock();
   if (!trava.tryLock(20000)) return saida_({ ok: false, interno: true, erro: 'Muita gente pedindo ao mesmo tempo. Tente de novo em instantes.' });
   // o ambiente nasce depois da trava, para ler o estoque já com o pedido anterior
   try { const r = atender(ambiente_(), req); SpreadsheetApp.flush(); return saida_(r); } finally { trava.releaseLock(); }
+}
+function atualizarAbas_() {
+  const props = PropertiesService.getScriptProperties();
+  if (!props.getProperty('SEGREDO') || props.getProperty('ABAS') === VERSAO_ABAS) return;
+  const trava = LockService.getScriptLock();
+  if (!trava.tryLock(20000)) return;
+  try { if (props.getProperty('ABAS') !== VERSAO_ABAS) { preparar_(); SpreadsheetApp.flush(); } } finally { trava.releaseLock(); }
 }
 function saida_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
@@ -100,6 +110,10 @@ function onOpen() {
 }
 /** Cria as abas que faltam. Pode rodar de novo: não apaga nada. */
 function prepararPlanilha() {
+  preparar_();
+  SpreadsheetApp.getActiveSpreadsheet().toast('Abas prontas. Agora defina a senha do administrador.', 'Estoque Trade');
+}
+function preparar_() {
   const ss = SpreadsheetApp.getActiveSpreadsheet(), props = PropertiesService.getScriptProperties();
   if (!props.getProperty('SEGREDO')) props.setProperty('SEGREDO', Utilities.getUuid() + Utilities.getUuid());
   Object.keys(ABAS).forEach((nome) => {
@@ -116,7 +130,7 @@ function prepararPlanilha() {
     cols.filter((c) => cab.indexOf(c) < 0).forEach((c, i) => f.getRange(1, cab.length + 1 + i).setValue(c).setFontWeight('bold').setBackground('#14502a').setFontColor('#ffffff'));
   });
   const fotos = ss.getSheetByName('Fotos'); if (fotos) fotos.hideSheet();
-  ss.toast('Abas prontas. Agora defina a senha do administrador.', 'Estoque Trade');
+  props.setProperty('ABAS', VERSAO_ABAS);
 }
 function definirSenha() {
   const ui = SpreadsheetApp.getUi();
