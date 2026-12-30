@@ -5,7 +5,7 @@
 export const ABAS = {
   Hierarquia: { setor: '', vendedor: '', mesa: '', pin: '', ativo: 'b' },
   Clientes: { codigo: '', fantasia: '', nome: '', canal: '', setor: '' },
-  Materiais: { codigo: '', nome: '', marca: '', categoria: '', dimensoes: '', observacoes: '', custo: 'n', minimo: 'n', multiplo: 'n', limite: 'n', novo: 'b', mostrar: 'b', ativo: 'b', foto: '', criado_em: '', medida: '', canais: '' },
+  Materiais: { codigo: '', nome: '', marca: '', categoria: '', dimensoes: '', observacoes: '', custo: 'n', minimo: 'n', multiplo: 'n', limite: 'n', novo: 'b', mostrar: 'b', ativo: 'b', foto: '', criado_em: '', medida: '', canais: '', pier: '', sap: '' },
   Estoque: { codigo: '', campanha: '', total: 'n', reservado: 'n' },
   Pedidos: { numero: '', chave: '', criado_em: '', status: '', setor: '', vendedor: '', mesa: '', pdv: '', fantasia: '', cliente: '', canal: '', fora_da_base: 'b', repetido: '', precisa_em: '', saida_em: '', observacao: '', motivo: '', nota: '', carro: '', motorista: '', pier: 'b' },
   Saidas: { id: '', pedido: '', situacao: '', data: '', setor: '', vendedor: '', mesa: '', pdv: '', fantasia: '', cliente: '', canal: '', codigo: '', material: '', quantidade: 'n', custo: 'n', valor: 'n', origem: '', criado_em: '', medida: '', nota: '', carro: '', motorista: '', pier: 'b' },
@@ -98,7 +98,7 @@ export function atender(amb, req) {
   }
 }
 
-function ola() { return { app: 'estoque-trade', versao: 2 } }
+function ola() { return { app: 'estoque-trade', versao: 3 } }
 
 /* ---------- sessões ---------- */
 
@@ -155,7 +155,7 @@ function fichas(amb) {
     codigo: x.codigo, nome: x.nome, marca: x.marca, categoria: x.categoria, dimensoes: x.dimensoes, observacoes: x.observacoes || undefined,
     multiplo: Math.max(1, x.multiplo || 1), limite: x.limite || undefined, novo: x.novo === true, versaoFoto: x.foto || undefined,
     minimo: x.minimo || 0, criadoEm: x.criado_em, mostrarQuantidade: x.mostrar !== false, custo: x.custo || 0, ativo: x.ativo !== false,
-    medida: x.medida || undefined, canais: x.canais ? lerCanais(x.canais) : undefined,
+    medida: x.medida || undefined, pier: x.pier || undefined, sap: x.sap || undefined, canais: x.canais ? lerCanais(x.canais) : undefined,
     saldos: porCodigo[x.codigo] || [],
   }))
 }
@@ -299,7 +299,7 @@ function trocarStatus(amb, p, novo, dados) {
 
 function admPedidos(amb) { return pedidos(amb, amb.banco.t('Pedidos'), true) }
 const saida = (s) => ({ id: s.id, pedido: s.pedido, situacao: s.situacao, data: s.data, setor: s.setor, vendedor: s.vendedor, mesa: s.mesa, pdv: s.pdv, fantasia: s.fantasia, cliente: s.cliente, canal: s.canal, codigo: s.codigo, material: s.material, quantidade: s.quantidade, valor: s.valor || 0, criadoEm: s.criado_em, medida: s.medida || undefined, nota: s.nota || undefined, carro: s.carro || undefined, motorista: s.motorista || undefined, pier: s.pier === true })
-function admBase(amb) { return { versao: 2, canais: [...new Set(amb.banco.t('Clientes').map((c) => c.canal).filter(Boolean))].sort(), setores: amb.banco.t('Hierarquia').filter((x) => x.setor).map((h) => ({ setor: h.setor, vendedor: h.vendedor, mesa: h.mesa, pin: !!h.pin, ativo: h.ativo !== false })), clientes: amb.banco.t('Clientes').length, historico: amb.banco.t('Saidas').filter((s) => !s.pedido).length } }
+function admBase(amb) { return { versao: 3, canais: [...new Set(amb.banco.t('Clientes').map((c) => c.canal).filter(Boolean))].sort(), setores: amb.banco.t('Hierarquia').filter((x) => x.setor).map((h) => ({ setor: h.setor, vendedor: h.vendedor, mesa: h.mesa, pin: !!h.pin, ativo: h.ativo !== false })), clientes: amb.banco.t('Clientes').length, historico: amb.banco.t('Saidas').filter((s) => !s.pedido).length } }
 
 function admPedido(amb, d) {
   const b = amb.banco, p = b.t('Pedidos').find((x) => x.numero === d.numero)
@@ -428,6 +428,7 @@ function admMaterial(amb, d) {
   const muda = { nome }
   for (const c of ['marca', 'categoria', 'dimensoes']) if (d[c] !== undefined) muda[c] = texto(d[c], 60)
   if (d.medida !== undefined) muda.medida = medidaDe(d.medida)
+  for (const c of ['pier', 'sap']) if (d[c] !== undefined) muda[c] = texto(d[c], 30)
   if (d.observacoes !== undefined) muda.observacoes = texto(d.observacoes, 300)
   if (d.custo !== undefined) muda.custo = centavos(naoNegativo(d.custo, 'custo'))
   for (const c of ['minimo', 'limite']) if (d[c] !== undefined) muda[c] = Math.floor(naoNegativo(d[c], c === 'minimo' ? 'estoque mínimo' : 'limite por pedido'))
@@ -445,7 +446,7 @@ function contar(amb, codigo, campanha, valor, motivo) {
   if (s) b.alterar('Estoque', s, { total }); else b.incluir('Estoque', { codigo, campanha, total, reservado: 0 })
   if (total !== antes) movimento(amb, total > antes ? 'Entrada' : 'Ajuste', codigo, campanha, total - antes, '', motivo)
 }
-const materialNovo = (amb, codigo, nome) => ({ codigo, nome, marca: '', categoria: '', dimensoes: '', observacoes: '', custo: 0, minimo: 0, multiplo: 1, limite: 0, novo: false, mostrar: false, ativo: false, foto: '', criado_em: new Date(amb.agora()).toISOString(), medida: '', canais: '' })
+const materialNovo = (amb, codigo, nome) => ({ codigo, nome, marca: '', categoria: '', dimensoes: '', observacoes: '', custo: 0, minimo: 0, multiplo: 1, limite: 0, novo: false, mostrar: false, ativo: false, foto: '', criado_em: new Date(amb.agora()).toISOString(), medida: '', canais: '', pier: '', sap: '' })
 function codigoLivre(amb, nome) {
   const pre = (chaveNome(nome).replace(/[^a-z]/g, '').slice(0, 2) || 'mt').toUpperCase(), usados = new Set(amb.banco.t('Materiais').map((x) => x.codigo))
   let n = 1001
@@ -489,7 +490,7 @@ const IMPORTA = {
     const porNome = new Map(), chave = (nome, marca, medida) => chaveMaterial(semSufixo(nome), marca) + '|' + (medidaDe(medida) || 'Unidade')
     const indexar = (x) => porNome.set(chave(x.nome, x.marca, x.medida), x)
     const b = amb.banco, porCodigo = new Map(), nomes = new Set(b.t('Materiais').map((x) => chaveMaterial(x.nome, x.marca))), soma = new Map(), codigos = new Set(b.t('Materiais').map((x) => x.codigo))
-    b.t('Materiais').forEach((x) => { porCodigo.set(chaveCodigo(x.codigo), x); indexar(x) })
+    b.t('Materiais').forEach((x) => { porCodigo.set(chaveCodigo(x.codigo), x); if (x.pier) porCodigo.set(chaveCodigo(x.pier), x); indexar(x) })
     let novos = 0
     for (const l of linhas) {
       const k = chaveCodigo(l.codigo), medida = medidaDe(l.medida)
@@ -504,6 +505,7 @@ const IMPORTA = {
       const muda = nome && (k || !m.nome) ? { nome } : {}
       if (medida) muda.medida = medida
       for (const c of ['marca', 'categoria', 'dimensoes']) if (texto(l[c])) muda[c] = texto(l[c], 60)
+      for (const c of ['pier', 'sap']) if (texto(l[c])) muda[c] = texto(l[c], 30)
       if (l.custo !== undefined && l.custo !== '') muda.custo = centavos(naoNegativo(l.custo, `custo de ${nome}`))
       b.alterar('Materiais', m, muda)
       if (l.quantidade !== undefined && l.quantidade !== '') {
@@ -515,10 +517,24 @@ const IMPORTA = {
     for (const s of soma.values()) { try { contar(amb, s.m.codigo, s.camp, s.total, 'Contagem importada') } catch (e) { throw e.publico ? falha(`${s.m.nome}: ${e.message}`) : e } }
     return { gravadas: linhas.length, novos }
   },
+  // só preenche os códigos da empresa no que já existe: não cria material nem mexe no estoque
+  codigos(amb, linhas) {
+    const b = amb.banco, porNome = new Map(), faltou = []
+    b.t('Materiais').forEach((x) => { const c = chaveMaterial(semSufixo(x.nome), x.marca); porNome.set(c, [...(porNome.get(c) || []), x]) })
+    let gravadas = 0
+    for (const l of linhas) {
+      const nome = texto(l.nome), muda = {}
+      for (const c of ['pier', 'sap']) if (texto(l[c])) muda[c] = texto(l[c], 30)
+      if (!nome || !Object.keys(muda).length) continue
+      const l2 = porNome.get(chaveMaterial(nome, l.marca)) || [], m = l2.length > 1 ? l2.find((x) => mesmaMedida(x.medida, l.medida)) : l2[0]
+      if (m) { b.alterar('Materiais', m, muda); gravadas++ } else faltou.push(nome)
+    }
+    return { gravadas, faltou }
+  },
   // histórico de saída: só registra o que foi para cada PDV, sem mexer no estoque contado
   saidas(amb, linhas) {
     const b = amb.banco, porCodigo = new Map(), porNome = new Map(), base = new Map(), vez = new Map(), agora = new Date(amb.agora()).toISOString()
-    b.t('Materiais').forEach((x) => { porCodigo.set(chaveCodigo(x.codigo), x); const c = chaveMaterial(semSufixo(x.nome), x.marca); if (!porNome.has(c) || medidaDe(x.medida) === 'Unidade') porNome.set(c, x) })
+    b.t('Materiais').forEach((x) => { porCodigo.set(chaveCodigo(x.codigo), x); if (x.pier) porCodigo.set(chaveCodigo(x.pier), x); const c = chaveMaterial(semSufixo(x.nome), x.marca); if (!porNome.has(c) || medidaDe(x.medida) === 'Unidade') porNome.set(c, x) })
     b.t('Clientes').forEach((c) => base.set(chaveCodigo(c.codigo), c))
     const antigas = new Map(b.t('Saidas').map((s) => [s.id, s])), junto = []
     let gravadas = 0, jaNoSite = 0

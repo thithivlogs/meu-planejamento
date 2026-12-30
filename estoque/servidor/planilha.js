@@ -2,7 +2,7 @@
 
 function doGet() { return saida_({ ok: true, app: 'estoque-trade', recado: 'O servidor do Estoque Trade está no ar.' }); }
 /** Sobe quando o código passa a usar uma coluna nova: as abas se ajustam sozinhas na primeira chamada. */
-const VERSAO_ABAS = '2';
+const VERSAO_ABAS = '3';
 function doPost(e) {
   let req = {};
   try { req = JSON.parse((e && e.postData && e.postData.contents) || '{}'); } catch (_e) { return saida_({ ok: false, erro: 'Pedido inválido.' }); }

@@ -222,8 +222,16 @@ describe('controle de saída no servidor do Google', () => {
     const f = (await adm.fichas()).filter((x) => x.nome.startsWith('Porta')); expect(f.map((x) => [x.medida, x.saldos[0].total]).sort()).toEqual([['Caixa', 3], ['Unidade', 40]])
     const x = await importar({ material: 'PORTA GARRAFA - 600 ML', marca: 'Amstel' }); expect(x.codigo).toBe(f.find((y) => y.medida === 'Unidade')!.codigo)
   })
+  it('preenche só os códigos da empresa, sem mexer no resto', async () => {
+    const r = await adm.importar('codigos', [{ nome: 'BALDE', pier: 'ABC0001', sap: '99' }, { nome: 'Cartaz', pier: '' }, { nome: 'Não existe', pier: 'ABC0002' }])
+    expect(r).toEqual({ gravadas: 1, faltou: ['Não existe'] }); expect(await adm.fichas()).toHaveLength(2)
+    expect((await api.catalogo(s)).materiais[0]).toMatchObject({ codigo: 'BD-1', pier: 'ABC0001', sap: '99', disponivel: 5 })
+    await adm.material({ codigo: 'CT-1', pier: 'ABC0003' }); expect((await adm.fichas())[1].pier).toBe('ABC0003')
+    // o código da empresa também acha o material nas outras planilhas
+    await adm.importar('materiais', [{ codigo: 'abc0001', nome: 'Balde', quantidade: 8 }]); expect((await adm.fichas()).map((f) => f.saldos[0].total)).toEqual([8, 100])
+  })
   it('planilha antiga ganha as colunas novas sozinha', async () => {
-    const m = g.folhas.get('Materiais'); m.c = m.c.map((l: unknown[]) => l.slice(0, -2)); g.props.delete('ABAS')
-    await api.catalogo(s); expect(g.folhas.get('Materiais').c[0].slice(-2)).toEqual(['medida', 'canais'])
+    const m = g.folhas.get('Materiais'); m.c = m.c.map((l: unknown[]) => l.slice(0, -4)); g.props.delete('ABAS')
+    await api.catalogo(s); expect(g.folhas.get('Materiais').c[0].slice(-4)).toEqual(['medida', 'canais', 'pier', 'sap'])
   })
 })

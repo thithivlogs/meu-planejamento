@@ -3,7 +3,7 @@ import { AnimatePresence } from 'motion/react'
 import * as m from 'motion/react-m'
 import { useLoja } from '../lib/loja'
 import { suave } from '../lib/movimento'
-import { maximo, motivoDoLimite } from '../lib/regras'
+import { codigoDe, maximo, motivoDoLimite } from '../lib/regras'
 import { trocar, voltar } from '../lib/rota'
 import { useContador } from '../pecas/BotaoCarrinho'
 import { Painel } from '../pecas/Camada'
@@ -44,7 +44,7 @@ export function Carrinho() {
                 <Miniatura m={x} className="h-[96px] w-[77px]" />
                 <div className="min-w-0 flex-1">
                   <div className="flex items-start justify-between gap-1">
-                    <div className="min-w-0"><p className="font-semibold leading-snug">{x.nome}</p><p className="num text-sm text-suave">{x.marca}, {x.codigo}</p></div>
+                    <div className="min-w-0"><p className="font-semibold leading-snug">{x.nome}</p><p className="num text-sm text-suave">{x.marca}, {codigoDe(x)}</p></div>
                     <button type="button" className="btn-icone -mr-2 -mt-2 text-suave" aria-label={`Remover ${x.nome}`} onClick={() => tirar(codigo, `${x.nome} saiu do carrinho.`)}><Trash2 size={19} /></button>
                   </div>
                   <div className="mt-1.5">

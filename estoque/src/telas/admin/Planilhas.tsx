@@ -10,6 +10,7 @@ const TIPOS: Record<TipoPlanilha, { nome: string; explica: string; aviso: string
   hierarquia: { nome: 'Hierarquia', explica: 'Setor e nome de cada vendedor. É o que libera o acesso.', aviso: 'Pode ser a sua aba Base_Clientes: o site tira dela um vendedor por setor. A lista nova substitui a atual. Setor que não estiver nela perde o acesso.' },
   clientes: { nome: 'Base de clientes', explica: 'Código, nome fantasia, cliente e canal de cada PDV.', aviso: 'A base nova substitui a atual por inteiro. Pode enviar a Base_Clientes completa: os inativos ficam de fora sozinhos.' },
   materiais: { nome: 'Estoque contado', explica: 'Materiais e quantidades da sua contagem.', aviso: 'Atualiza a quantidade dos materiais que já existem e cria os que faltam. Nada é apagado.' },
+  codigos: { nome: 'Só os códigos', explica: 'Código Pier e SAP dos materiais que já estão no site.', aviso: 'Envie a mesma planilha do estoque. Aqui só entram os códigos: quantidade, foto e o que está à mostra continuam como estão.' },
   saidas: { nome: 'Controle de saída', explica: 'O que já foi, o que está programado e o que falta chegar.', aviso: 'Só registra o histórico dos PDVs. O estoque contado não muda. Enviar a mesma planilha de novo não duplica, e o que você já mexeu aqui no site fica como está.' },
 }
 const mostrar = (v: Celula) => (v instanceof Date ? v.toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : String(v ?? ''))
@@ -19,10 +20,10 @@ export function Planilhas({ api, base, fichas, saidas, buscar }: { api: ApiAdmin
   const [tipo, setTipo] = useState<TipoPlanilha | null>(null)
   const tem: Record<TipoPlanilha, string> = {
     hierarquia: base ? nTexto(base.setores.length, 'setor', 'setores') : '', clientes: base ? nTexto(base.clientes, 'cliente', 'clientes') : '',
-    materiais: fichas ? nTexto(fichas.length, 'material', 'materiais') : '', saidas: base ? nTexto(base.historico, 'linha', 'linhas') : '',
+    materiais: fichas ? nTexto(fichas.length, 'material', 'materiais') : '', codigos: fichas ? nTexto(fichas.filter((f) => f.pier || f.sap).length, 'com código', 'com código') : '', saidas: base ? nTexto(base.historico, 'linha', 'linhas') : '',
   }
   if (tipo) return <Importar key={tipo} tipo={tipo} api={api} sair={() => setTipo(null)} pronto={buscar} />
-  const velho = !!base && !base.versao
+  const velho = !!base && (base.versao ?? 0) < 3
   return (
     <>
       <h1 className="text-[38px] font-extrabold md:text-[56px]">Planilhas</h1>
@@ -72,7 +73,7 @@ function Importar({ tipo, api, sair, pronto }: { tipo: TipoPlanilha; api: ApiAdm
     // na contagem, a aba mais nova costuma ser a última
     const pontos = l.map((a) => mapear(tipo, a.linhas).pontos)
     // começa pela aba em que mais colunas foram reconhecidas
-    usar(l, l.reduce((m, _a, i) => { const d = pontos[i] - pontos[m]; return d > 0 || (!d && tipo === 'materiais') ? i : m }, 0))
+    usar(l, l.reduce((m, _a, i) => { const d = pontos[i] - pontos[m]; return d > 0 || (!d && (tipo === 'materiais' || tipo === 'codigos')) ? i : m }, 0))
   }
   const lido = useMemo(() => (linhas ? converter(tipo, linhas, cab, mapa) : null), [linhas, cab, mapa, tipo])
   const falta = campos.filter((c) => c.precisa && !(mapa[c.id] >= 0)), semPdv = tipo === 'saidas' && !(mapa.pdv >= 0) && !(mapa.fantasia >= 0)
@@ -84,7 +85,7 @@ function Importar({ tipo, api, sair, pronto }: { tipo: TipoPlanilha; api: ApiAdm
     try {
       const r = await api.importar(tipo, lido.linhas)
       await pronto()
-      useLoja.getState().avisar(`${t.nome}: ${nTexto(r.gravadas, 'linha gravada', 'linhas gravadas')}${r.novos ? `, ${nTexto(r.novos, 'nova', 'novas')}` : ''}.${tipo === 'materiais' && r.novos ? ' Os novos entram desligados: ligue em Materiais o que o vendedor pode ver.' : ''}`)
+      useLoja.getState().avisar(`${t.nome}: ${(tipo === 'codigos' ? nTexto(r.gravadas, 'material com código', 'materiais com código') : nTexto(r.gravadas, 'linha gravada', 'linhas gravadas'))}${r.novos ? `, ${nTexto(r.novos, 'nova', 'novas')}` : ''}.${tipo === 'materiais' && r.novos ? ' Os novos entram desligados: ligue em Materiais o que o vendedor pode ver.' : ''}${r.faltou?.length ? ` Não achei no site: ${r.faltou.slice(0, 3).join(', ')}${r.faltou.length > 3 ? ` e mais ${r.faltou.length - 3}` : ''}.` : ''}`)
       sair()
     } catch (e) { setErro(useLoja.getState().tratar(e, 'A internet caiu no meio do envio. Confira se já gravou antes de enviar de novo.')); setIndo(false) }
   }
