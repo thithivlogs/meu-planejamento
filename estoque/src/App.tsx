@@ -70,7 +70,9 @@ function Doca({ tela }: { tela: string }) {
 
 export function App() {
   const rota = useRota(), sessao = useLoja((e) => e.sessao), materiais = useLoja((e) => e.materiais), carregar = useLoja((e) => e.carregar)
-  const admin = rota === 'admin' || rota.startsWith('admin-')
+  // com um setor aberto, a área do administrador não existe, nem digitando o endereço
+  const rotaAdmin = rota === 'admin' || rota.startsWith('admin-'), admin = rotaAdmin && !sessao
+  useEffect(() => { if (rotaAdmin && sessao) trocar('inicio') }, [rotaAdmin, sessao])
   const camada = (admin || !!sessao) && ehCamada(rota)
   // a tela de baixo continua montada enquanto uma camada está aberta
   const paginaAdmin = rota.startsWith('admin-p-') || rota.startsWith('admin-s-') ? 'admin' : 'admin-materiais'

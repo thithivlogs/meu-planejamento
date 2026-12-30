@@ -46,6 +46,9 @@ interface Loja {
 const novaChave = () => globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`
 let n = 0
 
+// aparelho que ficou com os dois acessos guardados: vale só o do vendedor
+if (ler('sessao2', null)) apagar('admin')
+
 export const useLoja = create<Loja>((set, get) => ({
   sessao: ler<Sessao | null>('sessao2', null),
   admin: ler('admin', ''),
@@ -58,7 +61,8 @@ export const useLoja = create<Loja>((set, get) => ({
   tema: (document.documentElement.dataset.theme as 'light' | 'dark') || 'dark',
   aviso: null,
 
-  entrar(sessao) { gravar('sessao2', sessao); if (!sessao) { apagar('catalogo'); set({ materiais: null }) } set({ sessao }) },
+  // um acesso por vez no aparelho: quem entra com o setor nunca herda o do administrador
+  entrar(sessao) { if (sessao) { apagar('admin'); set({ admin: '' }) } gravar('sessao2', sessao); if (!sessao) { apagar('catalogo'); set({ materiais: null }) } set({ sessao }) },
   entrarAdmin(admin) { gravar('admin', admin); set({ admin }) },
   tratar(e, padrao) {
     if (e instanceof ErroApi && e.sessao) {

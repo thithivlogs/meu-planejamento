@@ -1,4 +1,4 @@
-import { Camera, Eye, EyeOff, ImagePlus, Plus, Search, SquareArrowOutUpRight, Trash2, X } from 'lucide-react'
+import { Camera, Eye, EyeOff, ImagePlus, Pencil, Plus, Search, Trash2, X } from 'lucide-react'
 import { AnimatePresence } from 'motion/react'
 import { useId, useMemo, useRef, useState, type FormEvent } from 'react'
 import type { ApiAdmin, FichaNova, Mudanca } from '../../lib/api'
@@ -112,10 +112,7 @@ function Linha({ f, mudar }: { f: Ficha; mudar: Mudar }) {
           <Aparece f={f} mudar={mudar}><span className="text-[15px]">Material</span></Aparece>
           <Chave f={f} mudar={mudar}><span className="text-[15px]">Quantidade</span></Chave>
         </div>
-      <Menu rotulo={`Opções de ${f.nome}`} opcoes={[
-        { texto: 'Trocar a foto', icone: <ImagePlus size={20} />, fazer: abrir },
-        { texto: 'Ver como vendedor', icone: <SquareArrowOutUpRight size={20} />, fazer: () => ir(useLoja.getState().sessao ? `m-${f.codigo}` : 'inicio') },
-      ]} />
+      <button type="button" className="btn-icone shrink-0" aria-label={`Abrir ${f.nome}`} onClick={abrir}><Pencil size={20} /></button>
     </li>
   )
 }
@@ -168,7 +165,6 @@ function Editor({ f, fichas, canais, mudar, salvar: salvarDados }: { fichas: Fic
           </div>
           <div className="mt-4 border-t border-linha pt-5"><Dados key={JSON.stringify([f.saldos, f.nome])} f={f} salvar={salvarDados} /></div>
           {canais && <Canais key={JSON.stringify(f.canais)} f={f} fichas={fichas} canais={canais} mudar={mudar} />}
-          {useLoja.getState().sessao && f.ativo && <button type="button" className="btn btn-quieto mt-2 w-full" onClick={() => trocar(`m-${f.codigo}`)}>Abrir como vendedor</button>}
         </>
       )}
       <p role="alert" className="mt-3 text-[15px] font-medium text-erro empty:hidden">{erro}</p>

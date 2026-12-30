@@ -23,6 +23,7 @@ A senha do administrador é criada pelo menu da planilha e só um resumo dela fi
 - O vendedor entra com o código do setor. O código não é segredo: quem souber o de outro setor entra como ele. Para fechar isso, preencha a coluna `pin` na aba Hierarquia, por setor.
 - Trocar o vendedor ou o PIN de um setor derruba quem estava dentro. Trocar a senha derruba o administrador.
 - Valor dos materiais e quantidade oculta nunca vão para o vendedor. Um código de PDV exato mostra o cadastro e o que ele já recebeu; a busca por nome só acha clientes do próprio setor.
+- Um acesso por vez no aparelho: entrar com o setor apaga o acesso de administrador, e com um setor aberto a rota `#admin` volta para o catálogo.
 
 ## Planilhas
 
