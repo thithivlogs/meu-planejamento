@@ -84,7 +84,7 @@ function Importar({ tipo, api, sair, pronto }: { tipo: TipoPlanilha; api: ApiAdm
     try {
       const r = await api.importar(tipo, lido.linhas)
       await pronto()
-      useLoja.getState().avisar(`${t.nome}: ${nTexto(r.gravadas, 'linha gravada', 'linhas gravadas')}${r.novos ? `, ${nTexto(r.novos, 'nova', 'novas')}` : ''}.`)
+      useLoja.getState().avisar(`${t.nome}: ${nTexto(r.gravadas, 'linha gravada', 'linhas gravadas')}${r.novos ? `, ${nTexto(r.novos, 'nova', 'novas')}` : ''}.${tipo === 'materiais' && r.novos ? ' Os novos entram desligados: ligue em Materiais o que o vendedor pode ver.' : ''}`)
       sair()
     } catch (e) { setErro(useLoja.getState().tratar(e, 'A internet caiu no meio do envio. Confira se já gravou antes de enviar de novo.')); setIndo(false) }
   }

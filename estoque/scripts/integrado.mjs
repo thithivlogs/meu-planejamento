@@ -30,7 +30,7 @@ try {
   await importar('Hierarquia', 'Setor\tVendedor\n201\tPessoa Um', '1 linha')
   await importar('Base de clientes', 'Código\tNome Fantasia\tRazão Social\tCanal\tSetor\n500\tBar Teste\tTeste Ltda\tBar\t201', '1 linha')
   await importar('Estoque contado', 'Material\tQuantidade\tValor\nBalde\t5\t30\nCartaz\t50\t2,5', '2 linhas')
-  await vai('admin-materiais'); await p.waitForSelector('text=livres'); await vai('admin-m-BA-1001'); await p.setInputFiles('[data-foto]', 'public/fotos/BC-5001-g.webp'); await p.click('text=Salvar foto'); await p.waitForSelector('text=Foto nova em')
+  await vai('admin-materiais'); await p.waitForSelector('text=livres'); await p.click('text=Ligar todos'); await p.waitForSelector('text=à mostra para'); await p.click('[aria-label="Mais opções para todos"]'); await p.click('[role=menuitem] >> text=Mostrar quantidades'); await p.waitForSelector('text=Quantidade visível em'); await vai('admin-m-BA-1001'); await p.setInputFiles('[data-foto]', 'public/fotos/BC-5001-g.webp'); await p.click('text=Salvar foto'); await p.waitForSelector('text=Foto nova em')
   await vai('inicio'); await p.fill('#codigo', '0201'); await p.keyboard.press('Enter'); await p.waitForSelector('.cartao')
   await p.waitForFunction(() => [...document.querySelectorAll('.cartao img')].some((i) => i.src.startsWith('data:image/webp') && i.naturalWidth))
   if (process.env.SAIDA) { await p.waitForTimeout(800); await p.screenshot({ path: `${process.env.SAIDA}/integrado.png` }) }

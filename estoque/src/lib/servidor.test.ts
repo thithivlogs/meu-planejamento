@@ -18,6 +18,7 @@ beforeEach(async () => {
   await adm.importar('hierarquia', [{ setor: '0201', vendedor: 'Pessoa Um', mesa: 'Mesa 2' }, { setor: '202', vendedor: 'Pessoa Dois', mesa: 'Mesa 2', pin: '4321' }])
   await adm.importar('clientes', [{ codigo: '00500', fantasia: 'Bar Teste', nome: 'Teste Ltda', canal: 'Bar', setor: '201' }, { codigo: '600', fantasia: 'Outro Bar', nome: 'Outro', canal: 'Bar', setor: '202' }])
   await adm.importar('materiais', [{ codigo: 'BD-1', nome: 'Balde', quantidade: 5, custo: 30 }, { codigo: 'CT-1', nome: 'Cartaz', quantidade: 100, custo: 2.5 }])
+  await adm.mudar(['BD-1', 'CT-1'], { ativo: true, mostrarQuantidade: true })
   s = await entrar('201'); outro = await entrar('202', '4321')
 })
 afterEach(() => { vi.useRealTimers(); expect(g.estado.travas).toBe(0) })
@@ -161,9 +162,14 @@ describe('administrador no servidor do Google', () => {
     expect(await api.fotos(s.token, ['BD-1'], 'g')).toEqual({ 'BD-1': foto.g }); expect(await api.fotos(s.token, ['BD-1'], 'p')).toEqual({ 'BD-1': foto.p })
     await expect(adm.mudar(['BD-1'], { foto: { p: 'javascript:1', g: 'x' } })).rejects.toThrow('não abriu')
   })
-  it('material novo ganha código e pode sair do catálogo', async () => {
+  it('material novo ganha código e só aparece quando for ligado, com ou sem a quantidade', async () => {
     const x = (await adm.material({ nome: 'Testeira', custo: 12.5, saldos: [{ campanha: 'Geral', total: 7 }] })).at(-1)!
     expect(x).toMatchObject({ codigo: 'TE-1001', custo: 12.5, saldos: [{ total: 7 }] })
+    const ve = async () => (await api.catalogo(s)).materiais.find((m) => m.codigo === x.codigo)
+    expect(x).toMatchObject({ ativo: false, mostrarQuantidade: false }); expect(await ve()).toBeUndefined()
+    await adm.mudar([x.codigo], { ativo: true }); expect(await ve()).toMatchObject({ situacao: expect.any(String) }); expect((await ve())!.disponivel).toBeUndefined()
+    await adm.mudar([x.codigo], { mostrarQuantidade: true }); expect((await ve())!.disponivel).toBe(7)
+    await adm.importar('materiais', [{ codigo: x.codigo, nome: 'Testeira', quantidade: 9 }]); expect((await ve())!.disponivel).toBe(9)
     await adm.mudar([x.codigo], { ativo: false })
     expect((await api.catalogo(s)).materiais.map((m) => m.codigo)).toEqual(['BD-1', 'CT-1'])
   })

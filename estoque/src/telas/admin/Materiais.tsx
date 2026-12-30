@@ -41,7 +41,7 @@ export function Materiais({ rota, camada, api, fichas, canais, trocar: setFichas
   const salvar: Salvar = async (x) => {
     try {
       const antes = new Set(fichas?.map((f) => f.codigo)), l = await api.material(x), novo = !x.codigo && l.find((f) => !antes.has(f.codigo))
-      setFichas(l); void carregar(); avisar(novo ? `${novo.nome} entrou no catálogo com o código ${novo.codigo}.` : 'Material salvo.')
+      setFichas(l); void carregar(); avisar(novo ? `${novo.nome} foi criado com o código ${novo.codigo}. Ligue quando quiser mostrar.` : 'Material salvo.')
       if (novo) trocar(`admin-m-${novo.codigo}`)
       return ''
     } catch (e) { return tratar(e) }
@@ -72,10 +72,10 @@ export function Materiais({ rota, camada, api, fichas, canais, trocar: setFichas
             </div>
           </div>
 
-          <p className="mt-2 max-w-[60ch] text-[15px] text-suave">O vendedor vê só o que está ligado e tem estoque. O resto fica oculto para ele.</p>
+          <p className="mt-2 max-w-[60ch] text-[15px] text-suave">Ligue Material para o vendedor ver. Ligue Quantidade para ele ver também quantos tem. Sem estoque, não aparece.</p>
           <div className="mb-1 mt-1 flex flex-wrap items-center justify-between gap-x-4">
             <p role="status" className="num text-[15px] text-suave">{fichas && `${lista.length} ${lista.length === 1 ? 'material' : 'materiais'}`}</p>
-            {lista.length > 0 && <div className="flex items-center gap-4"><button type="button" className="link" onClick={() => todos('ativo', true)}>Mostrar todos</button><button type="button" className="link" onClick={() => todos('ativo', false)}>Ocultar todos</button><Menu rotulo="Mais opções para todos" opcoes={[
+            {lista.length > 0 && <div className="flex items-center gap-4"><button type="button" className="link" onClick={() => todos('ativo', true)}>Ligar todos</button><button type="button" className="link" onClick={() => todos('ativo', false)}>Desligar todos</button><Menu rotulo="Mais opções para todos" opcoes={[
               { texto: 'Mostrar quantidades', icone: <Eye size={20} />, fazer: () => todos('mostrarQuantidade', true) },
               { texto: 'Ocultar quantidades', icone: <EyeOff size={20} />, fazer: () => todos('mostrarQuantidade', false) },
             ]} /></div>}
@@ -102,20 +102,20 @@ const Aparece = ({ f, mudar, children }: { f: Ficha; mudar: Mudar; children?: Re
 function Linha({ f, mudar }: { f: Ficha; mudar: Mudar }) {
   const d = livre(f), acabou = d < f.multiplo, abrir = () => ir(`admin-m-${f.codigo}`)
   return (
-    <li className="flex items-center gap-3 border-b border-linha py-3 md:gap-5">
+    <li className="flex flex-wrap items-start gap-x-3 border-b border-linha py-3 md:flex-nowrap md:items-center md:gap-5">
       <button type="button" className="h-[84px] w-[67px] shrink-0 overflow-hidden rounded-[14px]" aria-label={`Editar ${f.nome}`} onClick={abrir}><Foto x={f} /></button>
       <div className="min-w-0 flex-1 md:grid md:grid-cols-[1fr_120px] md:items-center md:gap-4">
-        <div className="min-w-0"><h2 className="font-sans text-base font-semibold leading-snug tracking-normal">{f.nome}</h2><p className="num text-sm text-suave">{[f.marca, f.codigo].filter(Boolean).join(', ')}</p>{(!f.ativo || acabou || !f.mostrarQuantidade) && <p className="text-sm font-semibold">{!f.ativo ? 'Oculto do vendedor' : acabou ? 'Não aparece, sem estoque' : 'Vendedor não vê a quantidade'}</p>}</div>
-        <p className="mt-1 md:mt-0 md:text-right"><strong className={`numero text-[24px] ${acabou ? 'text-erro' : ''}`}>{d.toLocaleString('pt-BR')}</strong><span className="text-sm text-suave"> livres</span></p>
-      </div>
-      <div className="flex shrink-0 items-center gap-1 max-sm:flex-col-reverse max-sm:items-end md:gap-4">
-        <Aparece f={f} mudar={mudar}><span className="hidden w-[110px] whitespace-nowrap text-right text-[15px] text-suave md:block">{!f.ativo ? 'Oculto' : acabou ? 'Sem estoque' : 'À mostra'}</span></Aparece>
-        <Menu rotulo={`Opções de ${f.nome}`} opcoes={[
-          { texto: 'Trocar a foto', icone: <ImagePlus size={20} />, fazer: abrir },
-          { texto: f.mostrarQuantidade ? 'Ocultar quantidade' : 'Mostrar quantidade', icone: f.mostrarQuantidade ? <EyeOff size={20} /> : <Eye size={20} />, fazer: () => void mudar([f.codigo], { mostrarQuantidade: !f.mostrarQuantidade }) },
-          { texto: 'Ver como vendedor', icone: <SquareArrowOutUpRight size={20} />, fazer: () => ir(useLoja.getState().sessao ? `m-${f.codigo}` : 'inicio') },
-        ]} />
-      </div>
+          <div className="min-w-0"><h2 className="font-sans text-base font-semibold leading-snug tracking-normal">{f.nome}</h2><p className="num text-sm text-suave">{[f.marca, f.codigo].filter(Boolean).join(', ')}</p><p className="text-sm font-semibold">{!f.ativo ? 'Vendedor não vê' : acabou ? 'Não aparece, sem estoque' : f.mostrarQuantidade ? 'Vendedor vê com a quantidade' : 'Vendedor vê sem a quantidade'}</p></div>
+          <p className="mt-1 md:mt-0 md:text-right"><strong className={`numero text-[24px] ${acabou ? 'text-erro' : ''}`}>{d.toLocaleString('pt-BR')}</strong><span className="text-sm text-suave"> livres</span></p>
+        </div>
+        <div className="order-last mt-1.5 grid w-full grid-cols-2 gap-x-6 md:order-none md:mt-0 md:flex md:w-auto">
+          <Aparece f={f} mudar={mudar}><span className="text-[15px]">Material</span></Aparece>
+          <Chave f={f} mudar={mudar}><span className="text-[15px]">Quantidade</span></Chave>
+        </div>
+      <Menu rotulo={`Opções de ${f.nome}`} opcoes={[
+        { texto: 'Trocar a foto', icone: <ImagePlus size={20} />, fazer: abrir },
+        { texto: 'Ver como vendedor', icone: <SquareArrowOutUpRight size={20} />, fazer: () => ir(useLoja.getState().sessao ? `m-${f.codigo}` : 'inicio') },
+      ]} />
     </li>
   )
 }
