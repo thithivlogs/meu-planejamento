@@ -409,9 +409,10 @@ function validarCanais(v) {
   for (const c of Object.keys(v || {}).slice(0, 60)) { const n = v[c]; if (!Number.isInteger(n) || n < 0) throw falha('Confira a quantidade máxima por canal.'); r[texto(c, 60)] = n }
   return Object.keys(r).length ? JSON.stringify(r) : ''
 }
-function admMudar(amb, { codigos, mostrarQuantidade, foto, canais }) {
+function admMudar(amb, { codigos, mostrarQuantidade, foto, canais, ativo }) {
   const b = amb.banco, alvo = b.t('Materiais').filter((x) => (codigos || []).includes(x.codigo))
   if (mostrarQuantidade !== undefined) alvo.forEach((x) => b.alterar('Materiais', x, { mostrar: !!mostrarQuantidade }))
+  if (ativo !== undefined) alvo.forEach((x) => b.alterar('Materiais', x, { ativo: !!ativo }))
   if (canais !== undefined) { const t = validarCanais(canais); alvo.forEach((x) => b.alterar('Materiais', x, { canais: t })) }
   if (foto !== undefined) for (const x of alvo) {
     const velha = b.t('Fotos').find((f) => f.codigo === x.codigo), nova = { codigo: x.codigo, p: '', g1: '', g2: '', g3: '', g4: '', g5: '' }

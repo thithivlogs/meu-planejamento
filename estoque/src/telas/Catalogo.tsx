@@ -5,16 +5,14 @@ import { useDeferredValue, useEffect, useLayoutEffect, useMemo, useRef, useState
 import { SITE } from '../config/site'
 import { useLoja, SEM_FILTROS } from '../lib/loja'
 import { mola, tela } from '../lib/movimento'
-import { bate } from '../lib/regras'
+import { bate, podeSair } from '../lib/regras'
 import { ir } from '../lib/rota'
 import { Abas } from '../pecas/Abas'
 import { Linhas } from '../pecas/Linhas'
-import type { Material } from '../tipos'
 import { Cartao, Esqueletos } from './Cartao'
 
 const PAGINA = 60
 let rolagem = 0
-const tem = (x: Material) => x.situacao !== 'acabou'
 
 /** Capa com a cena de estúdio e a busca, que é por onde quase todo pedido começa. */
 function Capa({ refBusca }: { refBusca: React.Ref<HTMLDivElement> }) {
@@ -60,8 +58,9 @@ function BuscaCurta({ aberta, abrir }: { aberta: boolean; abrir: (v: boolean) =>
 }
 
 export function Catalogo() {
-  const materiais = useLoja((e) => e.materiais), erro = useLoja((e) => e.erroCatalogo), carregar = useLoja((e) => e.carregar)
+  const todos = useLoja((e) => e.materiais), erro = useLoja((e) => e.erroCatalogo), carregar = useLoja((e) => e.carregar)
   const f = useLoja((e) => e.filtros), filtrar = useLoja((e) => e.filtrar), compacto = useLoja((e) => e.compacto), alternar = useLoja((e) => e.alternarCompacto)
+  const materiais = useMemo(() => todos?.filter(podeSair), [todos])
   const adiado = useDeferredValue(f)
   const [ate, setAte] = useState(PAGINA), [passou, setPassou] = useState(false), [curta, setCurta] = useState(false)
   const refBusca = useRef<HTMLDivElement>(null)
@@ -77,16 +76,15 @@ export function Catalogo() {
   const lista = useMemo(() => {
     const l = (materiais ?? []).filter((x) =>
       (!adiado.marca || x.marca === adiado.marca) && (!adiado.categoria || x.categoria === adiado.categoria) &&
-      (!adiado.campanha || x.campanhas.some((s) => s.nome === adiado.campanha)) && (adiado.semSaldo || tem(x)) && bate(x, adiado.busca))
+      (!adiado.campanha || x.campanhas.some((s) => s.nome === adiado.campanha)) && bate(x, adiado.busca))
     if (adiado.ordem === 'nome') l.sort((a, b) => a.nome.localeCompare(b.nome, 'pt-BR'))
     // quantidade oculta vai para o fim: a posição na lista também entregaria o número
     else if (adiado.ordem === 'saldo') l.sort((a, b) => (b.disponivel ?? -1) - (a.disponivel ?? -1))
-    else l.sort((a, b) => +tem(b) - +tem(a))
     return l
   }, [materiais, adiado])
   useEffect(() => setAte(PAGINA), [adiado])
 
-  const extras = [f.categoria, f.campanha, !f.semSaldo && 'só com saldo'].filter(Boolean) as string[]
+  const extras = [f.categoria, f.campanha].filter(Boolean) as string[]
   const filtrou = extras.length > 0 || !!f.marca || !!f.busca
 
   return (

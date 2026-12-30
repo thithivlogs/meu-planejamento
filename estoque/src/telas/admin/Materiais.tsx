@@ -16,6 +16,8 @@ import { abrirFoto, Recorte, type Recortavel } from '../../pecas/Recorte'
 import type { Ficha } from '../../tipos'
 import { Saldo } from '../Cartao'
 
+/** O que o vendedor enxerga de fato: ligado e com estoque para pelo menos um pedido. */
+const aVista = (f: Ficha) => f.ativo && livre(f) >= f.multiplo
 type Salvar = (x: FichaNova) => Promise<string>
 type Mudar = (codigos: string[], x: Mudanca) => Promise<boolean>
 
@@ -27,10 +29,15 @@ export function Materiais({ rota, camada, api, fichas, canais, trocar: setFichas
   const mudar: Mudar = async (codigos, x) => {
     const antes = fichas
     // a chave responde na hora; se o servidor recusar, volta
-    if (x.mostrarQuantidade !== undefined && antes) setFichas(antes.map((f) => (codigos.includes(f.codigo) ? { ...f, mostrarQuantidade: x.mostrarQuantidade! } : f)))
-    try { setFichas(await api.mudar(codigos, x)); void carregar(); return true } catch (e) { if (antes) setFichas(antes); avisar(tratar(e)); return false }
+    if (!x.foto && antes) setFichas(antes.map((f) => (codigos.includes(f.codigo) ? { ...f, ativo: x.ativo ?? f.ativo, mostrarQuantidade: x.mostrarQuantidade ?? f.mostrarQuantidade } : f)))
+    try {
+      // um por vez funciona até no servidor antigo; vários de uma vez só no novo, e ele responde o que gravou
+      const l = x.ativo !== undefined && codigos.length === 1 ? await api.material({ codigo: codigos[0], ativo: x.ativo }) : await api.mudar(codigos, x)
+      setFichas(l)
+      if (x.ativo !== undefined && l.some((f) => codigos.includes(f.codigo) && f.ativo !== x.ativo)) { avisar('Para mudar vários de uma vez, cole o Code.gs novo no Google. Um por um já funciona.'); return false }
+      void carregar(); return true } catch (e) { if (antes) setFichas(antes); avisar(tratar(e)); return false }
   }
-  const lista = useMemo(() => fichas?.filter((f) => bate(f, busca) && (!ver || f.mostrarQuantidade === (ver === 'mostrando'))) ?? [], [fichas, busca, ver])
+  const lista = useMemo(() => fichas?.filter((f) => bate(f, busca) && (!ver || aVista(f) === (ver === 'mostrando'))) ?? [], [fichas, busca, ver])
   const salvar: Salvar = async (x) => {
     try {
       const antes = new Set(fichas?.map((f) => f.codigo)), l = await api.material(x), novo = !x.codigo && l.find((f) => !antes.has(f.codigo))
@@ -40,11 +47,13 @@ export function Materiais({ rota, camada, api, fichas, canais, trocar: setFichas
     } catch (e) { return tratar(e) }
   }
   const aberta = rota.startsWith('admin-m-') ? fichas?.find((f) => f.codigo === rota.slice(8)) : undefined
-  const ocultos = fichas?.filter((f) => !f.mostrarQuantidade).length ?? 0
-  const todos = (mostrarQuantidade: boolean) => {
-    const alvo = lista.filter((f) => f.mostrarQuantidade !== mostrarQuantidade).map((f) => f.codigo)
-    if (!alvo.length) return avisar(mostrarQuantidade ? 'Todos já estão mostrando.' : 'Todos já estão ocultos.')
-    void mudar(alvo, { mostrarQuantidade }).then((ok) => ok && avisar(`Quantidade ${mostrarQuantidade ? 'visível' : 'oculta'} em ${alvo.length} ${alvo.length === 1 ? 'material' : 'materiais'}.`, { rotulo: 'Desfazer', fazer: () => void mudar(alvo, { mostrarQuantidade: !mostrarQuantidade }) }))
+  const ocultos = fichas?.filter((f) => !aVista(f)).length ?? 0
+  const quantos = (n: number) => `${n} ${n === 1 ? 'material' : 'materiais'}`
+  // vale para o que está na tela: dá para buscar uma marca e mexer só nela
+  const todos = (campo: 'ativo' | 'mostrarQuantidade', v: boolean) => {
+    const alvo = lista.filter((f) => f[campo] !== v).map((f) => f.codigo)
+    if (!alvo.length) return avisar('Esses materiais já estão assim.')
+    void mudar(alvo, { [campo]: v }).then((ok) => ok && avisar(campo === 'ativo' ? `${quantos(alvo.length)} ${v ? 'à mostra para' : 'fora da vista de'} vendedores.` : `Quantidade ${v ? 'visível' : 'oculta'} em ${quantos(alvo.length)}.`, { rotulo: 'Desfazer', fazer: () => void mudar(alvo, { [campo]: !v }) }))
   }
 
   return (
@@ -59,13 +68,17 @@ export function Materiais({ rota, camada, api, fichas, canais, trocar: setFichas
                 <input type="search" className="campo !rounded-full !pl-12 !pr-12 [&::-webkit-search-cancel-button]:hidden" placeholder="Buscar por nome ou código" aria-label="Buscar por nome ou código" value={busca} onChange={(e) => setBusca(e.target.value)} autoComplete="off" />
                 {busca && <button type="button" className="btn-icone !absolute right-1 top-[3px]" aria-label="Limpar busca" onClick={() => setBusca('')}><X size={20} /></button>}
               </div>
-              <Abas rotulo="Quantidade" opcoes={[['', 'Todos'], ['mostrando', 'Mostrando'], ['ocultos', `Ocultos ${ocultos || ''}`]]} valor={ver} mudar={setVer} className="max-w-full rounded-full bg-superficie p-1" />
+              <Abas rotulo="O que o vendedor vê" opcoes={[['', 'Todos'], ['mostrando', 'À mostra'], ['ocultos', `Ocultos ${ocultos || ''}`]]} valor={ver} mudar={setVer} className="max-w-full rounded-full bg-superficie p-1" />
             </div>
           </div>
 
-          <div className="mb-1 mt-3 flex flex-wrap items-center justify-between gap-x-4">
+          <p className="mt-2 max-w-[60ch] text-[15px] text-suave">O vendedor vê só o que está ligado e tem estoque. O resto fica oculto para ele.</p>
+          <div className="mb-1 mt-1 flex flex-wrap items-center justify-between gap-x-4">
             <p role="status" className="num text-[15px] text-suave">{fichas && `${lista.length} ${lista.length === 1 ? 'material' : 'materiais'}`}</p>
-            {lista.length > 0 && <div className="flex gap-5"><button type="button" className="link" onClick={() => todos(true)}>Mostrar todos</button><button type="button" className="link" onClick={() => todos(false)}>Ocultar todos</button></div>}
+            {lista.length > 0 && <div className="flex items-center gap-4"><button type="button" className="link" onClick={() => todos('ativo', true)}>Mostrar todos</button><button type="button" className="link" onClick={() => todos('ativo', false)}>Ocultar todos</button><Menu rotulo="Mais opções para todos" opcoes={[
+              { texto: 'Mostrar quantidades', icone: <Eye size={20} />, fazer: () => todos('mostrarQuantidade', true) },
+              { texto: 'Ocultar quantidades', icone: <EyeOff size={20} />, fazer: () => todos('mostrarQuantidade', false) },
+            ]} /></div>}
           </div>
 
           {!fichas ? <div role="status" aria-label="Carregando materiais" className="space-y-3">{[0, 1, 2, 3, 4].map((i) => <div key={i} className="esqueleto h-[92px] !rounded-[20px]" />)}</div>
@@ -81,17 +94,22 @@ const Chave = ({ f, mudar, children }: { f: Ficha; mudar: Mudar; children?: Reac
   <button type="button" role="switch" aria-checked={f.mostrarQuantidade} aria-label={`Mostrar quantidade de ${f.nome}`} className="flex min-h-12 shrink-0 items-center justify-between gap-3 rounded-full text-left" onClick={() => void mudar([f.codigo], { mostrarQuantidade: !f.mostrarQuantidade })}>{children}<span aria-hidden className="chave" /></button>
 )
 
+/** Liga e desliga o material inteiro para os vendedores. */
+const Aparece = ({ f, mudar, children }: { f: Ficha; mudar: Mudar; children?: React.ReactNode }) => (
+  <button type="button" role="switch" aria-checked={f.ativo} aria-label={`Mostrar ${f.nome} para os vendedores`} className="flex min-h-12 shrink-0 items-center justify-between gap-3 rounded-full text-left" onClick={() => void mudar([f.codigo], { ativo: !f.ativo })}>{children}<span aria-hidden className="chave" /></button>
+)
+
 function Linha({ f, mudar }: { f: Ficha; mudar: Mudar }) {
-  const d = livre(f), abrir = () => ir(`admin-m-${f.codigo}`)
+  const d = livre(f), acabou = d < f.multiplo, abrir = () => ir(`admin-m-${f.codigo}`)
   return (
     <li className="flex items-center gap-3 border-b border-linha py-3 md:gap-5">
       <button type="button" className="h-[84px] w-[67px] shrink-0 overflow-hidden rounded-[14px]" aria-label={`Editar ${f.nome}`} onClick={abrir}><Foto x={f} /></button>
       <div className="min-w-0 flex-1 md:grid md:grid-cols-[1fr_120px] md:items-center md:gap-4">
-        <div className="min-w-0"><h2 className="font-sans text-base font-semibold leading-snug tracking-normal">{f.nome}</h2><p className="num text-sm text-suave">{[f.marca, f.codigo].filter(Boolean).join(', ')}{!f.ativo && <strong className="text-tinta">, fora do catálogo</strong>}</p></div>
-        <p className="mt-1 md:mt-0 md:text-right"><strong className={`numero text-[24px] ${d < f.multiplo ? 'text-erro' : ''}`}>{d.toLocaleString('pt-BR')}</strong><span className="text-sm text-suave"> livres</span></p>
+        <div className="min-w-0"><h2 className="font-sans text-base font-semibold leading-snug tracking-normal">{f.nome}</h2><p className="num text-sm text-suave">{[f.marca, f.codigo].filter(Boolean).join(', ')}</p>{(!f.ativo || acabou || !f.mostrarQuantidade) && <p className="text-sm font-semibold">{!f.ativo ? 'Oculto do vendedor' : acabou ? 'Não aparece, sem estoque' : 'Vendedor não vê a quantidade'}</p>}</div>
+        <p className="mt-1 md:mt-0 md:text-right"><strong className={`numero text-[24px] ${acabou ? 'text-erro' : ''}`}>{d.toLocaleString('pt-BR')}</strong><span className="text-sm text-suave"> livres</span></p>
       </div>
       <div className="flex shrink-0 items-center gap-1 max-sm:flex-col-reverse max-sm:items-end md:gap-4">
-        <Chave f={f} mudar={mudar}><span className="hidden w-[165px] whitespace-nowrap text-right text-[15px] text-suave md:block">{f.mostrarQuantidade ? 'Vendedor vê o número' : 'Número oculto'}</span></Chave>
+        <Aparece f={f} mudar={mudar}><span className="hidden w-[110px] whitespace-nowrap text-right text-[15px] text-suave md:block">{!f.ativo ? 'Oculto' : acabou ? 'Sem estoque' : 'À mostra'}</span></Aparece>
         <Menu rotulo={`Opções de ${f.nome}`} opcoes={[
           { texto: 'Trocar a foto', icone: <ImagePlus size={20} />, fazer: abrir },
           { texto: f.mostrarQuantidade ? 'Ocultar quantidade' : 'Mostrar quantidade', icone: f.mostrarQuantidade ? <EyeOff size={20} /> : <Eye size={20} />, fazer: () => void mudar([f.codigo], { mostrarQuantidade: !f.mostrarQuantidade }) },
@@ -141,10 +159,11 @@ function Editor({ f, fichas, canais, mudar, salvar: salvarDados }: { fichas: Fic
           </div>
           {f.foto && <button type="button" className="btn mt-1 w-full text-suave" onClick={() => { const antes = f.foto; void mudar([f.codigo], { foto: null }).then((ok) => ok && avisar('Foto removida.', { rotulo: 'Desfazer', fazer: () => void mudar([f.codigo], { foto: antes }) })) }}><Trash2 size={19} />Remover a foto enviada</button>}
           <div className="mt-5 border-t border-linha pt-3 [&>button]:w-full">
+            <Aparece f={f} mudar={mudar}><span className="font-semibold">Mostrar para os vendedores</span></Aparece>
             <Chave f={f} mudar={mudar}><span className="font-semibold">Mostrar a quantidade</span></Chave>
             <dl className="mt-1 text-[15px]">
               <div className="flex items-baseline justify-between border-b border-linha py-2.5"><dt className="text-suave">Você vê</dt><dd className="num font-semibold">{livre(f).toLocaleString('pt-BR')} livres</dd></div>
-              <div className="flex min-h-[49px] items-baseline justify-between py-2.5"><dt className="text-suave">O vendedor vê</dt><dd><Saldo x={visto} /></dd></div>
+              <div className="flex min-h-[49px] items-baseline justify-between py-2.5"><dt className="text-suave">O vendedor vê</dt><dd>{!f.ativo ? <span className="text-suave">Nada, está oculto</span> : visto.situacao === 'acabou' ? <span className="text-suave">Nada, sem estoque</span> : <Saldo x={visto} />}</dd></div>
             </dl>
           </div>
           <div className="mt-4 border-t border-linha pt-5"><Dados key={JSON.stringify([f.saldos, f.nome])} f={f} salvar={salvarDados} /></div>
@@ -188,7 +207,6 @@ function Dados({ f, salvar }: { f?: Ficha; salvar: Salvar }) {
       {campo('observacoes', 'Observação para o vendedor', { maxLength: 300 })}
       <p role="alert" className="text-[15px] font-medium text-erro empty:hidden">{erro}</p>
       <BotaoProgresso estado={indo ? 'indo' : 'livre'} indo="Salvando" pronto="Pronto" className="w-full">{f ? 'Salvar dados' : 'Criar material'}</BotaoProgresso>
-      {f && <button type="button" className="btn w-full text-suave" onClick={() => void salvar({ codigo: f.codigo, ativo: !f.ativo }).then(setErro)}>{f.ativo ? 'Tirar do catálogo' : 'Voltar para o catálogo'}</button>}
     </form>
   )
 }
