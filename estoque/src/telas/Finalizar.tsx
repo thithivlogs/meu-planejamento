@@ -1,11 +1,11 @@
-import { ArrowLeft, ArrowRight, History } from 'lucide-react'
+import { ArrowLeft, ArrowRight, Ban, History } from 'lucide-react'
 import * as m from 'motion/react-m'
 import { useEffect, useRef, useState, type FormEvent } from 'react'
 import { api, ErroApi } from '../lib/api'
 import { useLoja } from '../lib/loja'
 import { gravar, ler } from '../lib/memoria'
 import { poucoMovimento, tela } from '../lib/movimento'
-import { chaveCodigo, encaixar, semAcento } from '../lib/regras'
+import { chaveCodigo, chaveMaterial, encaixar } from '../lib/regras'
 import { ir, trocar, voltar } from '../lib/rota'
 import { useContador } from '../pecas/BotaoCarrinho'
 import { BotaoProgresso } from '../pecas/BotaoProgresso'
@@ -21,22 +21,29 @@ export function Finalizar() {
   const { trocarItens, carregar } = useLoja.getState()
   const { n, un } = useContador()
   const [d, setD] = useState(() => ({ ...VAZIO, ...ler('rascunho2', VAZIO) }))
-  const [estado, setEstado] = useState<'livre' | 'indo' | 'pronto'>('livre'), trava = useRef(false)
-  const [erro, setErro] = useState<{ texto: string; faltas: Falta[] } | null>(null)
+  const [estado, setEstado] = useState<'livre' | 'indo' | 'pronto'>('livre'), trava = useRef(false), aviso = useRef<HTMLDivElement>(null)
+  const [erro, setErro] = useState<{ texto: string; faltas: Falta[]; campo?: boolean } | null>(null)
   const por = (muda: Partial<typeof VAZIO>) => setD((v) => { const x = { ...v, ...muda }; gravar('rascunho2', x); return x })
   const [achado, setAchado] = useState<Achado | null>(null)
-  const jaTem = (codigo: string, nome: string) => (achado?.chave === chaveCodigo(d.pdvCodigo) ? achado.recebidos.find((r) => (r.codigo ? r.codigo === codigo : semAcento(r.material) === semAcento(nome))) : undefined)
-  const repetidos = carrinho.itens.filter((i) => { const x = materiais?.find((y) => y.codigo === i.codigo); return x && jaTem(x.codigo, x.nome) }).length
+  const jaTem = (codigo: string, nome: string, marca: string) => (achado?.chave === chaveCodigo(d.pdvCodigo) ? achado.recebidos.find((r) => (r.codigo ? r.codigo === codigo : chaveMaterial(r.material) === chaveMaterial(nome, marca))) : undefined)
+  // o canal do PDV pode não aceitar o material, ou aceitar só até uma quantidade
+  const regra = (codigo: string) => (achado?.chave === chaveCodigo(d.pdvCodigo) ? achado.regras?.[codigo] : undefined)
+  const fora = carrinho.itens.filter((i) => { const r = regra(i.codigo); return r !== undefined && i.quantidade > r })
+  const repetidos = carrinho.itens.filter((i) => { const x = materiais?.find((y) => y.codigo === i.codigo); return x && jaTem(x.codigo, x.nome, x.marca) }).length
 
   // deixa a animação do pedido enviado pronta antes de precisar dela
   useEffect(() => { if (!poucoMovimento()) void fetch('./cenas/caixa.mp4').then((r) => r.blob()).catch(() => {}); new Image().src = './cenas/caixa.webp' }, [])
+
+  // no celular o botão fica preso embaixo e o aviso pode estar fora da tela
+  useEffect(() => { if (erro && !erro.campo) aviso.current?.scrollIntoView({ block: 'center', behavior: poucoMovimento() ? 'auto' : 'smooth' }) }, [erro])
 
   async function enviar(e: FormEvent) {
     e.preventDefault()
     if (trava.current || !n) return
     const falta = !d.pdvCodigo.trim() ? ['cc', 'Informe o código do PDV.'] : !d.pdvFantasia.trim() ? ['cn', 'Informe o nome fantasia do PDV.'] : null
-    if (falta) { document.getElementById(falta[0])?.focus(); return setErro({ texto: falta[1], faltas: [] }) }
+    if (falta) { document.getElementById(falta[0])?.focus(); return setErro({ texto: falta[1], faltas: [], campo: true }) }
     if (d.precisaEm && d.precisaEm < dia()) return setErro({ texto: 'A data em que precisa já passou. Escolha de hoje em diante.', faltas: [] })
+    if (fora.length) return setErro({ texto: 'Ajuste os materiais que não vão para esse canal.', faltas: [] })
     trava.current = true; setEstado('indo'); setErro(null)
     try {
       const limpo = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v.trim() || undefined]))
@@ -88,12 +95,13 @@ export function Finalizar() {
           <div className="mb-1 flex items-center justify-between"><h2 className="text-xl">Seu pedido</h2><button type="button" className="min-h-11 px-1 text-[15px] font-semibold text-marca underline underline-offset-4" onClick={() => ir('carrinho')}>Editar</button></div>
           <ul>
             {carrinho.itens.map((i) => { const x = materiais?.find((y) => y.codigo === i.codigo); return x && (
-              <li key={i.codigo} className="flex items-center gap-3 border-b border-linha py-2.5"><Miniatura m={x} className="h-[60px] w-12" /><div className="min-w-0 flex-1"><p className="font-semibold leading-snug">{x.nome}</p><p className="text-sm text-suave">{x.marca}</p>{jaTem(x.codigo, x.nome) && <p className="mt-0.5 flex items-start gap-1.5 text-sm font-semibold"><History aria-hidden size={16} className="mt-0.5 shrink-0" />Já recebeu: {quando(jaTem(x.codigo, x.nome)!)}</p>}</div><strong className="num text-lg">{i.quantidade}</strong></li>
+              <li key={i.codigo} className="flex items-center gap-3 border-b border-linha py-2.5"><Miniatura m={x} className="h-[60px] w-12" /><div className="min-w-0 flex-1"><p className="font-semibold leading-snug">{x.nome}</p><p className="text-sm text-suave">{x.marca}{x.medida && x.medida !== 'Unidade' && `, em ${x.medida.toLowerCase()}`}</p>{fora.includes(i) && <p className="mt-0.5 flex items-start gap-1.5 text-sm font-semibold text-erro"><Ban aria-hidden size={16} className="mt-0.5 shrink-0" />{regra(i.codigo) ? `Para esse canal, vão até ${regra(i.codigo)}` : 'Não vai para esse canal'}</p>}{jaTem(x.codigo, x.nome, x.marca) && <p className="mt-0.5 flex items-start gap-1.5 text-sm font-semibold"><History aria-hidden size={16} className="mt-0.5 shrink-0" />Já recebeu: {quando(jaTem(x.codigo, x.nome, x.marca)!)}</p>}</div><strong className="num text-lg">{i.quantidade}</strong></li>
             ) })}
           </ul>
           <p className="num flex justify-between pt-3 text-[15px] text-suave"><span>{n} {n === 1 ? 'material' : 'materiais'}</span><span>{un} {un === 1 ? 'unidade' : 'unidades'}</span></p>
           {repetidos > 0 && <p role="status" className="mt-3 rounded-xl bg-[#ffd27a] p-3.5 text-[15px] font-medium text-[#2e1f00]">{repetidos === 1 ? 'Um material deste pedido já foi' : `${repetidos} materiais deste pedido já foram`} para esse PDV. Se for para repor mesmo, conte o motivo na observação.</p>}
-          <div role="alert">
+          {fora.length > 0 && <div className="mt-3 rounded-xl bg-erro-fundo p-3.5 text-[15px]"><p>O canal {achado?.cliente?.canal} não aceita {fora.length === 1 ? 'um material' : `${fora.length} materiais`} nessa quantidade.</p><button type="button" className="mt-1 min-h-11 font-bold underline underline-offset-4" onClick={() => { setErro(null); trocarItens(carrinho.itens.flatMap((i) => { const x = materiais?.find((y) => y.codigo === i.codigo), q = fora.includes(i) && x ? Math.floor(regra(i.codigo)! / x.multiplo) * x.multiplo : i.quantidade; return q ? [{ ...i, quantidade: q }] : [] })) }}>Ajustar meu pedido</button></div>}
+          <div role="alert" ref={aviso}>
             {erro && <div className="mt-4 rounded-xl bg-erro-fundo p-3.5 text-[15px] text-tinta">
               <p className="font-semibold text-erro">{erro.texto}</p>
               {erro.faltas.map((f) => <p key={f.codigo} className="mt-1">{f.disponivel ? `${f.nome}: agora só há ${f.disponivel}.` : f.disponivel === 0 || acabou(f.codigo) ? `${f.nome}: acabou.` : `${f.nome}: não temos essa quantidade. Diminua ou fale com o Trade.`}</p>)}

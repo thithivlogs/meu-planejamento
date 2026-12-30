@@ -7,10 +7,10 @@ import { BotaoProgresso } from '../../pecas/BotaoProgresso'
 import type { Base, Ficha, Saida } from '../../tipos'
 
 const TIPOS: Record<TipoPlanilha, { nome: string; explica: string; aviso: string }> = {
-  hierarquia: { nome: 'Hierarquia', explica: 'Setor e nome de cada vendedor. É o que libera o acesso.', aviso: 'A lista nova substitui a atual. Setor que não estiver nela perde o acesso.' },
-  clientes: { nome: 'Base de clientes', explica: 'Código, nome fantasia, cliente e canal de cada PDV.', aviso: 'A base nova substitui a atual por inteiro.' },
+  hierarquia: { nome: 'Hierarquia', explica: 'Setor e nome de cada vendedor. É o que libera o acesso.', aviso: 'Pode ser a sua aba Base_Clientes: o site tira dela um vendedor por setor. A lista nova substitui a atual. Setor que não estiver nela perde o acesso.' },
+  clientes: { nome: 'Base de clientes', explica: 'Código, nome fantasia, cliente e canal de cada PDV.', aviso: 'A base nova substitui a atual por inteiro. Pode enviar a Base_Clientes completa: os inativos ficam de fora sozinhos.' },
   materiais: { nome: 'Estoque contado', explica: 'Materiais e quantidades da sua contagem.', aviso: 'Atualiza a quantidade dos materiais que já existem e cria os que faltam. Nada é apagado.' },
-  saidas: { nome: 'Controle de saída', explica: 'O que já foi, o que está programado e o que falta chegar.', aviso: 'Só registra o histórico dos PDVs. O estoque contado não muda. Enviar a mesma planilha de novo não duplica.' },
+  saidas: { nome: 'Controle de saída', explica: 'O que já foi, o que está programado e o que falta chegar.', aviso: 'Só registra o histórico dos PDVs. O estoque contado não muda. Enviar a mesma planilha de novo não duplica, e o que você já mexeu aqui no site fica como está.' },
 }
 const mostrar = (v: Celula) => (v instanceof Date ? v.toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : String(v ?? ''))
 const nTexto = (n: number, um: string, mais: string) => `${n.toLocaleString('pt-BR')} ${n === 1 ? um : mais}`
@@ -22,6 +22,7 @@ export function Planilhas({ api, base, fichas, saidas, buscar }: { api: ApiAdmin
     materiais: fichas ? nTexto(fichas.length, 'material', 'materiais') : '', saidas: base ? nTexto(base.historico, 'linha', 'linhas') : '',
   }
   if (tipo) return <Importar key={tipo} tipo={tipo} api={api} sair={() => setTipo(null)} pronto={buscar} />
+  const velho = !!base && !base.versao
   return (
     <>
       <h1 className="text-[38px] font-extrabold md:text-[56px]">Planilhas</h1>
@@ -30,7 +31,7 @@ export function Planilhas({ api, base, fichas, saidas, buscar }: { api: ApiAdmin
       <p className="mb-4 text-suave">Aceita .xlsx, .csv ou as células copiadas do Excel. Você confere tudo antes de gravar.</p>
       <ul className="grid gap-3 md:grid-cols-2">
         {(Object.keys(TIPOS) as TipoPlanilha[]).map((t) => (
-          <li key={t}><button type="button" className="flex h-full w-full items-start gap-4 rounded-[22px] bg-superficie p-5 text-left transition-colors hover:bg-alta" style={{ boxShadow: 'var(--sombra)' }} onClick={() => setTipo(t)}>
+          <li key={t}><button type="button" disabled={velho} className="disabled:pointer-events-none disabled:opacity-60 flex h-full w-full items-start gap-4 rounded-[22px] bg-superficie p-5 text-left transition-colors hover:bg-alta" style={{ boxShadow: 'var(--sombra)' }} onClick={() => setTipo(t)}>
             <Upload aria-hidden size={22} className="mt-0.5 shrink-0 text-marca" /><span><strong className="block text-lg leading-tight">{TIPOS[t].nome}</strong><span className="mt-1 block text-[15px] text-suave">{TIPOS[t].explica}</span><span className="num mt-2 block text-[15px] font-semibold">{tem[t] && `Hoje: ${tem[t]}`}</span></span></button></li>
         ))}
       </ul>
@@ -50,7 +51,7 @@ function Baixar({ fichas, saidas }: { fichas: Ficha[] | null; saidas: Saida[] | 
   }
   return (
     <section className="mt-5 rounded-[24px] bg-superficie p-5 md:p-7" style={{ boxShadow: 'var(--sombra)' }}>
-      <div className="flex gap-4"><FileSpreadsheet aria-hidden size={26} className="mt-0.5 shrink-0 text-marca" /><div><h2 className="text-[26px]">Baixar em Excel</h2><p className="mt-1 text-suave">Um arquivo com quatro abas: estoque de hoje, entregues, a entregar e investido por PDV.</p></div></div>
+      <div className="flex gap-4"><FileSpreadsheet aria-hidden size={26} className="mt-0.5 shrink-0 text-marca" /><div><h2 className="text-[26px]">Baixar em Excel</h2><p className="mt-1 text-suave">Um arquivo com quatro abas: estoque de hoje, entregues, a entregar e investido por PDV. Vai com placa, motorista e comentário.</p></div></div>
       <div className="mt-5 grid gap-3 sm:grid-cols-[1fr_1fr_auto] sm:items-end">
         <div><label className="rotulo" htmlFor="de">Entregues de</label><input id="de" type="date" className="campo num" value={de} onChange={(e) => setDe(e.target.value)} /></div>
         <div><label className="rotulo" htmlFor="ate">até</label><input id="ate" type="date" className="campo num" value={ate} min={de} onChange={(e) => setAte(e.target.value)} /></div>
@@ -68,12 +69,14 @@ function Importar({ tipo, api, sair, pronto }: { tipo: TipoPlanilha; api: ApiAdm
   const usar = (l: Aba[], i: number) => { const r = mapear(tipo, l[i].linhas); setAbas(l); setQual(i); setCab(r.linha); setMapa(r.mapa); setErro('') }
   const receber = (l: Aba[]) => {
     if (!l.length) return setErro('Não achei nenhuma linha preenchida.')
+    // na contagem, a aba mais nova costuma ser a última
+    const pontos = l.map((a) => mapear(tipo, a.linhas).pontos)
     // começa pela aba em que mais colunas foram reconhecidas
-    usar(l, l.reduce((m, a, i) => (mapear(tipo, a.linhas).pontos > mapear(tipo, l[m].linhas).pontos ? i : m), 0))
+    usar(l, l.reduce((m, _a, i) => { const d = pontos[i] - pontos[m]; return d > 0 || (!d && tipo === 'materiais') ? i : m }, 0))
   }
   const lido = useMemo(() => (linhas ? converter(tipo, linhas, cab, mapa) : null), [linhas, cab, mapa, tipo])
   const falta = campos.filter((c) => c.precisa && !(mapa[c.id] >= 0)), semPdv = tipo === 'saidas' && !(mapa.pdv >= 0) && !(mapa.fantasia >= 0)
-  const cabecalho = linhas?.[cab] ?? [], usados = campos.filter((c) => mapa[c.id] >= 0)
+  const cabecalho = linhas?.[cab] ?? [], usados = campos.filter((c) => mapa[c.id] >= 0 && !c.so)
 
   async function gravar() {
     if (!lido?.linhas.length || indo) return
@@ -109,6 +112,7 @@ function Importar({ tipo, api, sair, pronto }: { tipo: TipoPlanilha; api: ApiAdm
           </fieldset>
           {lido && <>
             <p role="status" className="num text-lg"><strong>{nTexto(lido.linhas.length, 'linha pronta', 'linhas prontas')}</strong>{lido.erros.length > 0 && <span className="text-erro">, {nTexto(lido.erros.length, 'fica de fora', 'ficam de fora')}</span>}</p>
+            {lido.pulados.length > 0 && <p className="num !mt-1 text-[15px] text-suave">Tirei {lido.pulados.map((x) => `${x.n.toLocaleString('pt-BR')} ${x.motivo}`).join(', ')}.</p>}
             <div className="rolagem rounded-[18px] bg-superficie" tabIndex={0} role="region" aria-label="Prévia das linhas"><table className="w-full whitespace-nowrap text-left text-[15px]"><thead><tr>{[...usados, ...(tipo === 'saidas' && !(mapa.situacao >= 0) ? [{ id: 'situacao', nome: 'Situação' }] : [])].map((c) => <th key={c.id} className="px-4 py-3 font-semibold text-suave">{c.nome}</th>)}</tr></thead>
               <tbody>{lido.linhas.slice(0, 8).map((l, i) => <tr key={i} className="border-t border-linha">{[...usados.map((c) => c.id), ...(tipo === 'saidas' && !(mapa.situacao >= 0) ? ['situacao'] : [])].map((c) => <td key={c} className="num max-w-72 truncate px-4 py-2.5">{l[c]}</td>)}</tr>)}</tbody></table></div>
             {lido.erros.length > 0 && <details className="rounded-[18px] bg-alta px-4 py-1"><summary className="flex min-h-11 cursor-pointer items-center font-semibold">Ver as linhas que ficam de fora</summary><ul className="num pb-3 text-[15px]">{lido.erros.slice(0, 50).map((e) => <li key={e.linha}>Linha {e.linha}: {e.motivo}</li>)}{lido.erros.length > 50 && <li>E mais {lido.erros.length - 50}.</li>}</ul></details>}

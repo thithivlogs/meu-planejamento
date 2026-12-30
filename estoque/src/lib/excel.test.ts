@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { converter, dataIso, lerTexto, mapear, montarAbas, numero, porPdv, situacao } from './excel'
-import type { Saida } from '../tipos'
+import { converter, dataIso, lerTexto, mapear, montarAbas, numero, porPdv, situacao, veredito } from './excel'
+import type { Ficha, Saida } from '../tipos'
 
 const ler = (tipo: Parameters<typeof mapear>[0], t: string) => { const l = lerTexto(t), m = mapear(tipo, l); return { m, ...converter(tipo, l, m.linha, m.mapa) } }
 
@@ -25,6 +25,31 @@ describe('planilhas que entram', () => {
   it('entende as situações', () => {
     expect(['ENTREGUE', 'ok', 'A entregar', 'não entregue', 'programado', 'aguardando chegar', ''].map((x) => situacao(x, ''))).toEqual(['Entregue', 'Entregue', 'Programado', 'Programado', 'Programado', 'Aguardando estoque', 'Aguardando estoque'])
     expect([situacao('', '2026-01-01', '2026-02-01'), situacao('', '2026-03-01', '2026-02-01')]).toEqual(['Entregue', 'Programado'])
+  })
+})
+
+describe('planilhas do dia a dia do Trade', () => {
+  it('controle de saída: separa vendedor, cliente, pedido e saída', () => {
+    const r = ler('saidas', 'ID;DATA;NOME;SETOR;COD.PDV;Fantasia;NOME PDV;CANAL;MATERIAL;MARCA;QTD;MEDIDA;STATUS;Comentário;DT.SAIDA;CARRO;MOTORISTA;CAT;PIERSERV\n1;01/12/2026;Pessoa Um;201;500;Bar Um;Um Ltda;Bar C/D;Balde;Praya;4;Unidades;AGUARDO;Enviar 4;;;;;\n;02/12/2026;Pessoa Dois;;;;;;Kit;Praya;1;Unidades;ENTREGUE;brinde;03/12/2026;ABC1D23;Fulano;;SIM')
+    expect(r.erros).toEqual([])
+    expect(r.linhas[0]).toMatchObject({ pdv: '500', fantasia: 'Bar Um', cliente: 'Um Ltda', vendedor: 'Pessoa Um', pedidoEm: '2026-12-01', data: '', situacao: 'Programado', marca: 'Praya', medida: 'Unidades', nota: 'Enviar 4' })
+    expect(r.linhas[1]).toMatchObject({ situacao: 'Entregue', data: '2026-12-03', carro: 'ABC1D23', motorista: 'Fulano', pier: 'SIM' })
+  })
+  it('entende os status do controle', () => expect(['AGUARDO', 'N-POSSUI', 'VERIFICAR', 'DESCONSIDERADO', 'CANCELADO', ''].map((x) => situacao(x, ''))).toEqual(['Programado', 'Sem material', 'Verificar', 'Desconsiderado', 'Cancelado', 'Aguardando estoque']))
+  const base = 'Nome GV;Nome SV;Cod.Setor;Nome Vendedor;Descrição Setor;Cliente;Razão;Fantasia;Canal;Subcanal\nG;Mesa A;201;Pessoa Um;VENDEDOR;500;Um Ltda;Bar Um;FRIO;Bar C/D\nG;Mesa A;201;Pessoa Um;VENDEDOR;501;Dois Ltda;Bar Dois;FRIO;Não encontrado\nG;X;900;Pessoa X;Inativo 00;502;Tres;Bar Tres;FRIO;Adega\nG;Mesa A;201;Pessoa Um;VENDEDOR;503;ZZ_Quatro;Bar Quatro;FRIO;Adega'
+  it('base de clientes completa: usa o subcanal e tira inativos', () => {
+    const r = ler('clientes', base)
+    expect(r.linhas).toEqual([{ codigo: '500', nome: 'Um Ltda', fantasia: 'Bar Um', canal: 'Bar C/D', setor: '201' }, { codigo: '501', nome: 'Dois Ltda', fantasia: 'Bar Dois', canal: '', setor: '201' }])
+    expect(r.pulados).toEqual([{ motivo: 'de clientes inativos', n: 2 }])
+  })
+  it('a mesma base vira a hierarquia, um vendedor por setor', () => expect(ler('hierarquia', base).linhas).toEqual([{ setor: '201', vendedor: 'Pessoa Um', mesa: 'Mesa A' }]))
+  it('contagem: caixa e unidade não se confundem com o tamanho', () => {
+    expect(ler('materiais', 'Marca;Tipo;Material;Saldo;Medida;Informação Extra;Categoria\nPraya;Brinde;Balde Praya;3;Caixa(s);x;Balde').linhas).toEqual([{ marca: 'Praya', nome: 'Balde Praya', quantidade: 3, medida: 'Caixa(s)', categoria: 'Balde' }])
+    expect(ler('materiais', 'Material;Qtd;Medida\nCartaz;3;42 x 60 cm').linhas[0]).toMatchObject({ dimensoes: '42 x 60 cm' })
+  })
+  it('consulta do PDV responde na ordem certa', () => {
+    const l = [{ situacao: 'Entregue', codigo: '', material: 'Porta Garrafa - 600 ml Praya', quantidade: 6 }] as Saida[], f = { codigo: 'PG', nome: 'Porta Garrafa Praya 600ml', marca: 'Praya' } as Ficha
+    expect([veredito([], 'Bar'), veredito(l, 'Bar'), veredito(l, 'Bar', f), veredito([], 'Bar', { ...f, canais: { bar: 0 } }), veredito([], 'Bar', { ...f, canais: { Bar: 2 } })].map((v) => v.nivel)).toEqual(['livre', 'atencao', 'nao', 'nao', 'atencao'])
   })
 })
 

@@ -10,3 +10,6 @@ export function chaveCodigo(s: unknown): string
 export function livre(f: Pick<Ficha, 'saldos'>): number
 export function paraVendedor(f: Ficha): Material
 export function repartir(saldos: Saldo[], qtd: number): { campanha: string; quantidade: number }[] | null
+export function chaveMaterial(nome: unknown, marca?: unknown): string
+export function medidaDe(v: unknown): string
+export function regraDoCanal(canais: Record<string, number> | undefined, canal: string | undefined): number | undefined

@@ -20,7 +20,7 @@ type Salvar = (x: FichaNova) => Promise<string>
 type Mudar = (codigos: string[], x: Mudanca) => Promise<boolean>
 
 /** Materiais: estoque, valor, quantidade visível e foto de cada um. */
-export function Materiais({ rota, camada, api, fichas, trocar: setFichas }: { rota: string; camada: boolean; api: ApiAdmin; fichas: Ficha[] | null; trocar: (f: Ficha[]) => void }) {
+export function Materiais({ rota, camada, api, fichas, canais, trocar: setFichas }: { canais?: string[]; rota: string; camada: boolean; api: ApiAdmin; fichas: Ficha[] | null; trocar: (f: Ficha[]) => void }) {
   const [busca, setBusca] = useState(''), [ver, setVer] = useState('')
   const avisar = useLoja((e) => e.avisar), carregar = useLoja((e) => e.carregar), tratar = useLoja((e) => e.tratar)
 
@@ -72,7 +72,7 @@ export function Materiais({ rota, camada, api, fichas, trocar: setFichas }: { ro
               : lista.length === 0 ? <p className="py-14 text-center text-suave">Nenhum material encontrado.</p>
                 : <ul>{lista.map((f) => <Linha key={f.codigo} f={f} mudar={mudar} />)}</ul>}
       </div>
-      <AnimatePresence>{rota === 'admin-m-novo' ? <Painel key="novo" titulo="Novo material" fechar={() => voltar('admin-materiais')}><Dados salvar={salvar} /></Painel> : aberta && <Editor key={aberta.codigo} f={aberta} mudar={mudar} salvar={salvar} />}</AnimatePresence>
+      <AnimatePresence>{rota === 'admin-m-novo' ? <Painel key="novo" titulo="Novo material" fechar={() => voltar('admin-materiais')}><Dados salvar={salvar} /></Painel> : aberta && <Editor key={aberta.codigo} f={aberta} fichas={fichas!} canais={canais} mudar={mudar} salvar={salvar} />}</AnimatePresence>
     </>
   )
 }
@@ -102,7 +102,7 @@ function Linha({ f, mudar }: { f: Ficha; mudar: Mudar }) {
   )
 }
 
-function Editor({ f, mudar, salvar: salvarDados }: { f: Ficha; mudar: Mudar; salvar: Salvar }) {
+function Editor({ f, fichas, canais, mudar, salvar: salvarDados }: { fichas: Ficha[]; canais?: string[]; f: Ficha; mudar: Mudar; salvar: Salvar }) {
   const [nova, setNova] = useState<Awaited<ReturnType<typeof abrirFoto>> | null>(null)
   const [erro, setErro] = useState(''), [estado, setEstado] = useState<'livre' | 'indo' | 'pronto'>('livre')
   const galeria = useRef<HTMLInputElement>(null), camera = useRef<HTMLInputElement>(null), recorte = useRef<Recortavel>(null)
@@ -148,6 +148,7 @@ function Editor({ f, mudar, salvar: salvarDados }: { f: Ficha; mudar: Mudar; sal
             </dl>
           </div>
           <div className="mt-4 border-t border-linha pt-5"><Dados key={JSON.stringify([f.saldos, f.nome])} f={f} salvar={salvarDados} /></div>
+          {canais && <Canais key={JSON.stringify(f.canais)} f={f} fichas={fichas} canais={canais} mudar={mudar} />}
           {useLoja.getState().sessao && f.ativo && <button type="button" className="btn btn-quieto mt-2 w-full" onClick={() => trocar(`m-${f.codigo}`)}>Abrir como vendedor</button>}
         </>
       )}
@@ -159,7 +160,7 @@ function Editor({ f, mudar, salvar: salvarDados }: { f: Ficha; mudar: Mudar; sal
 /** Cadastro e contagem. A quantidade é a que existe de verdade no depósito, contando o que está reservado. */
 function Dados({ f, salvar }: { f?: Ficha; salvar: Salvar }) {
   const v = (n?: number) => (n ? String(n).replace('.', ',') : '')
-  const [d, setD] = useState({ nome: f?.nome ?? '', marca: f?.marca ?? '', categoria: f?.categoria ?? '', dimensoes: f?.dimensoes ?? '', observacoes: f?.observacoes ?? '', custo: v(f?.custo), minimo: v(f?.minimo), limite: v(f?.limite) })
+  const [d, setD] = useState({ nome: f?.nome ?? '', marca: f?.marca ?? '', categoria: f?.categoria ?? '', dimensoes: f?.dimensoes ?? '', medida: f?.medida ?? 'Unidade', observacoes: f?.observacoes ?? '', custo: v(f?.custo), minimo: v(f?.minimo), limite: v(f?.limite) })
   const [saldos, setSaldos] = useState(() => (f?.saldos.length ? f.saldos : [{ campanha: 'Geral', total: 0, reservado: 0 }]).map((s) => ({ ...s, texto: f ? String(s.total) : '' })))
   const [motivo, setMotivo] = useState(''), [erro, setErro] = useState(''), [indo, setIndo] = useState(false)
   const contou = saldos.some((s) => numero(s.texto || '0') !== s.total), id = useId()
@@ -177,7 +178,7 @@ function Dados({ f, salvar }: { f?: Ficha; salvar: Salvar }) {
     <form className="space-y-4" onSubmit={enviar} noValidate>
       <h3 className="text-xl">Dados e estoque</h3>
       {campo('nome', 'Nome', { required: true, maxLength: 120 })}
-      <div className="grid grid-cols-2 gap-3">{campo('marca', 'Marca')}{campo('categoria', 'Categoria')}{campo('dimensoes', 'Medidas')}{campo('custo', 'Valor unitário (R$)', { inputMode: 'decimal' })}</div>
+      <div className="grid grid-cols-2 gap-3">{campo('marca', 'Marca')}{campo('categoria', 'Categoria')}{campo('dimensoes', 'Medidas')}<div><label className="rotulo" htmlFor={id + 'medida'}>Contado em</label><select id={id + 'medida'} className="campo !px-3" value={d.medida} onChange={(e) => setD({ ...d, medida: e.target.value })}>{['Unidade', 'Caixa', 'Pacote'].map((x) => <option key={x}>{x}</option>)}</select></div>{campo('custo', 'Valor unitário (R$)', { inputMode: 'decimal' })}</div>
       <fieldset className="grid grid-cols-2 gap-3">
         <legend className="so-leitor">Quantidade contada</legend>
         {saldos.map((s, i) => <div key={s.campanha}><label className="rotulo truncate" htmlFor={`${id}s${i}`}>{saldos.length > 1 || s.campanha !== 'Geral' ? `Total, ${s.campanha}` : 'Total no estoque'}</label><input id={`${id}s${i}`} className="campo num" inputMode="numeric" value={s.texto} onChange={(e) => setSaldos(saldos.map((x, j) => (j === i ? { ...x, texto: e.target.value } : x)))} />{s.reservado > 0 && <p className="num mt-1 text-sm text-suave">{s.reservado} em pedidos abertos</p>}</div>)}
@@ -189,5 +190,29 @@ function Dados({ f, salvar }: { f?: Ficha; salvar: Salvar }) {
       <BotaoProgresso estado={indo ? 'indo' : 'livre'} indo="Salvando" pronto="Pronto" className="w-full">{f ? 'Salvar dados' : 'Criar material'}</BotaoProgresso>
       {f && <button type="button" className="btn w-full text-suave" onClick={() => void salvar({ codigo: f.codigo, ativo: !f.ativo }).then(setErro)}>{f.ativo ? 'Tirar do catálogo' : 'Voltar para o catálogo'}</button>}
     </form>
+  )
+}
+
+/** Regra de material por canal: livre, até uma quantidade ou não vai. */
+function Canais({ f, fichas, canais, mudar }: { f: Ficha; fichas: Ficha[]; canais: string[]; mudar: Mudar }) {
+  const [r, setR] = useState<Record<string, string>>(() => Object.fromEntries(Object.entries(f.canais ?? {}).map(([c, n]) => [c, String(n)]))), [indo, setIndo] = useState(false), id = useId()
+  const nomes = [...new Set([...canais, ...Object.keys(r)])], iguais = f.categoria ? fichas.filter((x) => x.categoria === f.categoria).map((x) => x.codigo) : [], n = Object.keys(f.canais ?? {}).length
+  const errado = Object.values(r).some((x) => x === '' || !Number.isInteger(Number(x)))
+  async function gravar(codigos: string[]) {
+    setIndo(true)
+    if (await mudar(codigos, { canais: Object.fromEntries(Object.entries(r).map(([c, x]) => [c, Number(x)])) })) useLoja.getState().avisar(codigos.length > 1 ? `Regra salva em ${codigos.length} materiais.` : 'Regra por canal salva.')
+    setIndo(false)
+  }
+  if (!nomes.length) return null
+  return (
+    <details className="mt-4 border-t border-linha pt-2">
+      <summary className="flex min-h-12 cursor-pointer items-center justify-between font-titulo text-xl font-bold">Regra por canal<span className="font-sans text-[15px] font-normal text-suave">{n ? `${n} com regra` : 'livre para todos'}</span></summary>
+      <p className="mb-2 text-[15px] text-suave">O vendedor é avisado na hora do pedido e o servidor não deixa passar.</p>
+      <ul>{nomes.map((c, i) => { const v = r[c], modo = v === undefined ? 'livre' : v === '0' ? 'nao' : 'ate'; return (
+        <li key={c} className="flex min-h-14 items-center gap-2 border-b border-linha py-1.5"><label className="min-w-0 flex-1 text-[15px] leading-tight" htmlFor={`${id}${i}`}>{c}</label>
+          <select id={`${id}${i}`} className="campo !min-h-11 !w-[116px] !px-2.5" value={modo} onChange={(e) => setR((x) => { const { [c]: _, ...resto } = x; return e.target.value === 'livre' ? resto : { ...resto, [c]: e.target.value === 'nao' ? '0' : '2' } })}><option value="livre">Pode</option><option value="ate">Até</option><option value="nao">Não vai</option></select>
+          {modo === 'ate' && <input className="campo num !min-h-11 !w-16 !px-2 text-center" inputMode="numeric" aria-label={`Máximo para ${c}`} value={v} onChange={(e) => setR({ ...r, [c]: e.target.value.replace(/^0+|\D/g, '').slice(0, 4) })} />}</li>) })}</ul>
+      <div className="mt-3 grid gap-2"><button type="button" className="btn btn-acao" disabled={indo || errado} onClick={() => void gravar([f.codigo])}>Salvar regra</button>{iguais.length > 1 && <button type="button" className="btn btn-quieto" disabled={indo || errado} onClick={() => void gravar(iguais)}>Salvar em toda a categoria {f.categoria} ({iguais.length})</button>}</div>
+    </details>
   )
 }

@@ -5,8 +5,8 @@ Catálogo com fotos e pedidos de materiais de trade marketing. Em construção p
 | Fase | O que entra | Situação |
 |---|---|---|
 | 1 | Visual, foto e quantidade oculta | Pronta |
-| 2 | Servidor no Google, acesso por setor, PDV automático, pedidos, saídas e planilhas | Pronta, servidor instalado, falta publicar |
-| 3 | Carga das planilhas reais, fila do que espera estoque e lista de separação | Esperando as planilhas |
+| 2 | Servidor no Google, acesso por setor, PDV automático, pedidos, saídas e planilhas | Pronta e publicada |
+| 3 | Leitura das planilhas reais, controle de saída, consulta de PDV e regra por canal | Pronta. Falta a lista de separação para imprimir |
 | 4 | Aviso no Telegram e pedido novo na tela do administrador | A fazer |
 | 5 | App instalável, testes finais e publicação | A fazer |
 
@@ -29,6 +29,12 @@ A senha do administrador é criada pelo menu da planilha e só um resumo dela fi
 - **Hierarquia** e **clientes**: a nova substitui a antiga. **Estoque contado**: atualiza e cria, não apaga. **Controle de saída**: só registra o histórico, sem mexer no estoque, e reenviar a mesma planilha não duplica.
 - No controle de saída, linha sem data e sem situação conta como "Aguardando estoque".
 - O Excel baixado tem quatro abas: Estoque, Entregues, A entregar e Investido por PDV.
+
+- A base de clientes completa serve para **clientes** (tira inativos e usa o subcanal) e para **hierarquia** (um vendedor por setor de venda).
+- Status do controle: AGUARDO vira Programado, N-POSSUI vira Sem material, em branco vira Aguardando estoque. Linha já mexida no site não é trocada pela planilha.
+- O material é reconhecido por nome e marca, mesmo escrito de outro jeito (`chaveMaterial`, em `servidor/nucleo.js`). Caixa, pacote e unidade nunca são somados.
+- **Regra por canal**: fica em cada material, 0 é não vai e outro número é o máximo por pedido. O servidor confere.
+- Mudou o `Code.gs`? Colar de novo e publicar uma **nova versão** na mesma implantação. As colunas novas entram sozinhas.
 
 ## Comandos
 

@@ -1,4 +1,4 @@
-import { CalendarDays, History, RefreshCw, TriangleAlert } from 'lucide-react'
+import { History, RefreshCw, TriangleAlert } from 'lucide-react'
 import { AnimatePresence } from 'motion/react'
 import { useEffect, useState } from 'react'
 import type { ApiAdmin } from '../../lib/api'
@@ -8,25 +8,28 @@ import { Abas } from '../../pecas/Abas'
 import { BotaoProgresso } from '../../pecas/BotaoProgresso'
 import { Painel } from '../../pecas/Camada'
 import { Miniatura } from '../../pecas/Foto'
-import type { MudancaPedido, PedidoAdmin, Status } from '../../tipos'
+import type { Ficha as Materiais, MudancaPedido, PedidoAdmin, Saida, Status } from '../../tipos'
+import { ABERTAS } from '../../lib/excel'
 import { diaCurto } from '../Pdv'
+import { Controle, daPlanilha, PainelDaSaida } from './Controle'
+import { CampoData, Transporte } from './Transporte'
 
 const FILAS: [string, string, Status[]][] = [['novos', 'Novos', ['Recebido']], ['programados', 'Programados', ['Em separação', 'Pronto para retirada']], ['entregues', 'Entregues', ['Entregue']], ['fechados', 'Recusados', ['Recusado', 'Cancelado']]]
-const hoje = () => { const d = new Date(); return new Date(d.getTime() - d.getTimezoneOffset() * 6e4).toISOString().slice(0, 10) }
 const reais = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const quantos = (p: PedidoAdmin) => p.itens.reduce((s, i) => s + i.quantidade, 0)
 
-export function Pedidos({ rota, camada, api, lista, buscar, mudou }: { rota: string; camada: boolean; api: ApiAdmin; lista: PedidoAdmin[] | null; buscar: () => Promise<void>; mudou: (p: PedidoAdmin) => void }) {
-  const [fila, setFila] = useState('novos'), [indo, setIndo] = useState(false)
-  const aqui = lista?.filter((p) => FILAS.find((f) => f[0] === fila)![2].includes(p.status)) ?? []
+export function Pedidos({ rota, camada, api, lista, buscar, mudou, saidas, fichas, trocarSaidas }: { saidas: Saida[] | null; fichas: Materiais[] | null; trocarSaidas: (l: Saida[]) => void; rota: string; camada: boolean; api: ApiAdmin; lista: PedidoAdmin[] | null; buscar: () => Promise<void>; mudou: (p: PedidoAdmin) => void }) {
+  const [fila, setFila] = useState(rota.startsWith('admin-s-') ? 'planilha' : 'novos'), [indo, setIndo] = useState(false)
+  const aqui = lista?.filter((p) => FILAS.find((f) => f[0] === fila)?.[2].includes(p.status)) ?? []
   if (fila === 'programados') aqui.sort((a, b) => (a.saidaEm || '9').localeCompare(b.saidaEm || '9'))
   const aberto = rota.startsWith('admin-p-') ? lista?.find((p) => p.numero === rota.slice(8)) : undefined
+  const naPlanilha = daPlanilha(saidas).filter((s) => ABERTAS.includes(s.situacao)).length
   return (
     <>
       <div inert={camada}>
         <div className="mb-4 flex items-end justify-between gap-3"><h1 className="text-[38px] font-extrabold md:text-[56px]">Pedidos</h1><button type="button" className="btn btn-quieto" disabled={indo} onClick={async () => { setIndo(true); await buscar(); setIndo(false) }}><RefreshCw size={18} className={indo ? 'animate-spin' : ''} />Atualizar</button></div>
-        <Abas rotulo="Situação" opcoes={FILAS.map(([v, t, s]) => { const n = lista?.filter((p) => s.includes(p.status)).length; return [v, n ? `${t} ${n}` : t] })} valor={fila} mudar={setFila} className="-mx-4 mb-4 px-4 md:mx-0 md:px-0" />
-        {!lista ? <div role="status" aria-label="Carregando pedidos" className="space-y-3">{[0, 1, 2].map((i) => <div key={i} className="esqueleto h-28 !rounded-[22px]" />)}</div>
+        <Abas rotulo="Situação" opcoes={[...FILAS.map(([v, t, s]): [string, string] => { const n = lista?.filter((p) => s.includes(p.status)).length; return [v, n ? `${t} ${n}` : t] }), ['planilha', naPlanilha ? `Da planilha ${naPlanilha}` : 'Da planilha']]} valor={fila} mudar={setFila} className="-mx-4 mb-4 px-4 md:mx-0 md:px-0" />
+        {fila === 'planilha' ? <Controle saidas={saidas} /> : !lista ? <div role="status" aria-label="Carregando pedidos" className="space-y-3">{[0, 1, 2].map((i) => <div key={i} className="esqueleto h-28 !rounded-[22px]" />)}</div>
           : !aqui.length ? <p className="py-16 text-center text-suave">{fila === 'novos' ? 'Nenhum pedido novo por aqui.' : 'Nada nesta lista ainda.'}</p>
             : <ul className="grid gap-3">{aqui.map((p) => (
               <li key={p.numero}>
@@ -39,18 +42,20 @@ export function Pedidos({ rota, camada, api, lista, buscar, mudou }: { rota: str
               </li>
             ))}</ul>}
       </div>
-      <AnimatePresence>{aberto && <Ficha key={aberto.numero} p={aberto} api={api} mudou={mudou} buscar={buscar} />}</AnimatePresence>
+      <AnimatePresence>{aberto && <Ficha key={aberto.numero} p={aberto} api={api} mudou={mudou} buscar={buscar} saidas={saidas} />}</AnimatePresence>
+      <PainelDaSaida rota={rota} saidas={saidas} fichas={fichas} api={api} trocar={trocarSaidas} />
     </>
   )
 }
 const ABERTO = (p: PedidoAdmin) => ['Recebido', 'Em separação', 'Pronto para retirada'].includes(p.status)
 
-function Ficha({ p, api, mudou, buscar }: { p: PedidoAdmin; api: ApiAdmin; mudou: (p: PedidoAdmin) => void; buscar: () => Promise<void> }) {
+function Ficha({ p, api, mudou, buscar, saidas }: { saidas: Saida[] | null; p: PedidoAdmin; api: ApiAdmin; mudou: (p: PedidoAdmin) => void; buscar: () => Promise<void> }) {
   const [saida, setSaida] = useState(p.saidaEm ?? ''), [nota, setNota] = useState(p.nota ?? ''), [motivo, setMotivo] = useState<string | null>(null)
+  const [leva, setLeva] = useState({ carro: p.carro ?? '', motorista: p.motorista ?? '', pier: !!p.pier })
   const [qtd, setQtd] = useState<Record<string, string>>({}), [erro, setErro] = useState(''), [indo, setIndo] = useState('')
   const { avisar, tratar, carregar } = useLoja.getState(), aberto = ABERTO(p), valor = p.itens.reduce((s, i) => s + i.quantidade * (i.custo ?? 0), 0)
   useEffect(() => { setSaida(p.saidaEm ?? ''); setQtd({}) }, [p])
-  const mexeu = saida !== (p.saidaEm ?? '') || nota.trim() !== (p.nota ?? '') || p.itens.some((i) => i.id in qtd && Number(qtd[i.id]) !== i.quantidade)
+  const mexeu = saida !== (p.saidaEm ?? '') || leva.carro !== (p.carro ?? '') || leva.motorista !== (p.motorista ?? '') || leva.pier !== !!p.pier || nota.trim() !== (p.nota ?? '') || p.itens.some((i) => i.id in qtd && Number(qtd[i.id]) !== i.quantidade)
 
   async function mandar(m: Partial<MudancaPedido>, texto: string, nome: string) {
     if (indo) return
@@ -58,7 +63,7 @@ function Ficha({ p, api, mudou, buscar }: { p: PedidoAdmin; api: ApiAdmin; mudou
     const itens = p.itens.filter((i) => i.id in qtd && Number(qtd[i.id]) !== i.quantidade).map((i) => ({ id: i.id, quantidade: qtd[i.id].trim() === '' ? NaN : Number(qtd[i.id]) }))
     if (itens.some((i) => !Number.isInteger(i.quantidade) || i.quantidade < 0)) { setIndo(''); return setErro('Confira as quantidades: use só números inteiros.') }
     try {
-      const novo = await api.pedido({ numero: p.numero, era: p.status, nota, ...(aberto || p.status === 'Entregue' ? { saidaEm: saida } : {}), ...(itens.length && m.status !== 'Recusado' && { itens }), ...m })
+      const novo = await api.pedido({ numero: p.numero, era: p.status, nota, ...leva, ...(aberto || p.status === 'Entregue' ? { saidaEm: saida } : {}), ...(itens.length && m.status !== 'Recusado' && { itens }), ...m })
       mudou(novo); setMotivo(null); avisar(texto); void carregar()
       if (m.status) voltar('admin')
     } catch (e) { setErro(tratar(e)); if (/mudou para/.test((e as Error).message)) void buscar() }
@@ -93,10 +98,7 @@ function Ficha({ p, api, mudou, buscar }: { p: PedidoAdmin; api: ApiAdmin; mudou
               {aberto ? <input className="campo num !min-h-11 !w-[84px] !px-2 text-center font-bold" inputMode="numeric" aria-label={`Quantidade de ${i.nome}`} value={qtd[i.id] ?? i.quantidade} onChange={(e) => setQtd({ ...qtd, [i.id]: e.target.value.replace(/\D/g, '').slice(0, 5) })} /> : <strong className="num">{i.quantidade}</strong>}</li>)}
           </ul>
           {valor > 0 && <p className="num flex justify-between text-[15px]"><span className="text-suave">Valor do material</span><strong>{reais(valor)}</strong></p>}
-          {(aberto || p.status === 'Entregue') && <div>
-            <label className="rotulo flex items-center gap-2" htmlFor="saida"><CalendarDays size={18} />Data de saída</label>
-            <div className="flex gap-2"><input id="saida" type="date" className="campo num flex-1" value={saida} onChange={(e) => setSaida(e.target.value)} />{saida !== hoje() && <button type="button" className="btn btn-quieto" onClick={() => setSaida(hoje())}>Hoje</button>}</div>
-          </div>}
+          {(aberto || p.status === 'Entregue') && <><CampoData valor={saida} mudar={setSaida} /><Transporte valor={leva} mudar={(x) => setLeva({ ...leva, ...x })} saidas={saidas} /></>}
           <div><label className="rotulo" htmlFor="nota">Anotação só sua</label><textarea id="nota" className="campo" rows={2} maxLength={400} value={nota} onChange={(e) => setNota(e.target.value)} readOnly={!aberto && p.status !== 'Entregue'} /></div>
         </div>
       )}
