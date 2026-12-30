@@ -39,14 +39,14 @@ export const CAMPOS: Record<TipoPlanilha, Campo[]> = {
     { id: 'dimensoes', nome: 'Medidas', achar: /medida|dimens|tamanho/ },
     { id: 'campanha', nome: 'Campanha', achar: /campanha|^acao$/ },
     { id: 'custo', nome: 'Valor de uma unidade', tipo: 'n', achar: /custo|valor|preco/ },
-    { id: 'pier', nome: 'Código Pier', achar: /pier(?!serv)/ },
+    { id: 'pier', nome: 'Código Pier', achar: /^cod.*pier|pier(?!serv)/ },
     { id: 'sap', nome: 'Código SAP', achar: /\bsap\b/ },
   ],
   codigos: [
     { id: 'nome', nome: 'Material', precisa: true, achar: /^(material|materiais|item|itens|produto|descricao|nome( do)?( material| produto| item)?)/ },
     { id: 'marca', nome: 'Marca', achar: /marca/ },
     { id: 'medida', nome: 'Contado em', achar: /medida|embalagem|^un(idade)?( de medida)?$/, conteudo: /^(cx|caixa|pct|pacote|un(idade)?)\b/i },
-    { id: 'pier', nome: 'Código Pier', precisa: true, achar: /pier(?!serv)/ },
+    { id: 'pier', nome: 'Código Pier', achar: /^cod.*pier|pier(?!serv)/ },
     { id: 'sap', nome: 'Código SAP', achar: /\bsap\b/ },
   ],
   saidas: [
