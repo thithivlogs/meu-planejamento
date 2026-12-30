@@ -11,6 +11,7 @@ import { BotaoProgresso } from '../../pecas/BotaoProgresso'
 import type { Base, Ficha, PedidoAdmin, Saida } from '../../tipos'
 import { Materiais } from './Materiais'
 import { Pdvs } from './Pdvs'
+import { SITE } from '../../config/site'
 import { Pedidos } from './Pedidos'
 import { Planilhas } from './Planilhas'
 
@@ -66,7 +67,7 @@ function Dentro({ rota, pagina, camada, token }: { rota: string; pagina: string;
   return (
     <m.main id="fundo-admin" className="miolo !max-w-[1080px] pb-20 pt-[max(12px,env(safe-area-inset-top))] md:pt-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={tela}>
       <header inert={camada} className="mb-6 flex flex-wrap items-center justify-between gap-2">
-        <button type="button" className="btn -ml-2.5 !px-2.5" onClick={() => ir('inicio')}><ArrowLeft size={22} />Catálogo</button>
+        <p className="font-titulo text-lg font-extrabold tracking-tight">{SITE.nome}</p>
         <Abas rotulo="Área do administrador" opcoes={PAGINAS.map(([r, t]) => [r, r === 'admin' && novos ? `${t} ${novos}` : t])} valor={onde} mudar={ir} className="max-w-full rounded-full bg-superficie p-1 max-md:order-last max-md:w-full" />
         <button type="button" className="btn !px-3 text-suave" onClick={() => { trocar('inicio'); useLoja.getState().entrarAdmin('') }}><LogOut size={19} />Sair</button>
       </header>

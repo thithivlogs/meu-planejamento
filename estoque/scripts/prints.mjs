@@ -92,8 +92,13 @@ async function rodar({ nome, w, h, tema, dpr = 1 }) {
       await p.evaluate(() => { location.hash = 'inicio' }); await p.waitForSelector('.cartao'); await p.click('[aria-label="Ver lista compacta"]'); await foto('15-compacto')
       await p.click('[aria-label*="Abrir opções"]:visible'); await foto('16-pessoa')
     })
+    // um acesso por vez: sair do setor, entrar como administrador, e o contrário
+    const vai = async (h) => { await p.evaluate((x) => { location.hash = x }, h); await p.waitForTimeout(1000) }
+    const virarAdmin = async (t) => { await vai('pessoa'); await p.click('text=Sair deste setor'); await p.click('text=Entrar como administrador'); await p.fill('#senha', 'qualquer'); if (t) await foto(t); await p.keyboard.press('Enter'); await p.waitForSelector('#fundo-admin') }
+    const virarVendedor = async () => { await vai('inicio'); await p.fill('#codigo', '201'); await p.keyboard.press('Enter'); await p.waitForSelector('.cartao') }
     await passo('administrador', async () => {
-      await p.click('text=Área do administrador'); await p.fill('#senha', 'qualquer'); await foto('17-senha'); await p.keyboard.press('Enter')
+      await vai('pessoa'); await foto('16-pessoa'); if (await p.locator('text=/administrador/i').count()) diz('vendedor vê a área do administrador')
+      await virarAdmin('17-senha')
       const linha = p.locator('li button', { hasText: 'TR-0041' }); await linha.waitFor(); await foto('17-pedidos'); await linha.click(); await p.waitForSelector('[role=dialog] >> text=Data de saída')
       const d = p.locator('[role=dialog]'); await d.locator('[aria-label^="Quantidade de Balde"]').fill('3'); await d.locator('text=Hoje').click(); await foto('17-pedido')
       await d.locator('text=Aprovar e separar').click(); await p.waitForSelector('text=TR-0041 aprovado'); await p.waitForTimeout(600); await p.click('text=/^Programados/'); await foto('17-programados')
@@ -122,21 +127,22 @@ async function rodar({ nome, w, h, tema, dpr = 1 }) {
       await p.click('text=/^Materiais$/'); await p.waitForSelector('text=livres'); await foto('17-admin')
       await p.click('text=Novo material'); await p.fill('[role=dialog] input >> nth=0', 'Testeira de teste'); await p.locator('[role=dialog] >> text=Criar material').click(); await p.waitForSelector('text=TE-1001'); await p.waitForTimeout(500); await foto('17-novo'); await p.keyboard.press('Escape'); await p.waitForTimeout(600)
       if (!(await p.locator('text=Ombrelone 2 m').count())) diz('faltou material no admin')
-      const chave = p.getByRole('switch', { name: 'Mostrar Balde de gelo 5 litros para os vendedores' }), vai = async (h) => { await p.evaluate((x) => { location.hash = x }, h); await p.waitForTimeout(1300) }
+      const chave = p.getByRole('switch', { name: 'Mostrar Balde de gelo 5 litros para os vendedores' })
       await chave.click(); await p.waitForSelector('text=Vendedor não vê'); if (await chave.getAttribute('aria-checked') !== 'false') diz('chave não mudou')
-      await foto('17-ocultar'); await vai('inicio'); await p.waitForSelector('.cartao')
+      await foto('17-ocultar'); await virarVendedor()
+      await vai('admin-materiais'); if (await p.locator('#fundo-admin, #senha').count() || await p.evaluate(() => localStorage.getItem('estoque:admin'))) diz('vendedor alcança a área do administrador')
       if (await p.locator('.cartao', { hasText: 'Balde de gelo 5 litros' }).count()) diz('vendedor vê material oculto')
       if (await p.locator('.cartao', { hasText: 'Ombrelone 2 m' }).count()) diz('vendedor vê material sem estoque')
-      await vai('admin-materiais'); await p.click('text=/^Ocultos/'); await p.waitForTimeout(300); if (!(await p.locator('main li', { hasText: 'Balde de gelo 5 litros' }).count()) || !(await p.locator('main li', { hasText: 'Ombrelone 2 m' }).count()) || await p.locator('main li', { hasText: 'Cartaz A2' }).count()) diz('filtro de ocultos errado'); await chave.click(); await p.click('[role=group] >> text=Todos'); await p.waitForTimeout(400)
+      await virarAdmin(); await vai('admin-materiais'); await p.waitForSelector('text=livres'); await p.click('text=/^Ocultos/'); await p.waitForTimeout(300); if (!(await p.locator('main li', { hasText: 'Balde de gelo 5 litros' }).count()) || !(await p.locator('main li', { hasText: 'Ombrelone 2 m' }).count()) || await p.locator('main li', { hasText: 'Cartaz A2' }).count()) diz('filtro de ocultos errado'); await chave.click(); await p.click('[role=group] >> text=Todos'); await p.waitForTimeout(400)
       await p.click('text=Desligar todos'); await p.waitForSelector('text=fora da vista'); await p.click('text=Desfazer'); await p.waitForTimeout(500); if (await p.locator('text=Vendedor não vê').count() !== 1) diz('desfazer não voltou')
-      const menu = p.locator('[aria-label^="Opções de Balde de gelo 5 litros"]'); await menu.click(); await p.waitForTimeout(350); await foto('18-menu')
-      await p.click('[role=menuitem] >> text=Trocar a foto'); await p.waitForTimeout(600); await p.getByRole('dialog').getByRole('switch', { name: 'Mostrar quantidade de Balde de gelo 5 litros' }).click(); await p.waitForTimeout(300); await foto('19-editor'); await p.click('summary >> text=Regra por canal'); await p.locator('[role=dialog] li', { hasText: 'Mercearia' }).locator('select').selectOption('nao'); await foto('19-canais'); await p.click('text=Salvar regra'); await p.waitForSelector('text=Regra por canal salva'); await p.waitForTimeout(300)
+      await p.click('[aria-label="Mais opções para todos"]'); await p.waitForTimeout(350); await foto('18-menu'); await p.keyboard.press('Escape')
+      await p.click('[aria-label="Abrir Balde de gelo 5 litros"]'); await p.waitForTimeout(600); await p.getByRole('dialog').getByRole('switch', { name: 'Mostrar quantidade de Balde de gelo 5 litros' }).click(); await p.waitForTimeout(300); await foto('19-editor'); await p.click('summary >> text=Regra por canal'); await p.locator('[role=dialog] li', { hasText: 'Mercearia' }).locator('select').selectOption('nao'); await foto('19-canais'); await p.click('text=Salvar regra'); await p.waitForSelector('text=Regra por canal salva'); await p.waitForTimeout(300)
       await p.setInputFiles('[data-foto]', { name: 'x.txt', mimeType: 'image/png', buffer: Buffer.from('nada') }); await p.waitForSelector('text=Não consegui abrir')
       await p.setInputFiles('[data-foto]', FOTO); await p.waitForSelector('text=Salvar foto')
       const d = p.locator('.deslizador'); const c = await d.boundingBox(); await p.mouse.move(c.x + c.width * .1, c.y + 22); await p.mouse.down(); await p.mouse.move(c.x + c.width * .35, c.y + 22, { steps: 5 }); await p.screenshot({ path: `${dir}/${nome}-20-recorte.png` }); await p.mouse.up(); await foto('21-recorte')
       await p.click('text=Salvar foto'); await p.waitForSelector('text=Foto nova em'); await p.waitForTimeout(500)
       if (!(await p.locator('[role=dialog] .cartaz img').getAttribute('src')).startsWith('data:image/webp')) diz('foto enviada não apareceu')
-      await foto('22-salva'); await p.click('text=Abrir como vendedor'); await p.waitForSelector('[role=dialog] >> text=O Trade confirma'); await foto('23-oculto')
+      await foto('22-salva'); await vai('admin-materiais'); await virarVendedor(); await vai('m-BD-3001'); await p.waitForSelector('[role=dialog] >> text=O Trade confirma'); await foto('23-oculto')
       const tela = await p.locator('[role=dialog]').innerText(); if (/\b(70|58|82)\b/.test(tela)) diz('número oculto apareceu para o vendedor')
     })
   } catch { /* já anotado */ }
