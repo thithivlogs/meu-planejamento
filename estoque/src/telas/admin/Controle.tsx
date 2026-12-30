@@ -40,12 +40,12 @@ export function Controle({ saidas }: { saidas: Saida[] | null }) {
 }
 
 /** Fica fora da lista porque a lista trava enquanto o painel está aberto. */
-export function PainelDaSaida({ rota, saidas, fichas, api, trocar }: { rota: string; saidas: Saida[] | null; fichas: Ficha[] | null; api: ApiAdmin; trocar: (s: Saida[]) => void }) {
+export function PainelDaSaida({ rota, saidas, fichas, api, trocar, volta = 'admin' }: { volta?: string; rota: string; saidas: Saida[] | null; fichas: Ficha[] | null; api: ApiAdmin; trocar: (s: Saida[]) => void }) {
   const s = rota.startsWith('admin-s-') ? saidas?.find((x) => x.id === decodeURIComponent(rota.slice(8))) : undefined
-  return <AnimatePresence>{s && <Linha key={s.id} s={s} fichas={fichas} saidas={saidas!} api={api} mudou={(l) => trocar(saidas!.map((x) => l.find((y) => y.id === x.id) ?? x))} />}</AnimatePresence>
+  return <AnimatePresence>{s && <Linha key={s.id} volta={volta} s={s} fichas={fichas} saidas={saidas!} api={api} mudou={(l) => trocar(saidas!.map((x) => l.find((y) => y.id === x.id) ?? x))} />}</AnimatePresence>
 }
 
-function Linha({ s, fichas, saidas, api, mudou }: { s: Saida; fichas: Ficha[] | null; saidas: Saida[]; api: ApiAdmin; mudou: (l: Saida[]) => void }) {
+function Linha({ s, fichas, saidas, api, mudou, volta }: { volta: string; s: Saida; fichas: Ficha[] | null; saidas: Saida[]; api: ApiAdmin; mudou: (l: Saida[]) => void }) {
   const [d, setD] = useState({ situacao: s.situacao, quantidade: String(s.quantidade), saidaEm: s.data, nota: s.nota ?? '', carro: s.carro ?? '', motorista: s.motorista ?? '', pier: !!s.pier, codigo: s.codigo })
   const [baixar, setBaixar] = useState(false), [erro, setErro] = useState(''), [indo, setIndo] = useState(false), { avisar, tratar, carregar } = useLoja.getState()
   const entregue = s.situacao === 'Entregue', ficha = fichas?.find((f) => f.codigo === d.codigo), saindo = d.situacao === 'Entregue' && !entregue
@@ -57,11 +57,11 @@ function Linha({ s, fichas, saidas, api, mudou }: { s: Saida; fichas: Ficha[] | 
     const { codigo, quantidade: _q, ...resto } = d, sai = saindo || mais.situacao === 'Entregue'
     try {
       mudou(await api.saida({ ids: [s.id], ...resto, ...(!entregue && { quantidade, codigo }), ...(!entregue && sai && { baixar }), ...mais }))
-      avisar(sai && !entregue ? `Saída registrada${baixar ? ' e estoque baixado' : ''}.` : 'Controle atualizado.'); void carregar(); voltar('admin')
+      avisar(sai && !entregue ? `Saída registrada${baixar ? ' e estoque baixado' : ''}.` : 'Controle atualizado.'); void carregar(); voltar(volta)
     } catch (e) { setErro(tratar(e)); setIndo(false) }
   }
   return (
-    <Painel titulo={s.fantasia || s.cliente} fechar={() => voltar('admin')} rodape={<div className="flex gap-2">
+    <Painel titulo={s.fantasia || s.cliente} fechar={() => voltar(volta)} rodape={<div className="flex gap-2">
       <BotaoProgresso type="button" estado={indo ? 'indo' : 'livre'} indo="Salvando" pronto="Pronto" className="flex-1" onClick={() => void mandar(entregue ? {} : { situacao: 'Entregue' })}>{entregue ? 'Salvar' : 'Confirmar saída'}</BotaoProgresso>
       {entregue ? <button type="button" className="btn btn-quieto" disabled={indo} onClick={() => void mandar({ situacao: 'Programado', saidaEm: '' })}>Desfazer saída</button> : <button type="button" className="btn btn-quieto" disabled={indo || saindo} onClick={() => void mandar()}>Só salvar</button>}</div>}>
       <div className="space-y-5">

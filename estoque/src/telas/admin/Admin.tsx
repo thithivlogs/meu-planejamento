@@ -61,6 +61,7 @@ function Dentro({ rota, pagina, camada, token }: { rota: string; pagina: string;
 
   const novos = pedidos?.filter((p) => p.status === 'Recebido').length ?? 0
   const props = { rota, camada, api: servidor, buscar }
+  const trocarSaidas = (l: Saida[]) => { setSaidas(l); void servidor.fichas().then(setFichas, () => {}) }
   const onde = PAGINAS.some(([r]) => r === pagina) ? pagina : 'admin'
   return (
     <m.main id="fundo-admin" className="miolo !max-w-[1080px] pb-20 pt-[max(12px,env(safe-area-inset-top))] md:pt-6" initial={{ opacity: 0 }} animate={{ opacity: 1 }} transition={tela}>
@@ -71,9 +72,9 @@ function Dentro({ rota, pagina, camada, token }: { rota: string; pagina: string;
       </header>
       {erro && <p role="alert" className="mb-5 rounded-xl bg-erro-fundo p-3.5">{erro} <button type="button" className="link" onClick={() => void buscar()}>Tentar de novo</button></p>}
       {base && !base.versao && <p className="mb-6 flex gap-3 rounded-2xl bg-[#ffd27a] p-4 text-[15px] text-[#2e1f00]"><TriangleAlert aria-hidden size={21} className="shrink-0" /><span><strong>Falta atualizar o código na sua planilha do Google.</strong> Até lá, a consulta de PDV, a regra por canal, a placa do carro e o envio das planilhas ficam desligados. Os pedidos continuam funcionando.</span></p>}
-      {onde === 'admin' ? <Pedidos {...props} lista={pedidos} saidas={saidas} fichas={fichas} trocarSaidas={(l) => { setSaidas(l); void servidor.fichas().then(setFichas, () => {}) }} mudou={(p) => { setPedidos((l) => l && l.map((x) => (x.numero === p.numero ? p : x))); void servidor.fichas().then(setFichas, () => {}); void servidor.saidas().then(setSaidas, () => {}) }} />
+      {onde === 'admin' ? <Pedidos {...props} lista={pedidos} saidas={saidas} fichas={fichas} trocarSaidas={trocarSaidas} mudou={(p) => { setPedidos((l) => l && l.map((x) => (x.numero === p.numero ? p : x))); void servidor.fichas().then(setFichas, () => {}); void servidor.saidas().then(setSaidas, () => {}) }} />
         : onde === 'admin-materiais' ? <Materiais {...props} canais={base?.canais} fichas={fichas} trocar={setFichas} />
-          : onde === 'admin-pdvs' ? <Pdvs saidas={saidas} fichas={fichas} api={servidor} novo={!!base?.versao} /> : <Planilhas {...props} base={base} fichas={fichas} saidas={saidas} />}
+          : onde === 'admin-pdvs' ? <Pdvs rota={rota} camada={camada} trocar={trocarSaidas} saidas={saidas} fichas={fichas} api={servidor} novo={!!base?.versao} /> : <Planilhas {...props} base={base} fichas={fichas} saidas={saidas} />}
     </m.main>
   )
 }
