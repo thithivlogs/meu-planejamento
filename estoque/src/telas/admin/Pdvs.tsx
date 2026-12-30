@@ -4,14 +4,16 @@ import { dataDe, porPdv } from '../../lib/excel'
 import { semAcento } from '../../lib/regras'
 import type { ApiAdmin } from '../../lib/api'
 import type { Ficha, Saida } from '../../tipos'
+import { ir } from '../../lib/rota'
 import { diaCurto } from '../Pdv'
 import { Consulta } from './Consulta'
+import { PainelDaSaida } from './Controle'
 
 const reais = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL', maximumFractionDigits: n >= 1000 ? 0 : 2 })
 const PASSO = 40
 
 /** O que foi para cada PDV e quanto isso custou. */
-export function Pdvs({ saidas, fichas, api, novo }: { saidas: Saida[] | null; fichas: Ficha[] | null; api: ApiAdmin; novo: boolean }) {
+export function Pdvs({ saidas, fichas, api, novo, rota, camada, trocar }: { rota: string; camada: boolean; trocar: (l: Saida[]) => void; saidas: Saida[] | null; fichas: Ficha[] | null; api: ApiAdmin; novo: boolean }) {
   const [busca, setBusca] = useState(''), [ano, setAno] = useState(''), [aberto, setAberto] = useState(''), [n, setN] = useState(PASSO)
   const termo = useDeferredValue(busca)
   const anos = useMemo(() => [...new Set(saidas?.map((s) => dataDe(s).slice(0, 4)))].filter(Boolean).sort().reverse(), [saidas])
@@ -23,6 +25,7 @@ export function Pdvs({ saidas, fichas, api, novo }: { saidas: Saida[] | null; fi
   const unidades = lista.reduce((s, x) => s + x.unidades, 0), total = lista.reduce((s, x) => s + x.valor, 0), semValor = lista.some((x) => x.linhas.some((l) => l.situacao === 'Entregue' && !l.valor))
   return (
     <>
+      <div inert={camada}>
       <h1 className="text-[38px] font-extrabold md:text-[56px]">PDVs</h1>
       <p className="mb-5 mt-3 text-suave"><strong className="numero text-[32px] text-tinta">{total ? reais(total) : unidades.toLocaleString('pt-BR')}</strong> {total ? 'em material entregue' : 'unidades entregues'} para {atendidos} {atendidos === 1 ? 'PDV' : 'PDVs'}</p>
       {novo && saidas && <Consulta api={api} saidas={saidas} fichas={fichas} achou={(k) => { setBusca(k); setAberto(k); setN(PASSO) }} />}
@@ -40,9 +43,35 @@ export function Pdvs({ saidas, fichas, api, novo }: { saidas: Saida[] | null; fi
                 <span className="num shrink-0 text-right">{x.valor > 0 && <strong className="block">{reais(x.valor)}</strong>}<span className={x.valor ? 'block text-sm text-suave' : 'font-semibold'}>{x.unidades.toLocaleString('pt-BR')} un.</span></span>
                 <ChevronDown aria-hidden size={20} className={`shrink-0 text-suave transition-transform ${ab ? 'rotate-180' : ''}`} />
               </button>
-              {ab && <ul className="mb-4 rounded-[18px] bg-superficie px-4 py-2">{x.linhas.map((l) => <li key={l.id} className="grid grid-cols-[1fr_auto] gap-x-4 border-b border-linha py-2.5 text-[15px] last:border-0"><span>{l.material}</span><strong className="num text-right">{l.quantidade.toLocaleString('pt-BR')}</strong><span className="num text-suave">{l.situacao}{l.data && ` em ${diaCurto(l.data)}`}{l.pedido && `, ${l.pedido}`}{l.motorista && `, com ${l.motorista}`}</span><span className="num text-right text-suave">{l.valor ? reais(l.valor) : ''}</span></li>)}</ul>}
+              {ab && <Itens linhas={x.linhas} abrir={novo} />}
             </li>) })}</ul>}
       {lista.length > n && <button type="button" className="btn btn-quieto mx-auto mt-5 !flex" onClick={() => setN(n + PASSO)}>Mostrar mais</button>}
+      </div>
+      <PainelDaSaida rota={rota} saidas={saidas} fichas={fichas} api={api} trocar={trocar} volta="admin-pdvs" />
     </>
+  )
+}
+
+const COLUNAS = 'md:grid md:grid-cols-[minmax(0,1fr)_120px_120px_110px] md:items-center md:gap-x-4'
+
+/** Cada material com a data em que foi pedido e a data em que saiu. No celular, as datas descem para baixo do nome. */
+function Itens({ linhas, abrir }: { linhas: Saida[]; abrir: boolean }) {
+  return (
+    <div className="mb-4 rounded-[18px] bg-superficie px-4 py-2">
+      <div aria-hidden className={`hidden border-b border-linha py-2 text-sm font-semibold text-suave ${COLUNAS}`}><span>Material</span><span>Pedido</span><span>Entrega</span><span className="text-right">Quantidade</span></div>
+      <ul>{linhas.map((l) => {
+        const saiu = l.situacao === 'Entregue', conteudo = (
+          <>
+            <span className="flex items-start justify-between gap-4 md:block"><span className="min-w-0"><span className="block font-medium">{l.material}</span><span className="block text-suave">{[l.situacao, l.pedido, l.motorista && `com ${l.motorista}`].filter(Boolean).join(', ')}</span></span><strong className="num md:hidden">{l.quantidade.toLocaleString('pt-BR')}</strong></span>
+            <span className="num mt-1.5 grid grid-cols-2 gap-3 md:contents">
+              <span><span className="block text-sm text-suave md:sr-only">Pedido</span>{diaCurto(l.criadoEm)}</span>
+              <span><span className="block text-sm text-suave md:sr-only">Entrega</span>{l.data ? <>{diaCurto(l.data)}{!saiu && <span className="block text-sm text-suave">prevista</span>}</> : saiu ? <span className={abrir && !l.pedido ? 'font-semibold text-marca underline underline-offset-4' : 'text-suave'}>{abrir && !l.pedido ? 'Pôr a data' : 'Sem data'}</span> : <span className="text-suave">Ainda não saiu</span>}</span>
+            </span>
+            <span className="num hidden text-right md:block"><strong className="block">{l.quantidade.toLocaleString('pt-BR')}</strong>{l.valor > 0 && <span className="block text-sm text-suave">{reais(l.valor)}</span>}</span>
+          </>
+        )
+        return <li key={l.id} className="border-b border-linha text-[15px] last:border-0">{abrir && !l.pedido ? <button type="button" className={`block w-full py-3 text-left ${COLUNAS}`} onClick={() => ir(`admin-s-${encodeURIComponent(l.id)}`)}>{conteudo}</button> : <div className={`py-3 ${COLUNAS}`}>{conteudo}</div>}</li>
+      })}</ul>
+    </div>
   )
 }
