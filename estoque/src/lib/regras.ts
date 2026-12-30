@@ -1,6 +1,9 @@
 import { semAcento } from '../../servidor/nucleo.js'
 import type { Material } from '../tipos'
 
+/** O código que a pessoa conhece: Pier, SAP ou, na falta dos dois, o do site. */
+export const codigoDe = (x: { codigo: string; pier?: string; sap?: string }) => x.pier || x.sap || x.codigo
+
 /** O vendedor só vê o que pode sair: liberado pelo administrador e com saldo. */
 export const podeSair = (x: Material) => x.situacao !== 'acabou'
 
@@ -34,7 +37,7 @@ export function motivoDoLimite(m: Material) {
 export const selo = (m: Material): 'Sem saldo' | 'Últimas unidades' | 'Novo' | null =>
   m.situacao === 'acabou' ? 'Sem saldo' : m.situacao === 'ultimas' ? 'Últimas unidades' : m.novo ? 'Novo' : null
 
-export function bate(m: { codigo: string; nome: string; marca: string; categoria: string }, busca: string) {
-  const alvo = semAcento(`${m.codigo} ${m.codigo.replace('-', '')} ${m.nome} ${m.marca} ${m.categoria}`)
+export function bate(m: { codigo: string; pier?: string; sap?: string; nome: string; marca: string; categoria: string }, busca: string) {
+  const alvo = semAcento(`${m.codigo} ${m.codigo.replace('-', '')} ${m.pier ?? ''} ${m.sap ?? ''} ${m.nome} ${m.marca} ${m.categoria}`)
   return semAcento(busca).split(/\s+/).filter(Boolean).every((p) => alvo.includes(p))
 }

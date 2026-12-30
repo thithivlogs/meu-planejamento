@@ -1,5 +1,5 @@
 import { chaveMaterial, regraDoCanal } from '../../servidor/nucleo.js'
-import { semAcento } from './regras'
+import { codigoDe, semAcento } from './regras'
 import type { TipoPlanilha } from './api'
 import type { Ficha, Saida } from '../tipos'
 
@@ -39,6 +39,15 @@ export const CAMPOS: Record<TipoPlanilha, Campo[]> = {
     { id: 'dimensoes', nome: 'Medidas', achar: /medida|dimens|tamanho/ },
     { id: 'campanha', nome: 'Campanha', achar: /campanha|^acao$/ },
     { id: 'custo', nome: 'Valor de uma unidade', tipo: 'n', achar: /custo|valor|preco/ },
+    { id: 'pier', nome: 'Código Pier', achar: /pier(?!serv)/ },
+    { id: 'sap', nome: 'Código SAP', achar: /\bsap\b/ },
+  ],
+  codigos: [
+    { id: 'nome', nome: 'Material', precisa: true, achar: /^(material|materiais|item|itens|produto|descricao|nome( do)?( material| produto| item)?)/ },
+    { id: 'marca', nome: 'Marca', achar: /marca/ },
+    { id: 'medida', nome: 'Contado em', achar: /medida|embalagem|^un(idade)?( de medida)?$/, conteudo: /^(cx|caixa|pct|pacote|un(idade)?)\b/i },
+    { id: 'pier', nome: 'Código Pier', precisa: true, achar: /pier(?!serv)/ },
+    { id: 'sap', nome: 'Código SAP', achar: /\bsap\b/ },
   ],
   saidas: [
     { id: 'pdv', nome: 'Código do PDV', achar: /^(cod(igo)?( do)?( cliente| pdv)?|pdv|nb)$/ },
@@ -164,6 +173,7 @@ export function converter(tipo: TipoPlanilha, dados: Celula[][], cabecalho: numb
   const semUso = (o: Record<string, string | number>) => {
     const d = limpo(o.descricao)
     if (tipo === 'hierarquia') return d && !/vendedor|executivo/.test(d) ? 'que não são de setor de venda' : o.vendedor && limpo(o.vendedor) === 'nao encontrado' ? 'sem vendedor' : vistos.has(String(o.setor)) ? 'repetidas do mesmo setor' : ''
+    if (tipo === 'codigos') return o.pier || o.sap ? '' : 'sem código'
     if (tipo !== 'clientes') return ''
     return /^inativo/.test(d) || /^zz/i.test(`${o.nome ?? ''}`) || /^zz/i.test(`${o.fantasia ?? ''}`) ? 'de clientes inativos' : ''
   }
@@ -241,12 +251,13 @@ type Valor = string | number | Date | null
 interface Coluna { t: string; l: number; f?: string }
 export function montarAbas(fichas: Ficha[], saidas: Saida[]) {
   const R = 'R$ #,##0.00', D = 'dd/mm/yyyy', N = '#,##0', dia = (s: string) => (s ? new Date(`${s}T00:00:00Z`) : null)
-  const est = fichas.map((f) => { const t = soma(f.saldos, (s) => s.total), r = soma(f.saldos, (s) => s.reservado); return [f.codigo, f.nome, f.marca, f.categoria, t, r, t - r, f.custo || null, f.custo * t || null, f.ativo ? 'Sim' : 'Não', f.medida ?? 'Unidade'] as Valor[] })
-  const linha = (s: Saida): Valor[] => [dia(s.data), s.situacao, s.pedido, s.setor, s.vendedor, s.mesa, s.pdv, s.fantasia, s.cliente, s.canal, s.codigo, s.material, s.quantidade, s.valor || null, dia(s.criadoEm.slice(0, 10)), s.medida ?? '', s.carro ?? '', s.motorista ?? '', s.pier ? 'SIM' : '', s.nota ?? '']
+  const est = fichas.map((f) => { const t = soma(f.saldos, (s) => s.total), r = soma(f.saldos, (s) => s.reservado); return [f.codigo, f.nome, f.marca, f.categoria, t, r, t - r, f.custo || null, f.custo * t || null, f.ativo ? 'Sim' : 'Não', f.medida ?? 'Unidade', f.pier ?? '', f.sap ?? ''] as Valor[] })
+  const visivel = new Map(fichas.map((f) => [f.codigo, codigoDe(f)]))
+  const linha = (s: Saida): Valor[] => [dia(s.data), s.situacao, s.pedido, s.setor, s.vendedor, s.mesa, s.pdv, s.fantasia, s.cliente, s.canal, visivel.get(s.codigo) ?? s.codigo, s.material, s.quantidade, s.valor || null, dia(s.criadoEm.slice(0, 10)), s.medida ?? '', s.carro ?? '', s.motorista ?? '', s.pier ? 'SIM' : '', s.nota ?? '']
   const cols: Coluna[] = [{ t: 'Data de saída', l: 14, f: D }, { t: 'Situação', l: 20 }, { t: 'Pedido', l: 11 }, { t: 'Setor', l: 9 }, { t: 'Vendedor', l: 24 }, { t: 'Mesa', l: 16 }, { t: 'Código do PDV', l: 15 }, { t: 'Nome fantasia', l: 30 }, { t: 'Cliente', l: 30 }, { t: 'Canal', l: 18 }, { t: 'Código do material', l: 19 }, { t: 'Material', l: 34 }, { t: 'Quantidade', l: 12, f: N }, { t: 'Valor', l: 14, f: R }, { t: 'Pedido em', l: 12, f: D }, { t: 'Medida', l: 11 }, { t: 'Carro', l: 11 }, { t: 'Motorista', l: 18 }, { t: 'Pierserv', l: 10 }, { t: 'Comentário', l: 40 }]
   const ord = [...saidas].filter((s) => s.quantidade).sort((a, b) => dataDe(b).localeCompare(dataDe(a)))
   return [
-    { nome: 'Estoque', cols: [{ t: 'Código', l: 12 }, { t: 'Material', l: 34 }, { t: 'Marca', l: 16 }, { t: 'Categoria', l: 20 }, { t: 'Total', l: 11, f: N }, { t: 'Reservado', l: 12, f: N }, { t: 'Livre', l: 11, f: N }, { t: 'Valor unitário', l: 15, f: R }, { t: 'Valor em estoque', l: 17, f: R }, { t: 'No catálogo', l: 13 }, { t: 'Contado em', l: 12 }] as Coluna[], linhas: est },
+    { nome: 'Estoque', cols: [{ t: 'Código', l: 12 }, { t: 'Material', l: 34 }, { t: 'Marca', l: 16 }, { t: 'Categoria', l: 20 }, { t: 'Total', l: 11, f: N }, { t: 'Reservado', l: 12, f: N }, { t: 'Livre', l: 11, f: N }, { t: 'Valor unitário', l: 15, f: R }, { t: 'Valor em estoque', l: 17, f: R }, { t: 'No catálogo', l: 13 }, { t: 'Contado em', l: 12 }, { t: 'Código Pier', l: 14 }, { t: 'Código SAP', l: 12 }] as Coluna[], linhas: est },
     { nome: 'Entregues', cols, linhas: ord.filter((s) => s.situacao === 'Entregue').map(linha) },
     { nome: 'A entregar', cols, linhas: ord.filter((s) => ['Pedido novo', ...ABERTAS].includes(s.situacao)).map(linha) },
     { nome: 'Investido por PDV', cols: [{ t: 'Código do PDV', l: 15 }, { t: 'Nome fantasia', l: 30 }, { t: 'Cliente', l: 30 }, { t: 'Canal', l: 18 }, { t: 'Setor', l: 9 }, { t: 'Unidades entregues', l: 20, f: N }, { t: 'Investido', l: 15, f: R }, { t: 'Última entrega', l: 16, f: D }] as Coluna[], linhas: porPdv(saidas).filter((p) => p.unidades).map((p) => [p.pdv, p.fantasia, p.cliente, p.canal, p.setor, p.unidades, Math.round(p.valor * 100) / 100, dia(p.ultima)] as Valor[]) },

@@ -58,7 +58,7 @@ export const Cartao = memo(function Cartao({ x, i, compacto, animar, ref }: Prop
     <m.li ref={ref} {...movimento} className={`cartao relative flex items-center gap-3.5 border-b border-linha py-2.5 ${tem ? '' : 'esgotado'}`}>
       <div ref={fotoRef} className="h-[84px] w-[68px] shrink-0">{imagem}</div>
       <div className="min-w-0 flex-1">
-        <p className="text-sm text-suave">{x.marca}</p>
+        <p className="text-sm text-suave">{x.marca}{(x.pier || x.sap) && <span className="num">, {x.pier || x.sap}</span>}</p>
         <h2 className="font-sans text-base font-semibold leading-snug tracking-normal"><button type="button" className="after:absolute after:inset-0 text-left" onClick={abrir}>{x.nome}</button></h2>
         <p className="text-sm"><Saldo x={x} />{x.situacao === 'ultimas' && <span className="font-semibold">, últimas</span>}</p>
       </div>
@@ -75,7 +75,7 @@ export const Cartao = memo(function Cartao({ x, i, compacto, animar, ref }: Prop
       {/* o + fica fora da área que inclina, para o clique não fugir do cursor */}
       {tem && <div className="pointer-events-none absolute inset-x-0 top-0 z-10 aspect-[4/5]"><div className="pointer-events-auto absolute bottom-2.5 right-2.5"><Somar x={x} fotoRef={fotoRef} /></div></div>}
       <div className="px-1 pt-3">
-        <p className="text-sm text-suave">{x.marca}</p>
+        <p className="text-sm text-suave">{x.marca}{(x.pier || x.sap) && <span className="num">, {x.pier || x.sap}</span>}</p>
         <h2 className="mt-0.5 font-sans text-base font-semibold leading-snug tracking-normal md:text-[17px]"><button type="button" className="after:absolute after:inset-0 text-left" onClick={abrir}>{x.nome}</button></h2>
         <p className="mt-1 text-sm"><Saldo x={x} /></p>
       </div>

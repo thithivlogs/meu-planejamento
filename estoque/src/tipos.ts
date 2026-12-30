@@ -23,6 +23,9 @@ interface Dados {
   versaoFoto?: string
   /** Em que foi contado: Unidade, Caixa ou Pacote. */
   medida?: string
+  /** Códigos da empresa. O `codigo` é interno do site e só aparece quando estes faltam. */
+  pier?: string
+  sap?: string
 }
 
 /** O que o vendedor recebe. Com a quantidade oculta, os números nem saem do servidor. */

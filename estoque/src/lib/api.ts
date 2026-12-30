@@ -3,8 +3,8 @@ import type { Base, Cliente, ClienteAdmin, Falta, Ficha, Foto, Material, Mudanca
 
 /** `foto: null` remove a foto enviada. */
 export interface Mudanca { /** Falso esconde o material dos vendedores. */ ativo?: boolean; mostrarQuantidade?: boolean; foto?: Foto | null; canais?: Record<string, number> }
-export interface FichaNova { codigo?: string; nome?: string; marca?: string; categoria?: string; dimensoes?: string; observacoes?: string; custo?: number; medida?: string; minimo?: number; limite?: number; ativo?: boolean; saldos?: { campanha: string; total: number }[]; motivo?: string }
-export type TipoPlanilha = 'hierarquia' | 'clientes' | 'materiais' | 'saidas'
+export interface FichaNova { codigo?: string; nome?: string; marca?: string; categoria?: string; dimensoes?: string; observacoes?: string; custo?: number; medida?: string; pier?: string; sap?: string; minimo?: number; limite?: number; ativo?: boolean; saldos?: { campanha: string; total: number }[]; motivo?: string }
+export type TipoPlanilha = 'hierarquia' | 'clientes' | 'materiais' | 'codigos' | 'saidas'
 
 type Resposta = { ok: true; dados: unknown } | { ok: false; erro: string; faltas?: unknown; sessao?: boolean }
 type Enviar = (req: { acao: string; dados?: unknown; token?: string }) => Promise<Resposta>
@@ -49,7 +49,7 @@ export function criarApi(enviar: Enviar) {
       saida: (m: MudancaSaida) => pedir<Saida[]>('adm.saida', m, token),
       pdv: (codigo: string) => pedir<ClienteAdmin | null>('adm.pdv', { codigo }, token),
       material: (f: FichaNova) => pedir<Ficha[]>('adm.material', f, token),
-      importar: (tipo: TipoPlanilha, linhas: Record<string, string | number>[]) => pedir<{ gravadas: number; novos?: number }>('adm.importar', { tipo, linhas }, token),
+      importar: (tipo: TipoPlanilha, linhas: Record<string, string | number>[]) => pedir<{ gravadas: number; novos?: number; faltou?: string[] }>('adm.importar', { tipo, linhas }, token),
     }),
   }
 }

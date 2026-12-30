@@ -5,7 +5,7 @@ import type { ApiAdmin, FichaNova, Mudanca } from '../../lib/api'
 import { numero } from '../../lib/excel'
 import { useLoja } from '../../lib/loja'
 import { poucoMovimento } from '../../lib/movimento'
-import { bate, livre, paraVendedor } from '../../lib/regras'
+import { bate, codigoDe, livre, paraVendedor } from '../../lib/regras'
 import { ir, trocar, voltar } from '../../lib/rota'
 import { Abas } from '../../pecas/Abas'
 import { BotaoProgresso } from '../../pecas/BotaoProgresso'
@@ -105,7 +105,7 @@ function Linha({ f, mudar }: { f: Ficha; mudar: Mudar }) {
     <li className="flex flex-wrap items-start gap-x-3 border-b border-linha py-3 md:flex-nowrap md:items-center md:gap-5">
       <button type="button" className="h-[84px] w-[67px] shrink-0 overflow-hidden rounded-[14px]" aria-label={`Editar ${f.nome}`} onClick={abrir}><Foto x={f} /></button>
       <div className="min-w-0 flex-1 md:grid md:grid-cols-[1fr_120px] md:items-center md:gap-4">
-          <div className="min-w-0"><h2 className="font-sans text-base font-semibold leading-snug tracking-normal">{f.nome}</h2><p className="num text-sm text-suave">{[f.marca, f.codigo].filter(Boolean).join(', ')}</p><p className="text-sm font-semibold">{!f.ativo ? 'Vendedor não vê' : acabou ? 'Não aparece, sem estoque' : f.mostrarQuantidade ? 'Vendedor vê com a quantidade' : 'Vendedor vê sem a quantidade'}</p></div>
+          <div className="min-w-0"><h2 className="font-sans text-base font-semibold leading-snug tracking-normal">{f.nome}</h2><p className="num text-sm text-suave">{[f.marca, codigoDe(f)].filter(Boolean).join(', ')}</p><p className="text-sm font-semibold">{!f.ativo ? 'Vendedor não vê' : acabou ? 'Não aparece, sem estoque' : f.mostrarQuantidade ? 'Vendedor vê com a quantidade' : 'Vendedor vê sem a quantidade'}</p></div>
           <p className="mt-1 md:mt-0 md:text-right"><strong className={`numero text-[24px] ${acabou ? 'text-erro' : ''}`}>{d.toLocaleString('pt-BR')}</strong><span className="text-sm text-suave"> livres</span></p>
         </div>
         <div className="order-last mt-1.5 grid w-full grid-cols-2 gap-x-6 md:order-none md:mt-0 md:flex md:w-auto">
@@ -175,7 +175,7 @@ function Editor({ f, fichas, canais, mudar, salvar: salvarDados }: { fichas: Fic
 /** Cadastro e contagem. A quantidade é a que existe de verdade no depósito, contando o que está reservado. */
 function Dados({ f, salvar }: { f?: Ficha; salvar: Salvar }) {
   const v = (n?: number) => (n ? String(n).replace('.', ',') : '')
-  const [d, setD] = useState({ nome: f?.nome ?? '', marca: f?.marca ?? '', categoria: f?.categoria ?? '', dimensoes: f?.dimensoes ?? '', medida: f?.medida ?? 'Unidade', observacoes: f?.observacoes ?? '', custo: v(f?.custo), minimo: v(f?.minimo), limite: v(f?.limite) })
+  const [d, setD] = useState({ nome: f?.nome ?? '', marca: f?.marca ?? '', categoria: f?.categoria ?? '', dimensoes: f?.dimensoes ?? '', medida: f?.medida ?? 'Unidade', pier: f?.pier ?? '', sap: f?.sap ?? '', observacoes: f?.observacoes ?? '', custo: v(f?.custo), minimo: v(f?.minimo), limite: v(f?.limite) })
   const [saldos, setSaldos] = useState(() => (f?.saldos.length ? f.saldos : [{ campanha: 'Geral', total: 0, reservado: 0 }]).map((s) => ({ ...s, texto: f ? String(s.total) : '' })))
   const [motivo, setMotivo] = useState(''), [erro, setErro] = useState(''), [indo, setIndo] = useState(false)
   const contou = saldos.some((s) => numero(s.texto || '0') !== s.total), id = useId()
@@ -193,7 +193,7 @@ function Dados({ f, salvar }: { f?: Ficha; salvar: Salvar }) {
     <form className="space-y-4" onSubmit={enviar} noValidate>
       <h3 className="text-xl">Dados e estoque</h3>
       {campo('nome', 'Nome', { required: true, maxLength: 120 })}
-      <div className="grid grid-cols-2 gap-3">{campo('marca', 'Marca')}{campo('categoria', 'Categoria')}{campo('dimensoes', 'Medidas')}<div><label className="rotulo" htmlFor={id + 'medida'}>Contado em</label><select id={id + 'medida'} className="campo !px-3" value={d.medida} onChange={(e) => setD({ ...d, medida: e.target.value })}>{['Unidade', 'Caixa', 'Pacote'].map((x) => <option key={x}>{x}</option>)}</select></div>{campo('custo', 'Valor unitário (R$)', { inputMode: 'decimal' })}</div>
+      <div className="grid grid-cols-2 gap-3">{campo('pier', 'Código Pier', { maxLength: 30 })}{campo('sap', 'Código SAP', { maxLength: 30 })}{campo('marca', 'Marca')}{campo('categoria', 'Categoria')}{campo('dimensoes', 'Medidas')}<div><label className="rotulo" htmlFor={id + 'medida'}>Contado em</label><select id={id + 'medida'} className="campo !px-3" value={d.medida} onChange={(e) => setD({ ...d, medida: e.target.value })}>{['Unidade', 'Caixa', 'Pacote'].map((x) => <option key={x}>{x}</option>)}</select></div>{campo('custo', 'Valor unitário (R$)', { inputMode: 'decimal' })}</div>
       <fieldset className="grid grid-cols-2 gap-3">
         <legend className="so-leitor">Quantidade contada</legend>
         {saldos.map((s, i) => <div key={s.campanha}><label className="rotulo truncate" htmlFor={`${id}s${i}`}>{saldos.length > 1 || s.campanha !== 'Geral' ? `Total, ${s.campanha}` : 'Total no estoque'}</label><input id={`${id}s${i}`} className="campo num" inputMode="numeric" value={s.texto} onChange={(e) => setSaldos(saldos.map((x, j) => (j === i ? { ...x, texto: e.target.value } : x)))} />{s.reservado > 0 && <p className="num mt-1 text-sm text-suave">{s.reservado} em pedidos abertos</p>}</div>)}

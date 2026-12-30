@@ -4,7 +4,7 @@ import * as m from 'motion/react-m'
 import { useEffect, useRef, useState } from 'react'
 import { useLoja, useQtd } from '../lib/loja'
 import { micro, mola, tela, voarParaCarrinho } from '../lib/movimento'
-import { maximo, motivoDoLimite } from '../lib/regras'
+import { codigoDe, maximo, motivoDoLimite } from '../lib/regras'
 import { voltar } from '../lib/rota'
 import { BotaoCarrinho } from '../pecas/BotaoCarrinho'
 import { useLargo, Veu } from '../pecas/Camada'
@@ -50,7 +50,7 @@ export function Detalhe({ x }: { x: Material }) {
     setQtd(x.multiplo); setOk(true); clearTimeout(t.current); t.current = window.setTimeout(() => setOk(false), 1100)
   }
   const dados: [string, string][] = [
-    ['Código', x.codigo], ['Dimensões', x.dimensoes],
+    ['Código', codigoDe(x)], ...(x.pier && x.sap ? [['Código SAP', x.sap] as [string, string]] : []), ['Dimensões', x.dimensoes],
     ...(x.medida && x.medida !== 'Unidade' ? [['Vai em', `${x.medida}. Pedir 1 é pedir 1 ${x.medida.toLowerCase()}`] as [string, string]] : []),
     ...(x.multiplo > 1 ? [['Sai de', `${x.multiplo} em ${x.multiplo}`] as [string, string]] : []),
     ...(x.limite ? [['Limite por pedido', String(x.limite)] as [string, string]] : []),

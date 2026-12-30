@@ -36,6 +36,7 @@ A senha do administrador é criada pelo menu da planilha e só um resumo dela fi
 - O material é reconhecido por nome e marca, mesmo escrito de outro jeito (`chaveMaterial`, em `servidor/nucleo.js`). Caixa, pacote e unidade nunca são somados.
 - Material novo entra desligado, sem mostrar material nem quantidade. São duas chaves separadas.
 - **O que o vendedor vê**: só material ligado em Materiais (`ativo`) e com estoque. Oculto não sai do servidor; sem estoque é filtrado na tela (`podeSair`).
+- **Código Pier e SAP** (`pier`, `sap`) são o que aparece na tela (`codigoDe`). O `codigo` é interno e só aparece na falta deles. O envio **Só os códigos** preenche os dois sem mexer em estoque.
 - **Regra por canal**: fica em cada material, 0 é não vai e outro número é o máximo por pedido. O servidor confere.
 - Mudou o `Code.gs`? Colar de novo e publicar uma **nova versão** na mesma implantação. As colunas novas entram sozinhas.
 
