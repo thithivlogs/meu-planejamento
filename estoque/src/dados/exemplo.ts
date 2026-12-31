@@ -75,6 +75,7 @@ export function planilhaDeExemplo(): Record<string, Record<string, unknown>[]> {
   historico('10437', 'BC-5001', 40, 'Programado', dia(1), { nota: 'Vai junto com o cartaz', carro: 'ABC1D23', motorista: 'Nivaldo' }); historico('20318', 'DP-9002', 2, 'Programado', ''); historico('20311', 'CT-1003', 20, 'Verificar', '', { nota: 'Confirmar com a mesa' })
   return {
     Hierarquia: SETORES.map(([setor, vendedor, mesa]) => ({ setor, vendedor, mesa, pin: '', ativo: true })),
+    Equipe: [{ nome: NOME_DEMO, funcao: 'Supervisão', pin: '' }],
     Clientes: CLIENTES.map(([codigo, fantasia, n, canal, setor]) => ({ codigo, fantasia, nome: n, canal, setor })),
     Materiais: linhas.map(([codigo, n, marca, categoria, dimensoes, multiplo, minimo, , extra], i) => ({ codigo, nome: n, marca, categoria, dimensoes, observacoes: extra?.observacoes ?? '', custo: custo(codigo), minimo, multiplo, limite: extra?.limite ?? 0, novo: !!extra?.novo, mostrar: !OCULTOS.includes(codigo), ativo: true, foto: '', criado_em: new Date(Date.UTC(2026, 10, 28 - i)).toISOString(), medida: codigo === 'BC-5002' ? 'Pacote' : 'Unidade', caixa: codigo.startsWith('CP-') ? 24 : 0, embalagem: codigo.startsWith('CP-') ? 'Caixa' : '', canais: CANAIS[codigo] ? JSON.stringify(CANAIS[codigo]) : '' })),
     Estoque: linhas.flatMap(([codigo, , , , , , , saldos]) => saldos.map(([campanha, total, reservado], i) => ({ codigo, campanha, total, reservado: reservado + (i ? 0 : reserva.get(codigo) ?? 0) }))),
@@ -82,3 +83,4 @@ export function planilhaDeExemplo(): Record<string, Record<string, unknown>[]> {
   }
 }
 export const CODIGO_DEMO = '201'
+export const NOME_DEMO = 'Marina Sales'

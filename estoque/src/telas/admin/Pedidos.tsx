@@ -3,7 +3,7 @@ import { AnimatePresence } from 'motion/react'
 import { useEffect, useState } from 'react'
 import type { ApiAdmin } from '../../lib/api'
 import { useLoja } from '../../lib/loja'
-import { porExtenso } from '../../lib/regras'
+import { deOnde, porExtenso } from '../../lib/regras'
 import { ir, voltar } from '../../lib/rota'
 import { Abas } from '../../pecas/Abas'
 import { BotaoProgresso } from '../../pecas/BotaoProgresso'
@@ -41,7 +41,7 @@ export function Pedidos({ rota, camada, api, lista, buscar, mudou, saidas, ficha
               <li key={p.numero}>
                 <button type="button" className="grid w-full gap-x-6 gap-y-1 rounded-[22px] bg-superficie p-4 text-left transition-colors hover:bg-alta md:grid-cols-[130px_1fr_auto] md:items-center md:p-5" style={{ boxShadow: 'var(--sombra)' }} onClick={() => ir(`admin-p-${p.numero}`)}>
                   <span className="numero text-[26px]">{p.numero}</span>
-                  <span className="min-w-0"><strong className="block truncate">{p.pdv.fantasia}</strong><span className="num block text-[15px] text-suave">{p.vendedor.nome}, setor {p.vendedor.setor}. {quantos(p).toLocaleString('pt-BR')} un. em {p.itens.length} {p.itens.length === 1 ? 'material' : 'materiais'}</span>
+                  <span className="min-w-0"><strong className="block truncate">{p.pdv.fantasia}</strong><span className="num block text-[15px] text-suave">{p.vendedor.nome}, {deOnde(p.vendedor).replace('Setor', 'setor')}. {quantos(p).toLocaleString('pt-BR')} un. em {p.itens.length} {p.itens.length === 1 ? 'material' : 'materiais'}</span>
                     {p.repetido && ['Recebido', 'Em separação'].includes(p.status) && <span className="mt-1 flex items-center gap-1.5 text-[15px] font-semibold"><History size={16} />Tem material repetido para esse PDV</span>}</span>
                   <span className="num text-[15px] font-semibold md:text-right">{p.saidaEm ? `${p.status === 'Entregue' ? 'Saiu' : 'Sai'} em ${diaCurto(p.saidaEm)}` : p.status === 'Recebido' ? `Pedido em ${diaCurto(p.criadoEm)}` : ABERTO(p) ? 'Sem data de saída' : p.status}{p.precisaEm && ABERTO(p) && <span className="block font-normal text-suave">Precisa até {diaCurto(p.precisaEm)}</span>}</span>
                 </button>
@@ -54,6 +54,7 @@ export function Pedidos({ rota, camada, api, lista, buscar, mudou, saidas, ficha
     </>
   )
 }
+const MOTIVOS = ['Acabou o material.', 'Esse PDV já recebeu.', 'O material está reservado para uma ação.']
 const ABERTO = (p: PedidoAdmin) => ['Recebido', 'Em separação', 'Pronto para retirada'].includes(p.status)
 
 function Ficha({ p, api, mudou, buscar, saidas }: { saidas: Saida[] | null; p: PedidoAdmin; api: ApiAdmin; mudou: (p: PedidoAdmin) => void; buscar: () => Promise<void> }) {
@@ -80,21 +81,21 @@ function Ficha({ p, api, mudou, buscar, saidas }: { saidas: Saida[] | null; p: P
 
   return (
     <Painel titulo={p.numero} fechar={() => voltar('admin')} rodape={motivo !== null ? (
-      <div className="flex gap-2"><button type="button" className="btn btn-quieto" onClick={() => setMotivo(null)}>Voltar</button><BotaoProgresso type="button" estado={indo ? 'indo' : 'livre'} indo="Recusando" pronto="Pronto" className="flex-1" onClick={() => void mandar({ status: 'Recusado', motivo }, `${p.numero} recusado. O material voltou para o estoque.`, 'recusar')}>Recusar pedido</BotaoProgresso></div>
+      <div className="flex gap-2"><button type="button" className="btn btn-quieto" onClick={() => setMotivo(null)}>Voltar</button><BotaoProgresso type="button" estado={indo ? 'indo' : 'livre'} indo="Enviando" pronto="Pronto" className="flex-1" onClick={() => void mandar({ status: 'Recusado', motivo }, `${p.numero} ${p.status === 'Recebido' ? 'recusado' : 'cancelado'}. O material voltou para o estoque.`, 'recusar')}>{p.status === 'Recebido' ? 'Recusar pedido' : 'Cancelar pedido'}</BotaoProgresso></div>
     ) : aberto ? (
       <div className="grid gap-2">
         <BotaoProgresso type="button" estado={indo && indo !== 'salvar' ? 'indo' : 'livre'} indo="Salvando" pronto="Pronto" className="w-full !min-h-[52px]" onClick={() => void mandar({ status: proximo![0] }, proximo![2], 'passo')}>{proximo![1]}</BotaoProgresso>
-        <div className="flex gap-2">{mexeu && <button type="button" className="btn btn-quieto flex-1 !px-3" disabled={!!indo} onClick={() => void mandar({}, 'Pedido atualizado.', 'salvar')}>Só salvar</button>}{p.status !== 'Pronto para retirada' && <button type="button" className="btn btn-quieto flex-1 !px-3" disabled={!!indo} onClick={() => void mandar({ status: 'Entregue' }, `${p.numero} saiu. O estoque já baixou.`, 'saida')}>Já saiu</button>}<button type="button" className="btn flex-1 !px-3 text-erro" disabled={!!indo} onClick={() => setMotivo('')}>Recusar</button></div>
+        <div className="flex gap-2">{mexeu && <button type="button" className="btn btn-quieto flex-1 !px-3" disabled={!!indo} onClick={() => void mandar({}, 'Pedido atualizado.', 'salvar')}>Só salvar</button>}{p.status !== 'Pronto para retirada' && <button type="button" className="btn btn-quieto flex-1 !px-3" disabled={!!indo} onClick={() => void mandar({ status: 'Entregue' }, `${p.numero} saiu. O estoque já baixou.`, 'saida')}>Já saiu</button>}<button type="button" className="btn flex-1 !px-3 text-erro" disabled={!!indo} onClick={() => setMotivo('')}>{p.status === 'Recebido' ? 'Recusar' : 'Cancelar'}</button></div>
       </div>
     ) : p.status === 'Entregue' ? (
       <div className="flex gap-2">{mexeu && <button type="button" className="btn btn-acao flex-1" disabled={!!indo} onClick={() => void mandar({}, 'Pedido atualizado.', 'salvar')}>Salvar</button>}<button type="button" className="btn btn-quieto flex-1" disabled={!!indo} onClick={() => void mandar({ status: 'Pronto para retirada' }, `Saída de ${p.numero} desfeita. O material voltou para o estoque.`, 'desfazer')}>Desfazer saída</button></div>
     ) : undefined}>
       {motivo !== null ? (
-        <div><label className="rotulo" htmlFor="motivo">Por que não dá para atender?</label><textarea id="motivo" className="campo" rows={4} maxLength={300} autoFocus value={motivo} onChange={(e) => setMotivo(e.target.value)} /><p className="mt-2 text-[15px] text-suave">O vendedor vai ler esse motivo.</p></div>
+        <div><label className="rotulo" htmlFor="motivo">Por que não dá para atender?</label><textarea id="motivo" className="campo" rows={4} maxLength={300} autoFocus value={motivo} onChange={(e) => setMotivo(e.target.value)} /><p className="mt-2 text-[15px] text-suave">Aparece para quem pediu, em Meus pedidos.</p><div className="mt-3 flex flex-wrap gap-2">{MOTIVOS.map((x) => <button key={x} type="button" className="btn btn-quieto !min-h-11 !px-4 text-[15px]" onClick={() => setMotivo(x)}>{x}</button>)}</div></div>
       ) : (
         <div className="space-y-5">
           <dl className="grid grid-cols-2 gap-x-5 gap-y-3 text-[15px]">
-            {[['PDV', `${p.pdv.fantasia}`], ['Código', p.pdv.codigo], ['Cliente', p.pdv.nome || 'Não informado'], ['Canal', p.pdv.canal || 'Não informado'], ['Vendedor', p.vendedor.nome], ['Setor', [p.vendedor.setor, p.vendedor.mesa].filter(Boolean).join(', ')], ['Situação', p.status], ['Pedido em', diaCurto(p.criadoEm)]].map(([a, b]) => <div key={a} className="min-w-0"><dt className="text-suave">{a}</dt><dd className="break-words font-semibold">{b}</dd></div>)}
+            {[['PDV', `${p.pdv.fantasia}`], ['Código', p.pdv.codigo], ['Cliente', p.pdv.nome || 'Não informado'], ['Canal', p.pdv.canal || 'Não informado'], ['Quem pediu', p.vendedor.nome], [p.vendedor.setor ? 'Setor' : 'Função', [p.vendedor.setor, p.vendedor.mesa].filter(Boolean).join(', ') || 'Equipe'], ['Situação', p.status], ['Pedido em', diaCurto(p.criadoEm)]].map(([a, b]) => <div key={a} className="min-w-0"><dt className="text-suave">{a}</dt><dd className="break-words font-semibold">{b}</dd></div>)}
           </dl>
           {p.foraDaBase && <p className="flex gap-2.5 rounded-xl bg-alta p-3.5 text-[15px]"><TriangleAlert size={20} className="shrink-0" />Esse código não estava na base de clientes quando o pedido foi feito.</p>}
           {p.repetido && <p className="flex gap-2.5 rounded-xl bg-[#ffd27a] p-3.5 text-[15px] text-[#2e1f00]"><History size={20} className="shrink-0" /><span>Esse PDV já tinha recebido ou pedido: <strong>{p.repetido}</strong>.</span></p>}

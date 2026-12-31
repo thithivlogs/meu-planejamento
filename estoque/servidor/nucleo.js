@@ -4,6 +4,7 @@
 /** Abas da planilha e suas colunas. n = número, b = sim/não, o resto é texto. */
 export const ABAS = {
   Hierarquia: { setor: '', vendedor: '', mesa: '', pin: '', ativo: 'b' },
+  Equipe: { nome: '', funcao: '', pin: '' },
   Clientes: { codigo: '', fantasia: '', nome: '', canal: '', setor: '' },
   Materiais: { codigo: '', nome: '', marca: '', categoria: '', dimensoes: '', observacoes: '', custo: 'n', minimo: 'n', multiplo: 'n', limite: 'n', novo: 'b', mostrar: 'b', ativo: 'b', foto: '', criado_em: '', medida: '', canais: '', pier: '', sap: '', caixa: 'n', embalagem: '' },
   Estoque: { codigo: '', campanha: '', total: 'n', reservado: 'n' },
@@ -84,7 +85,7 @@ export function repartir(saldos, qtd) {
 
 const PUBLICAS = { ola, entrar, 'adm.entrar': admEntrar }
 const VENDEDOR = { catalogo, fotos, carteira, pdv, criarPedido, meusPedidos, cancelar }
-const ADMIN = { 'adm.pedidos': admPedidos, 'adm.fichas': (a) => fichas(a), 'adm.fotos': fotos, 'adm.saidas': (a) => a.banco.t('Saidas').map(saida), 'adm.base': admBase, 'adm.pedido': admPedido, 'adm.mudar': admMudar, 'adm.material': admMaterial, 'adm.importar': admImportar, 'adm.saida': admSaida, 'adm.pdv': admPdv, 'adm.aviso': admAviso }
+const ADMIN = { 'adm.pedidos': admPedidos, 'adm.fichas': (a) => fichas(a), 'adm.fotos': fotos, 'adm.saidas': (a) => a.banco.t('Saidas').map(saida), 'adm.base': admBase, 'adm.pedido': admPedido, 'adm.mudar': admMudar, 'adm.material': admMaterial, 'adm.importar': admImportar, 'adm.saida': admSaida, 'adm.pdv': admPdv, 'adm.aviso': admAviso, 'adm.equipe': admEquipe }
 /** Ações que mexem em dados: o servidor só deixa rodar uma por vez. */
 export const ESCREVE = ['criarPedido', 'cancelar', 'adm.pedido', 'adm.mudar', 'adm.material', 'adm.importar', 'adm.saida']
 
@@ -122,10 +123,18 @@ function abrir(amb, token, tipo) {
 const acharSetor = (amb, setor) => amb.banco.t('Hierarquia').find((x) => x.ativo !== false && x.setor && chaveCodigo(x.setor) === chaveCodigo(setor))
 // trocar o vendedor do setor ou o PIN derruba as sessões antigas
 const marcaSetor = (h) => h.vendedor + '|' + h.pin
+const marcaNome = (x) => x.nome + '|' + x.pin
+const daEquipe = (x) => ({ setor: '', nome: x.nome, mesa: x.funcao || '' })
 const pessoa = (h) => ({ setor: h.setor, nome: h.vendedor, mesa: h.mesa })
 
 function vendedorDaSessao(amb, token) {
-  const s = abrir(amb, token, 'v'), h = s && acharSetor(amb, s.id)
+  const s = abrir(amb, token, 'v')
+  if (s && s.id.startsWith('p|')) {
+    const x = amb.banco.t('Equipe').find((y) => y.nome && 'p|' + chaveNome(y.nome) === s.id)
+    if (x && s.confere(marcaNome(x))) return daEquipe(x)
+    throw falha('Seu acesso venceu. Entre de novo com o seu nome.', { sessao: true })
+  }
+  const h = s && acharSetor(amb, s.id)
   if (!h || !s.confere(marcaSetor(h))) throw falha('Seu acesso venceu. Entre de novo com o código do setor.', { sessao: true })
   return pessoa(h)
 }
@@ -134,17 +143,41 @@ function adminDaSessao(amb, token) {
   if (!s || !s.confere(amb.marcaAdmin())) throw falha('Seu acesso venceu. Entre de novo com a senha.', { sessao: true })
 }
 
-function entrar(amb, { setor, pin }) {
+/** Quem entra pelo nome: a lista da Equipe (Trade, supervisão, gestão) e os vendedores da hierarquia. Basta nome e sobrenome, se só uma pessoa servir. */
+function acharNome(amb, nome) {
+  const quer = chaveNome(nome).split(' ').filter(Boolean)
+  const todos = [...amb.banco.t('Equipe').filter((x) => x.nome).map((x) => ({ ...x, id: 'p|' + chaveNome(x.nome) })), ...amb.banco.t('Hierarquia').filter((h) => h.ativo !== false && h.setor && h.vendedor).map((h) => ({ nome: h.vendedor, pin: h.pin, id: h.setor }))]
+  const igual = todos.filter((x) => chaveNome(x.nome) === quer.join(' '))
+  if (igual.length) return igual.length === 1 || igual[0].id.startsWith('p|') ? igual[0] : 'varios'
+  const serve = todos.filter((x) => { const tem = chaveNome(x.nome).split(' '); return quer.every((p) => tem.includes(p)) })
+  return serve.length > 1 ? 'varios' : serve[0]
+}
+function entrarPorNome(amb, nome, pin) {
+  if (chaveNome(nome).split(' ').length < 2) throw falha('Escreva seu nome e sobrenome.')
+  if (amb.tentativas('nome') >= 40) throw falha('Muitas tentativas erradas. Espere 10 minutos e tente de novo.')
+  const x = acharNome(amb, nome)
+  if (x === 'varios') throw falha('Tem mais de uma pessoa com esse nome. Escreva o nome completo ou entre pelo setor.')
+  if (!x) { amb.errou('nome', 600); throw falha('Não achei esse nome. Escreva como está no cadastro ou peça ao Trade para incluir você.') }
+  if (!x.id.startsWith('p|')) return entrar(amb, { setor: x.id, pin })
+  if (!conferePin(amb, x.id, x.pin, pin)) return { precisaPin: true }
+  return { token: emitir(amb, 'v', x.id, marcaNome(x), SESSAO_VENDEDOR), vendedor: daEquipe(x) }
+}
+/** Falso quando falta digitar o PIN. */
+function conferePin(amb, id, certo, pin) {
+  if (!certo) return true
+  if (!pin) return false
+  const k = 'pin' + id
+  if (amb.tentativas(k) >= 6) throw falha('Muitas tentativas erradas. Espere 15 minutos e tente de novo.')
+  if (String(pin).trim() !== String(certo)) { amb.errou(k, 900); throw falha('PIN não confere.') }
+  return true
+}
+function entrar(amb, { setor, pin, nome }) {
+  if (nome !== undefined) return entrarPorNome(amb, nome, pin)
   if (!chaveCodigo(setor)) throw falha('Digite o código do seu setor.')
   if (amb.tentativas('setor') >= 40) throw falha('Muitas tentativas erradas. Espere 10 minutos e tente de novo.')
   const h = acharSetor(amb, setor)
   if (!h) { amb.errou('setor', 600); throw falha('Não achei esse setor. Confira o código ou fale com o Trade.') }
-  if (h.pin) {
-    if (!pin) return { precisaPin: true }
-    const k = 'pin' + chaveCodigo(h.setor)
-    if (amb.tentativas(k) >= 6) throw falha('Muitas tentativas erradas. Espere 15 minutos e tente de novo.')
-    if (String(pin).trim() !== h.pin) { amb.errou(k, 900); throw falha('PIN não confere.') }
-  }
+  if (!conferePin(amb, chaveCodigo(h.setor), h.pin, pin)) return { precisaPin: true }
   return { token: emitir(amb, 'v', h.setor, marcaSetor(h), SESSAO_VENDEDOR), vendedor: pessoa(h) }
 }
 function admEntrar(amb, { senha }) {
@@ -205,7 +238,8 @@ function pedidos(amb, lista, admin) {
   amb.banco.t('Saidas').forEach((s) => { if (s.pedido) (por[s.pedido] = por[s.pedido] || []).push(s) })
   return lista.map((p) => pedido(amb, p, admin, por[p.numero] || [])).sort((a, b) => b.criadoEm.localeCompare(a.criadoEm))
 }
-const doSetor = (amb, v) => amb.banco.t('Pedidos').filter((p) => chaveCodigo(p.setor) === chaveCodigo(v.setor))
+// quem entra pelo nome não tem setor: os pedidos dele são os que levam o nome dele
+const doSetor = (amb, v) => amb.banco.t('Pedidos').filter((p) => chaveCodigo(p.setor) === chaveCodigo(v.setor) && (v.setor || chaveNome(p.vendedor) === chaveNome(v.nome)))
 
 function criarPedido(amb, d, v) {
   const b = amb.banco, meus = doSetor(amb, v), chave = texto(d.chave, 80)
@@ -215,7 +249,7 @@ function criarPedido(amb, d, v) {
   if (!Array.isArray(d.itens) || !d.itens.length) throw falha('O carrinho está vazio.')
   if (d.itens.length > 80) throw falha('São materiais demais para um pedido só. Divida em dois.')
   const hoje = amb.hoje()
-  if (meus.filter((p) => amb.agora() - Date.parse(p.criado_em) < 864e5).length >= PEDIDOS_POR_DIA) throw falha('Seu setor já fez muitos pedidos hoje. Fale com o Trade.')
+  if (meus.filter((p) => amb.agora() - Date.parse(p.criado_em) < 864e5).length >= PEDIDOS_POR_DIA) throw falha(v.setor ? 'Seu setor já fez muitos pedidos hoje. Fale com o Trade.' : 'Você já fez muitos pedidos hoje. Fale com o Trade.')
 
   const k = chaveCodigo(d.pdvCodigo)
   if (!k) throw falha('Informe o código do PDV.')
@@ -278,7 +312,7 @@ const diaBr = (s) => String(s || '').slice(0, 10).split('-').reverse().join('/')
 /** O email que chega quando entra pedido novo. Tabelas e estilo na linha, que é o que o Outlook entende. */
 function emailDoPedido(p, itens) {
   const linhas = itens.map((i) => ({ nome: i.m.nome, codigo: [i.m.marca, i.m.pier || i.m.sap || i.m.codigo].filter(Boolean).join(', '), qtd: porExtenso({ quantidade: i.quantidade, medida: i.m.medida, por: i.por, embalagem: i.m.embalagem }) }))
-  const dados = [['PDV', `${p.fantasia} (${p.pdv})`], ['Canal', p.canal || 'Não informado'], ['Vendedor', `${p.vendedor}, setor ${p.setor}${p.mesa ? ', ' + p.mesa : ''}`], ['Precisa até', p.precisa_em ? diaBr(p.precisa_em) : 'Não informou'], ...(p.observacao ? [['Observação', p.observacao]] : [])]
+  const dados = [['PDV', `${p.fantasia} (${p.pdv})`], ['Canal', p.canal || 'Não informado'], ['Quem pediu', [p.vendedor, p.setor && 'setor ' + p.setor, p.mesa].filter(Boolean).join(', ')], ['Precisa até', p.precisa_em ? diaBr(p.precisa_em) : 'Não informou'], ...(p.observacao ? [['Observação', p.observacao]] : [])]
   const alertas = [...(p.fora_da_base ? ['Esse PDV não está na base de clientes.'] : []), ...(p.repetido ? [`Esse PDV já tinha recebido ou pedido: ${p.repetido}.`] : [])]
   const cel = 'padding:10px 0;border-bottom:1px solid #dfe6dd;font:15px Arial,sans-serif;color:#17231a;vertical-align:top'
   return {
@@ -352,7 +386,21 @@ function trocarStatus(amb, p, novo, dados) {
 
 function admPedidos(amb) { return pedidos(amb, amb.banco.t('Pedidos'), true) }
 const saida = (s) => ({ id: s.id, pedido: s.pedido, situacao: s.situacao, data: s.data, setor: s.setor, vendedor: s.vendedor, mesa: s.mesa, pdv: s.pdv, fantasia: s.fantasia, cliente: s.cliente, canal: s.canal, codigo: s.codigo, material: s.material, quantidade: s.quantidade, valor: s.valor || 0, criadoEm: s.criado_em, medida: s.medida || undefined, nota: s.nota || undefined, carro: s.carro || undefined, motorista: s.motorista || undefined, pier: s.pier === true })
-function admBase(amb) { return { versao: 4, canais: [...new Set(amb.banco.t('Clientes').map((c) => c.canal).filter(Boolean))].sort(), setores: amb.banco.t('Hierarquia').filter((x) => x.setor).map((h) => ({ setor: h.setor, vendedor: h.vendedor, mesa: h.mesa, pin: !!h.pin, ativo: h.ativo !== false })), clientes: amb.banco.t('Clientes').length, historico: amb.banco.t('Saidas').filter((s) => !s.pedido).length } }
+/** Troca a lista de quem entra pelo nome. PIN que não veio continua o que já era. */
+function admEquipe(amb, d) {
+  const velhos = new Map(amb.banco.t('Equipe').map((x) => [chaveNome(x.nome), x])), vistos = {}
+  if (!Array.isArray(d.equipe) || d.equipe.length > 200) throw falha('Confira a lista de nomes.')
+  amb.banco.trocar('Equipe', d.equipe.map((x) => {
+    const nome = texto(x.nome, 80), k = chaveNome(nome), velho = velhos.get(k), pin = x.pin === undefined ? (velho ? velho.pin : '') : texto(x.pin, 12)
+    if (k.split(' ').length < 2) throw falha('Escreva nome e sobrenome.')
+    if (vistos[k]) throw falha(`${nome} já está na lista.`)
+    if (pin && pin.length < 4) throw falha('O PIN precisa de pelo menos 4 números.')
+    vistos[k] = true
+    return { nome, funcao: texto(x.funcao, 40), pin }
+  }))
+  return admBase(amb)
+}
+function admBase(amb) { return { versao: 4, equipe: amb.banco.t('Equipe').filter((x) => x.nome).map((x) => ({ nome: x.nome, funcao: x.funcao, pin: !!x.pin })), canais: [...new Set(amb.banco.t('Clientes').map((c) => c.canal).filter(Boolean))].sort(), setores: amb.banco.t('Hierarquia').filter((x) => x.setor).map((h) => ({ setor: h.setor, vendedor: h.vendedor, mesa: h.mesa, pin: !!h.pin, ativo: h.ativo !== false })), clientes: amb.banco.t('Clientes').length, historico: amb.banco.t('Saidas').filter((s) => !s.pedido).length } }
 
 function admPedido(amb, d) {
   const b = amb.banco, p = b.t('Pedidos').find((x) => x.numero === d.numero)

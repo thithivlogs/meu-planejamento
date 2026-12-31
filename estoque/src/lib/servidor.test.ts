@@ -272,8 +272,24 @@ describe('controle de saída no servidor do Google', () => {
     expect((await adm.aviso()).ultimo).toMatchObject({ pedido: y.numero, erro: expect.stringContaining('autorizarEmail') }); await expect(adm.aviso({ testar: true })).rejects.toThrow('autorizarEmail')
     expect(JSON.stringify([...g.folhas.values()].map((f) => f.c))).not.toContain('exemplo.com')
   })
+  it('supervisão e gestão pedem com o nome, e só quem está na lista entra', async () => {
+    await expect(api.entrarPorNome('Rita Lopes Prado')).rejects.toThrow('Não achei esse nome'); await expect(api.entrarPorNome('Rita')).rejects.toThrow('nome e sobrenome')
+    await expect(api.admin(s.token).equipe([{ nome: 'Intruso Um' }])).rejects.toThrow('venceu')
+    expect((await adm.equipe([{ nome: 'Rita Lopes Prado', funcao: 'Gestão' }, { nome: 'Caio Prado', funcao: 'Supervisão', pin: '9876' }])).equipe).toEqual([{ nome: 'Rita Lopes Prado', funcao: 'Gestão', pin: false }, { nome: 'Caio Prado', funcao: 'Supervisão', pin: true }])
+    const r = (await api.entrarPorNome('rita PRADO')) as Sessao; expect(r.vendedor).toEqual({ setor: '', nome: 'Rita Lopes Prado', mesa: 'Gestão' })
+    const p = await api.criarPedido(r, novo({ itens: [{ codigo: 'CT-1', quantidade: 1 }] })); expect((await api.meusPedidos(r)).map((x) => x.numero)).toEqual([p.numero]); expect((await api.meusPedidos(s)).some((x) => x.numero === p.numero)).toBe(false)
+    const visto = (await adm.pedidos()).find((x) => x.numero === p.numero)!; expect(visto.vendedor).toEqual({ setor: '', nome: 'Rita Lopes Prado', mesa: 'Gestão' })
+    // recusar com o motivo, e quem pediu lê
+    await adm.pedido({ numero: p.numero, era: 'Recebido', status: 'Recusado', motivo: 'Acabou o material.' }); expect((await api.meusPedidos(r))[0]).toMatchObject({ status: 'Recusado', motivo: 'Acabou o material.' })
+    // PIN continua valendo quando a lista é salva sem ele, e um não vê o pedido do outro
+    await adm.equipe([{ nome: 'Rita Lopes Prado', funcao: 'Gestão' }, { nome: 'Caio Prado', funcao: 'Supervisão' }]); expect(await api.entrarPorNome('Caio Prado')).toEqual({ precisaPin: true }); await expect(api.entrarPorNome('Caio Prado', '1111')).rejects.toThrow('PIN')
+    const c = (await api.entrarPorNome('Caio Prado', '9876')) as Sessao; expect(await api.meusPedidos(c)).toEqual([]); await expect(api.cancelar(c, p.numero)).rejects.toThrow()
+    // vendedor também entra pelo nome, com o PIN do setor
+    expect(((await api.entrarPorNome('Pessoa Um')) as Sessao).vendedor.setor).toBe('0201'); expect(await api.entrarPorNome('Pessoa Dois')).toEqual({ precisaPin: true })
+    await adm.equipe([{ nome: 'Caio Prado' }]); await expect(api.meusPedidos(r)).rejects.toThrow('venceu'); await expect(adm.equipe([{ nome: 'Caio Prado' }, { nome: 'caio prado' }])).rejects.toThrow('já está')
+  })
   it('planilha antiga ganha as colunas novas sozinha', async () => {
-    const m = g.folhas.get('Materiais'); m.c = m.c.map((l: unknown[]) => l.slice(0, -6)); g.props.delete('ABAS')
-    await api.catalogo(s); expect(g.folhas.get('Materiais').c[0].slice(-6)).toEqual(["medida", "canais", "pier", "sap", "caixa", "embalagem"])
+    const m = g.folhas.get('Materiais'); m.c = m.c.map((l: unknown[]) => l.slice(0, -6)); g.props.delete('ABAS'); g.folhas.delete('Equipe')
+    await api.catalogo(s); expect(g.folhas.get('Equipe').c[0]).toEqual(['nome', 'funcao', 'pin']); expect(g.folhas.get('Materiais').c[0].slice(-6)).toEqual(["medida", "canais", "pier", "sap", "caixa", "embalagem"])
   })
 })

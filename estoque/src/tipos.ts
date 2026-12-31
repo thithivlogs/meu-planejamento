@@ -53,6 +53,7 @@ export interface Ficha extends Dados {
   ativo: boolean
 }
 
+/** Quem entra pelo nome vem com o setor vazio e a função em `mesa`. */
 export interface Vendedor { setor: string; nome: string; mesa: string }
 export interface Sessao { token: string; vendedor: Vendedor }
 
@@ -93,6 +94,6 @@ export interface ClienteAdmin extends Cliente { setor: string; vendedor: string 
 /** Aviso de pedido novo por email. */
 export interface Aviso { para: string[]; ligado: boolean; ultimo: { quando?: string; pedido?: string; erro?: string } }
 /** `versao` só vem do servidor novo. */
-export interface Base { versao?: number; canais?: string[]; setores: { setor: string; vendedor: string; mesa: string; pin: boolean; ativo: boolean }[]; clientes: number; historico: number }
+export interface Base { versao?: number; equipe?: { nome: string; funcao: string; pin: boolean }[]; canais?: string[]; setores: { setor: string; vendedor: string; mesa: string; pin: boolean; ativo: boolean }[]; clientes: number; historico: number }
 
 export type Falta = { codigo: string; nome: string; disponivel?: number }

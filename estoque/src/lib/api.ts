@@ -30,6 +30,7 @@ export function criarApi(enviar: Enviar) {
   }
   return {
     entrar: (setor: string, pin?: string) => pedir<Sessao | { precisaPin: true }>('entrar', { setor, pin }),
+    entrarPorNome: (nome: string, pin?: string) => pedir<Sessao | { precisaPin: true }>('entrar', { nome, pin }),
     catalogo: (s: Sessao) => pedir<{ vendedor: Vendedor; materiais: Material[] }>('catalogo', undefined, s.token),
     fotos: (token: string, codigos: string[], tam: 'p' | 'g', admin = false) => pedir<Record<string, string>>(admin ? 'adm.fotos' : 'fotos', { codigos, tam }, token),
     carteira: (s: Sessao) => pedir<Cliente[]>('carteira', undefined, s.token),
@@ -49,6 +50,7 @@ export function criarApi(enviar: Enviar) {
       saida: (m: MudancaSaida) => pedir<Saida[]>('adm.saida', m, token),
       pdv: (codigo: string) => pedir<ClienteAdmin | null>('adm.pdv', { codigo }, token),
       aviso: (m: { para?: string[]; ligado?: boolean; testar?: boolean } = {}) => pedir<Aviso>('adm.aviso', m, token),
+      equipe: (equipe: { nome: string; funcao?: string; pin?: string }[]) => pedir<Base>('adm.equipe', { equipe }, token),
       material: (f: FichaNova) => pedir<Ficha[]>('adm.material', f, token),
       importar: (tipo: TipoPlanilha, linhas: Record<string, string | number>[]) => pedir<{ gravadas: number; novos?: number; faltou?: string[] }>('adm.importar', { tipo, linhas }, token),
     }),

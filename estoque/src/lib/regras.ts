@@ -24,6 +24,8 @@ export function encaixar(m: Material, qtd: number) {
   return Math.max(0, Math.min(maximo(m), Math.ceil(qtd / m.multiplo) * m.multiplo))
 }
 
+/** De onde a pessoa é: o setor, ou a função de quem entra pelo nome. */
+export const deOnde = (v: { setor: string; mesa: string }) => (v.setor ? `Setor ${v.setor}` : v.mesa || 'Equipe')
 /** Dá para escolher entre unidade e caixa? */
 export const temCaixa = (m: Material) => (m.caixa ?? 0) > 1
 /** Nome da embalagem em minúsculas: caixa ou pacote. */

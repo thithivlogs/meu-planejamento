@@ -21,6 +21,10 @@ A senha do administrador é criada pelo menu da planilha e só um resumo dela fi
 ## Acesso
 
 - O vendedor entra com o código do setor. O código não é segredo: quem souber o de outro setor entra como ele. Para fechar isso, preencha a coluna `pin` na aba Hierarquia, por setor.
+- Supervisão, gestão e Trade entram pelo nome. Só entra quem está em **Planilhas > Quem entra pelo nome** (aba Equipe), com PIN opcional. O vendedor também pode usar o nome da hierarquia.
+- **Aviso por email**: sai do Gmail dono da planilha quando entra pedido novo (Pedidos > sino). Os endereços ficam nos segredos do Apps Script. Limite do Google: 100 destinatários por dia. Se o email falhar, o pedido continua valendo e a tela mostra o motivo. Rode `autorizarEmail` no editor antes de implantar.
+- **Unidade ou caixa**: ao dizer quantas unidades vêm em cada caixa (Materiais > Preencher), estoque, limites, regras e pedidos daquele material passam para unidades, e o valor é dividido. A planilha do estoque pode continuar vindo em caixas.
+- Recusar ou cancelar um pedido exige motivo, que aparece para quem pediu.
 - Trocar o vendedor ou o PIN de um setor derruba quem estava dentro. Trocar a senha derruba o administrador.
 - Valor dos materiais e quantidade oculta nunca vão para o vendedor. Um código de PDV exato mostra o cadastro e o que ele já recebeu; a busca por nome só acha clientes do próprio setor.
 - Um acesso por vez no aparelho: entrar com o setor apaga o acesso de administrador, e com um setor aberto a rota `#admin` volta para o catálogo.
