@@ -1,8 +1,11 @@
-import { Download, FileSpreadsheet, Upload } from 'lucide-react'
+import { Download, FileSpreadsheet, Upload, Users } from 'lucide-react'
+import { AnimatePresence } from 'motion/react'
 import { useMemo, useRef, useState } from 'react'
 import type { ApiAdmin, TipoPlanilha } from '../../lib/api'
 import { baixarExcel, CAMPOS, converter, dataDe, lerArquivo, lerTexto, mapear, type Aba, type Celula } from '../../lib/excel'
 import { useLoja } from '../../lib/loja'
+import { ir } from '../../lib/rota'
+import { Equipe } from './Equipe'
 import { BotaoProgresso } from '../../pecas/BotaoProgresso'
 import type { Base, Ficha, Saida } from '../../tipos'
 
@@ -16,7 +19,7 @@ const TIPOS: Record<TipoPlanilha, { nome: string; explica: string; aviso: string
 const mostrar = (v: Celula) => (v instanceof Date ? v.toLocaleDateString('pt-BR', { timeZone: 'UTC' }) : String(v ?? ''))
 const nTexto = (n: number, um: string, mais: string) => `${n.toLocaleString('pt-BR')} ${n === 1 ? um : mais}`
 
-export function Planilhas({ api, base, fichas, saidas, buscar }: { api: ApiAdmin; base: Base | null; fichas: Ficha[] | null; saidas: Saida[] | null; buscar: () => Promise<void> }) {
+export function Planilhas({ rota, api, base, trocarBase, fichas, saidas, buscar }: { rota: string; trocarBase: (b: Base) => void; api: ApiAdmin; base: Base | null; fichas: Ficha[] | null; saidas: Saida[] | null; buscar: () => Promise<void> }) {
   const [tipo, setTipo] = useState<TipoPlanilha | null>(null)
   const tem: Record<TipoPlanilha, string> = {
     hierarquia: base ? nTexto(base.setores.length, 'setor', 'setores') : '', clientes: base ? nTexto(base.clientes, 'cliente', 'clientes') : '',
@@ -27,6 +30,11 @@ export function Planilhas({ api, base, fichas, saidas, buscar }: { api: ApiAdmin
   return (
     <>
       <h1 className="text-[38px] font-extrabold md:text-[56px]">Planilhas</h1>
+      {base?.equipe && <section className="mt-5 flex flex-wrap items-center justify-between gap-4 rounded-[24px] bg-superficie p-5 md:p-7" style={{ boxShadow: 'var(--sombra)' }}>
+        <div className="flex min-w-0 flex-1 basis-72 gap-4"><Users aria-hidden size={26} className="mt-0.5 shrink-0 text-marca" /><div><h2 className="text-[26px]">Quem entra pelo nome</h2><p className="mt-1 text-suave">Supervisão, gestão e Trade fazem pedido sem setor. {base.equipe.length ? `Hoje: ${nTexto(base.equipe.length, 'pessoa', 'pessoas')}.` : 'Ainda não tem ninguém.'}</p></div></div>
+        <button type="button" className="btn btn-quieto" onClick={() => ir('admin-equipe')}>{base.equipe.length ? 'Ver a lista' : 'Incluir pessoas'}</button>
+      </section>}
+      <AnimatePresence>{rota === 'admin-equipe' && base?.equipe && <Equipe equipe={base.equipe} api={api} mudou={trocarBase} />}</AnimatePresence>
       <Baixar fichas={fichas} saidas={saidas} />
       <h2 className="mb-1 mt-10 text-[28px]">Enviar</h2>
       <p className="mb-4 text-suave">Aceita .xlsx, .csv ou as células copiadas do Excel. Você confere tudo antes de gravar.</p>

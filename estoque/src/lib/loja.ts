@@ -5,13 +5,14 @@ import { api, ErroApi, recado } from './api'
 import { buscarFotos } from './fotos'
 import { apagar, gravar, ler } from './memoria'
 import { poucoMovimento } from './movimento'
-import { encaixar } from './regras'
+import { deCaixaEmCaixa, encaixar, temCaixa } from './regras'
 
 export type Ordem = 'destaque' | 'nome' | 'saldo'
 export interface Filtros { busca: string; marca: string; categoria: string; campanha: string; ordem: Ordem }
 export const SEM_FILTROS: Filtros = { busca: '', marca: '', categoria: '', campanha: '', ordem: 'destaque' }
 
-type Item = { codigo: string; quantidade: number }
+/** A quantidade é sempre em unidades. `emCaixa` só diz como a pessoa quis pedir. */
+export type Item = { codigo: string; quantidade: number; emCaixa?: boolean }
 interface Carrinho { chave: string; itens: Item[] }
 interface Aviso { id: number; texto: string; acao?: { rotulo: string; fazer: () => void } }
 
@@ -34,7 +35,7 @@ interface Loja {
   tratar(e: unknown, padrao?: string): string
   carregar(): Promise<void>
   /** Define a quantidade já encaixada nas regras. Zero remove. */
-  definir(codigo: string, qtd: number): void
+  definir(codigo: string, qtd: number, emCaixa?: boolean): void
   trocarItens(itens: Item[]): void
   filtrar(f: Partial<Filtros>): void
   alternarCompacto(): void
@@ -79,7 +80,11 @@ export const useLoja = create<Loja>((set, get) => ({
     try {
       const { vendedor, materiais } = await api.catalogo(sessao)
       if (get().sessao?.token !== sessao.token) return
+      const antes = get().materiais
       gravar('catalogo', materiais); set({ materiais })
+      // o que estava no carrinho em caixas continua valendo as mesmas caixas depois que o Trade passa o material para unidades
+      const eraCaixa = (i: Item) => { const x = materiais.find((y) => y.codigo === i.codigo), a = antes?.find((y) => y.codigo === i.codigo); return x && a && temCaixa(x) && !a.caixa && a.medida && a.medida !== 'Unidade' ? x.caixa! : 0 }
+      if (get().carrinho.itens.some(eraCaixa)) get().trocarItens(get().carrinho.itens.map((i) => { const n = eraCaixa(i); return n ? { ...i, quantidade: i.quantidade * n, emCaixa: true } : i }))
       // o que foi ocultado sai também do carrinho, senão o envio trava num item que a pessoa não vê
       const itens = get().carrinho.itens, ficam = itens.filter((i) => materiais.some((x) => x.codigo === i.codigo)), fora = itens.length - ficam.length
       if (fora) { get().trocarItens(ficam); get().avisar(fora === 1 ? 'Um material não está mais disponível e saiu do seu pedido.' : `${fora} materiais não estão mais disponíveis e saíram do seu pedido.`) }
@@ -91,15 +96,15 @@ export const useLoja = create<Loja>((set, get) => ({
     }
   },
 
-  definir(codigo, qtd) {
+  definir(codigo, qtd, medida) {
     const m = get().materiais?.find((x) => x.codigo === codigo)
-    const q = m ? encaixar(m, qtd) : 0
-    const itens = get().carrinho.itens
-    const existe = itens.some((i) => i.codigo === codigo)
+    const itens = get().carrinho.itens, velho = itens.find((i) => i.codigo === codigo), existe = !!velho
+    const emCaixa = !!m && temCaixa(m) && (medida ?? !!velho?.emCaixa)
+    const q = m ? encaixar(deCaixaEmCaixa(m, emCaixa), qtd) : 0
     get().trocarItens(
       q === 0 ? itens.filter((i) => i.codigo !== codigo)
-        : existe ? itens.map((i) => (i.codigo === codigo ? { ...i, quantidade: q } : i))
-          : [...itens, { codigo, quantidade: q }],
+        : existe ? itens.map((i) => (i.codigo === codigo ? { codigo, quantidade: q, emCaixa } : i))
+          : [...itens, { codigo, quantidade: q, emCaixa }],
     )
   },
   // Carrinho diferente é outro pedido, então ganha outra chave. Reenviar o mesmo carrinho mantém a chave.
@@ -123,4 +128,5 @@ export const useLoja = create<Loja>((set, get) => ({
   fecharAviso: (id) => set((e) => (id && e.aviso?.id !== id ? e : { aviso: null })),
 }))
 
+export const useEmCaixa = (codigo: string) => useLoja((e) => !!e.carrinho.itens.find((i) => i.codigo === codigo)?.emCaixa)
 export const useQtd = (codigo: string) => useLoja((e) => e.carrinho.itens.find((i) => i.codigo === codigo)?.quantidade ?? 0)

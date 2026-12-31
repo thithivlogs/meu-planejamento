@@ -37,13 +37,14 @@ class Folha {
 }
 
 export function google() {
-  const folhas = new Map(), props = new Map(), cache = new Map(), estado = { travas: 0, ocupada: false, resposta: '', avisos: [] }
+  const folhas = new Map(), props = new Map(), cache = new Map(), estado = { travas: 0, ocupada: false, resposta: '', avisos: [], emails: [], semEmail: '' }
   const ss = { getSheetByName: (n) => folhas.get(n) ?? null, insertSheet: (n) => { const f = new Folha(n); folhas.set(n, f); return f }, toast() {} }
   const ui = { ButtonSet: { OK_CANCEL: 1 }, Button: { OK: 1 }, prompt: () => ({ getSelectedButton: () => 1, getResponseText: () => estado.resposta }), alert: (t) => estado.avisos.push(t) }
   const mundo = {
     SpreadsheetApp: { getActiveSpreadsheet: () => ss, flush() {}, getUi: () => ui },
     PropertiesService: { getScriptProperties: () => ({ getProperty: (k) => props.get(k) ?? null, setProperty: (k, v) => props.set(k, v) }) },
     CacheService: { getScriptCache: () => ({ get: (k) => { const x = cache.get(k); return x && x.fim > Date.now() ? x.v : null }, put: (k, v, s) => cache.set(k, { v, fim: Date.now() + s * 1000 }) }) },
+    MailApp: { getRemainingDailyQuota: () => 100, sendEmail: (m) => { if (estado.semEmail) throw new Error(estado.semEmail); if (estado.travas) throw new Error('mandou email com a fila presa'); estado.emails.push(m) } },
     LockService: { getScriptLock: () => ({ tryLock: () => { if (estado.ocupada) return false; estado.travas++; return true }, releaseLock: () => { estado.travas-- } }) },
     ContentService: { MimeType: { JSON: 'json' }, createTextOutput: (t) => ({ t, setMimeType() { return this } }) },
     Utilities: {
@@ -54,6 +55,6 @@ export function google() {
     },
     console: { error: (e) => estado.avisos.push(e) },
   }
-  const gs = new Function(...Object.keys(mundo), `${montar()}\nreturn { doPost, doGet, prepararPlanilha, definirSenha, onOpen }`)(...Object.values(mundo))
+  const gs = new Function(...Object.keys(mundo), `${montar()}\nreturn { doPost, doGet, prepararPlanilha, definirSenha, onOpen, autorizarEmail }`)(...Object.values(mundo))
   return { ...gs, folhas, props, estado, enviar: async (req) => JSON.parse(gs.doPost({ postData: { contents: JSON.stringify(req) } }).t), senha: (s) => { estado.resposta = s; gs.definirSenha() } }
 }

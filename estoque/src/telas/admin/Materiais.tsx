@@ -15,6 +15,7 @@ import { Menu } from '../../pecas/Menu'
 import { abrirFoto, Recorte, type Recortavel } from '../../pecas/Recorte'
 import type { Ficha } from '../../tipos'
 import { Saldo } from '../Cartao'
+import { Caixas, semConta } from './Caixas'
 
 /** O que o vendedor enxerga de fato: ligado e com estoque para pelo menos um pedido. */
 const aVista = (f: Ficha) => f.ativo && livre(f) >= f.multiplo
@@ -22,7 +23,7 @@ type Salvar = (x: FichaNova) => Promise<string>
 type Mudar = (codigos: string[], x: Mudanca) => Promise<boolean>
 
 /** Materiais: estoque, valor, quantidade visível e foto de cada um. */
-export function Materiais({ rota, camada, api, fichas, canais, trocar: setFichas }: { canais?: string[]; rota: string; camada: boolean; api: ApiAdmin; fichas: Ficha[] | null; trocar: (f: Ficha[]) => void }) {
+export function Materiais({ rota, camada, api, fichas, canais, temCaixas, trocar: setFichas }: { /** O servidor já sabe trabalhar com unidade e caixa. */ temCaixas: boolean; canais?: string[]; rota: string; camada: boolean; api: ApiAdmin; fichas: Ficha[] | null; trocar: (f: Ficha[]) => void }) {
   const [busca, setBusca] = useState(''), [ver, setVer] = useState('')
   const avisar = useLoja((e) => e.avisar), carregar = useLoja((e) => e.carregar), tratar = useLoja((e) => e.tratar)
 
@@ -47,6 +48,7 @@ export function Materiais({ rota, camada, api, fichas, canais, trocar: setFichas
     } catch (e) { return tratar(e) }
   }
   const aberta = rota.startsWith('admin-m-') ? fichas?.find((f) => f.codigo === rota.slice(8)) : undefined
+  const faltaConta = fichas?.filter(semConta).length ?? 0
   const ocultos = fichas?.filter((f) => !aVista(f)).length ?? 0
   const quantos = (n: number) => `${n} ${n === 1 ? 'material' : 'materiais'}`
   // vale para o que está na tela: dá para buscar uma marca e mexer só nela
@@ -72,6 +74,7 @@ export function Materiais({ rota, camada, api, fichas, canais, trocar: setFichas
             </div>
           </div>
 
+          {temCaixas && !!faltaConta && <div className="mt-3 flex flex-wrap items-center justify-between gap-x-4 gap-y-2 rounded-2xl bg-superficie p-4"><p className="min-w-0 flex-1 basis-64 text-[15px]"><strong>{faltaConta === 1 ? '1 material ainda sai' : `${faltaConta} materiais ainda saem`} só por caixa ou pacote.</strong> Diga quantas unidades vêm em cada um para o vendedor poder pedir por unidade.</p><button type="button" className="btn btn-quieto" onClick={() => ir('admin-caixas')}>Preencher</button></div>}
           <p className="mt-2 max-w-[60ch] text-[15px] text-suave">Ligue Material para o vendedor ver. Ligue Quantidade para ele ver também quantos tem. Sem estoque, não aparece.</p>
           <div className="mb-1 mt-1 flex flex-wrap items-center justify-between gap-x-4">
             <p role="status" className="num text-[15px] text-suave">{fichas && `${lista.length} ${lista.length === 1 ? 'material' : 'materiais'}`}</p>
@@ -85,7 +88,7 @@ export function Materiais({ rota, camada, api, fichas, canais, trocar: setFichas
               : lista.length === 0 ? <p className="py-14 text-center text-suave">Nenhum material encontrado.</p>
                 : <ul>{lista.map((f) => <Linha key={f.codigo} f={f} mudar={mudar} />)}</ul>}
       </div>
-      <AnimatePresence>{rota === 'admin-m-novo' ? <Painel key="novo" titulo="Novo material" fechar={() => voltar('admin-materiais')}><Dados salvar={salvar} /></Painel> : aberta && <Editor key={aberta.codigo} f={aberta} fichas={fichas!} canais={canais} mudar={mudar} salvar={salvar} />}</AnimatePresence>
+      <AnimatePresence>{rota === 'admin-m-novo' ? <Painel key="novo" titulo="Novo material" fechar={() => voltar('admin-materiais')}><Dados temCaixas={temCaixas} salvar={salvar} /></Painel> : rota === 'admin-caixas' && fichas && temCaixas ? <Caixas key="caixas" fichas={fichas} api={api} trocar={setFichas} /> : aberta && <Editor temCaixas={temCaixas} key={aberta.codigo} f={aberta} fichas={fichas!} canais={canais} mudar={mudar} salvar={salvar} />}</AnimatePresence>
     </>
   )
 }
@@ -117,7 +120,7 @@ function Linha({ f, mudar }: { f: Ficha; mudar: Mudar }) {
   )
 }
 
-function Editor({ f, fichas, canais, mudar, salvar: salvarDados }: { fichas: Ficha[]; canais?: string[]; f: Ficha; mudar: Mudar; salvar: Salvar }) {
+function Editor({ temCaixas, f, fichas, canais, mudar, salvar: salvarDados }: { temCaixas: boolean; fichas: Ficha[]; canais?: string[]; f: Ficha; mudar: Mudar; salvar: Salvar }) {
   const [nova, setNova] = useState<Awaited<ReturnType<typeof abrirFoto>> | null>(null)
   const [erro, setErro] = useState(''), [estado, setEstado] = useState<'livre' | 'indo' | 'pronto'>('livre')
   const galeria = useRef<HTMLInputElement>(null), camera = useRef<HTMLInputElement>(null), recorte = useRef<Recortavel>(null)
@@ -163,7 +166,7 @@ function Editor({ f, fichas, canais, mudar, salvar: salvarDados }: { fichas: Fic
               <div className="flex min-h-[49px] items-baseline justify-between py-2.5"><dt className="text-suave">O vendedor vê</dt><dd>{!f.ativo ? <span className="text-suave">Nada, está oculto</span> : visto.situacao === 'acabou' ? <span className="text-suave">Nada, sem estoque</span> : <Saldo x={visto} />}</dd></div>
             </dl>
           </div>
-          <div className="mt-4 border-t border-linha pt-5"><Dados key={JSON.stringify([f.saldos, f.nome])} f={f} salvar={salvarDados} /></div>
+          <div className="mt-4 border-t border-linha pt-5"><Dados temCaixas={temCaixas} key={JSON.stringify([f.saldos, f.nome, f.caixa, f.custo])} f={f} salvar={salvarDados} /></div>
           {canais && <Canais key={JSON.stringify(f.canais)} f={f} fichas={fichas} canais={canais} mudar={mudar} />}
         </>
       )}
@@ -173,27 +176,29 @@ function Editor({ f, fichas, canais, mudar, salvar: salvarDados }: { fichas: Fic
 }
 
 /** Cadastro e contagem. A quantidade é a que existe de verdade no depósito, contando o que está reservado. */
-function Dados({ f, salvar }: { f?: Ficha; salvar: Salvar }) {
+function Dados({ f, temCaixas, salvar }: { temCaixas: boolean; f?: Ficha; salvar: Salvar }) {
   const v = (n?: number) => (n ? String(n).replace('.', ',') : '')
-  const [d, setD] = useState({ nome: f?.nome ?? '', marca: f?.marca ?? '', categoria: f?.categoria ?? '', dimensoes: f?.dimensoes ?? '', medida: f?.medida ?? 'Unidade', pier: f?.pier ?? '', sap: f?.sap ?? '', observacoes: f?.observacoes ?? '', custo: v(f?.custo), minimo: v(f?.minimo), limite: v(f?.limite) })
+  const [d, setD] = useState({ nome: f?.nome ?? '', marca: f?.marca ?? '', categoria: f?.categoria ?? '', dimensoes: f?.dimensoes ?? '', medida: f?.medida ?? 'Unidade', pier: f?.pier ?? '', sap: f?.sap ?? '', observacoes: f?.observacoes ?? '', custo: v(f?.custo), minimo: v(f?.minimo), limite: v(f?.limite), caixa: (f?.caixa ?? 0) > 1 ? String(f!.caixa) : '' })
   const [saldos, setSaldos] = useState(() => (f?.saldos.length ? f.saldos : [{ campanha: 'Geral', total: 0, reservado: 0 }]).map((s) => ({ ...s, texto: f ? String(s.total) : '' })))
   const [motivo, setMotivo] = useState(''), [erro, setErro] = useState(''), [indo, setIndo] = useState(false)
   const contou = saldos.some((s) => numero(s.texto || '0') !== s.total), id = useId()
+  const emb = (f?.caixa ? f.embalagem : d.medida !== 'Unidade' ? d.medida : f?.embalagem) ?? 'Caixa', virou = !!f?.caixa, vaiVirar = !virou && d.medida !== 'Unidade' && numero(d.caixa || '0') > 0
   const campo = (k: keyof typeof d, nome: string, mais: React.InputHTMLAttributes<HTMLInputElement> = {}) => <div><label className="rotulo" htmlFor={id + k}>{nome}</label><input id={id + k} className="campo" autoComplete="off" value={d[k]} onChange={(e) => setD({ ...d, [k]: e.target.value })} {...mais} /></div>
   async function enviar(e: FormEvent) {
     e.preventDefault()
     if (indo) return
     const n = (t: string) => numero(t || '0')
-    if ([d.custo, d.minimo, d.limite, ...saldos.map((s) => s.texto)].some((t) => !(n(t) >= 0))) return setErro('Confira os números: só dá para usar algarismos.')
+    if ([d.custo, d.minimo, d.limite, d.caixa, ...saldos.map((s) => s.texto)].some((t) => !(n(t) >= 0))) return setErro('Confira os números: só dá para usar algarismos.')
     setErro(''); setIndo(true)
-    setErro(await salvar({ codigo: f?.codigo, ...d, custo: n(d.custo), minimo: n(d.minimo), limite: n(d.limite), ...(contou && { saldos: saldos.filter((s) => n(s.texto) !== s.total).map((s) => ({ campanha: s.campanha, total: n(s.texto) })), motivo }) }))
+    setErro(await salvar({ codigo: f?.codigo, ...d, caixa: temCaixas ? n(d.caixa) : undefined, custo: n(d.custo), minimo: n(d.minimo), limite: n(d.limite), ...(contou && { saldos: saldos.filter((s) => n(s.texto) !== s.total).map((s) => ({ campanha: s.campanha, total: n(s.texto) })), motivo }) }))
     setIndo(false)
   }
   return (
     <form className="space-y-4" onSubmit={enviar} noValidate>
       <h3 className="text-xl">Dados e estoque</h3>
       {campo('nome', 'Nome', { required: true, maxLength: 120 })}
-      <div className="grid grid-cols-2 gap-3">{campo('pier', 'Código Pier', { maxLength: 30 })}{campo('sap', 'Código SAP', { maxLength: 30 })}{campo('marca', 'Marca')}{campo('categoria', 'Categoria')}{campo('dimensoes', 'Medidas')}<div><label className="rotulo" htmlFor={id + 'medida'}>Contado em</label><select id={id + 'medida'} className="campo !px-3" value={d.medida} onChange={(e) => setD({ ...d, medida: e.target.value })}>{['Unidade', 'Caixa', 'Pacote'].map((x) => <option key={x}>{x}</option>)}</select></div>{campo('custo', 'Valor unitário (R$)', { inputMode: 'decimal' })}</div>
+      <div className="grid grid-cols-2 gap-3">{campo('pier', 'Código Pier', { maxLength: 30 })}{campo('sap', 'Código SAP', { maxLength: 30 })}{campo('marca', 'Marca')}{campo('categoria', 'Categoria')}{campo('dimensoes', 'Medidas')}{virou ? null : <div><label className="rotulo" htmlFor={id + 'medida'}>Contado em</label><select id={id + 'medida'} className="campo !px-3" value={d.medida} onChange={(e) => setD({ ...d, medida: e.target.value })}>{['Unidade', 'Caixa', 'Pacote'].map((x) => <option key={x}>{x}</option>)}</select></div>}{temCaixas && campo('caixa', `Unidades por ${emb.toLowerCase()}`, { inputMode: 'numeric', placeholder: 'Ex.: 12', maxLength: 4 })}{campo('custo', 'Valor unitário (R$)', { inputMode: 'decimal' })}</div>
+      {temCaixas && (virou ? <p className="text-[15px] text-suave">O estoque deste material é em unidades. Se corrigir quantas vêm na {emb.toLowerCase()}, confira o total também: ele não muda sozinho.</p> : vaiVirar && <p role="status" className="rounded-xl bg-alta p-3.5 text-[15px]">Ao salvar, o estoque passa para unidades: {saldos.map((s) => `${s.texto || 0} vira ${((numero(s.texto || '0') || 0) * numero(d.caixa)).toLocaleString('pt-BR')}`).join(', ')}. Valor, mínimo e limite acompanham.</p>)}
       <fieldset className="grid grid-cols-2 gap-3">
         <legend className="so-leitor">Quantidade contada</legend>
         {saldos.map((s, i) => <div key={s.campanha}><label className="rotulo truncate" htmlFor={`${id}s${i}`}>{saldos.length > 1 || s.campanha !== 'Geral' ? `Total, ${s.campanha}` : 'Total no estoque'}</label><input id={`${id}s${i}`} className="campo num" inputMode="numeric" value={s.texto} onChange={(e) => setSaldos(saldos.map((x, j) => (j === i ? { ...x, texto: e.target.value } : x)))} />{s.reservado > 0 && <p className="num mt-1 text-sm text-suave">{s.reservado} em pedidos abertos</p>}</div>)}

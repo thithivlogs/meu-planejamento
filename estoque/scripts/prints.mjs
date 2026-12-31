@@ -87,7 +87,7 @@ async function rodar({ nome, w, h, tema, dpr = 1 }) {
     await passo('saldo mudou', async () => {
       await p.evaluate(() => { location.hash = 'inicio' }); await p.waitForSelector('.cartao'); await p.waitForTimeout(700)
       await p.click('[aria-label="Adicionar Ombrelone 2 m"]')
-      await p.evaluate(() => { const b = JSON.parse(localStorage['estoque:demo5']); b.Estoque.filter((x) => x.codigo === 'OB-6001').forEach((x) => { x.reservado = x.total }); localStorage['estoque:demo5'] = JSON.stringify(b); location.hash = 'finalizar' })
+      await p.evaluate(() => { const b = JSON.parse(localStorage['estoque:demo6']); b.Estoque.filter((x) => x.codigo === 'OB-6001').forEach((x) => { x.reservado = x.total }); localStorage['estoque:demo6'] = JSON.stringify(b); location.hash = 'finalizar' })
       await p.fill('#cc', '10422'); await p.waitForSelector('text=Porto Bebidas'); await p.click('text=Enviar pedido'); await p.waitForSelector('text=Não há saldo'); await p.locator('[role=alert]').scrollIntoViewIfNeeded(); await foto('14-saldo-mudou')
       await p.evaluate(() => { location.hash = 'inicio' }); await p.waitForSelector('.cartao'); await p.click('[aria-label="Ver lista compacta"]'); await foto('15-compacto')
       await p.click('[aria-label*="Abrir opções"]:visible'); await foto('16-pessoa')

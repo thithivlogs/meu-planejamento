@@ -1,6 +1,7 @@
 import { Check } from 'lucide-react'
 import * as m from 'motion/react-m'
 import { useEffect, useState } from 'react'
+import { porExtenso } from '../lib/regras'
 import { api } from '../lib/api'
 import { useLoja } from '../lib/loja'
 import { suave, tela } from '../lib/movimento'
@@ -47,9 +48,9 @@ function Cartao({ p, mudou }: { p: Pedido; mudou: (p: Pedido) => void }) {
         <p className="text-[15px] text-suave">{data(p.criadoEm)}, {p.pdv.fantasia}</p>
       </div>
       {(p.saidaEm || p.precisaEm) && <p className="text-[15px] text-suave">{p.saidaEm ? <strong className="text-tinta">{p.status === 'Entregue' ? 'Saiu' : 'Sai'} em {data(p.saidaEm)}</strong> : `Precisa até ${data(p.precisaEm!)}`}</p>}
-      {parou ? <div className={`mt-3 rounded-xl p-3.5 ${p.status === 'Recusado' ? 'bg-erro-fundo' : 'bg-alta'}`}><p className={`font-bold ${p.status === 'Recusado' ? 'text-erro' : ''}`}>{p.status}</p>{p.motivo && <p className="text-[15px]">{p.motivo}</p>}</div> : <Linha status={p.status} />}
+      {parou ? <div className={`mt-3 rounded-xl p-3.5 ${p.status === 'Recusado' ? 'bg-erro-fundo' : 'bg-alta'}`}><p className={`font-bold ${p.status === 'Recusado' ? 'text-erro' : ''}`}>{p.status === 'Recusado' ? 'O Trade não pôde atender' : p.status}</p>{p.motivo && <p className="break-words text-[15px]"><strong>Motivo:</strong> {p.motivo}</p>}</div> : <Linha status={p.status} />}
       <ul className="mt-4 border-t border-linha">
-        {p.itens.filter((i) => i.quantidade > 0).map((i) => <li key={i.id} className="flex items-center gap-3 border-b border-linha py-2"><Miniatura m={i} className="h-[60px] w-12" /><span className="min-w-0 flex-1 text-[15px] leading-snug">{i.nome}</span><strong className="num">{i.quantidade}</strong></li>)}
+        {p.itens.filter((i) => i.quantidade > 0).map((i) => <li key={i.id} className="flex items-center gap-3 border-b border-linha py-2"><Miniatura m={i} className="h-[60px] w-12" /><span className="min-w-0 flex-1 text-[15px] leading-snug">{i.nome}</span><strong className="num max-w-[42%] text-right text-[15px] leading-snug">{porExtenso(i)}</strong></li>)}
       </ul>
       {p.observacao && <p className="mt-3 break-words text-[15px] text-suave">{p.observacao}</p>}
       {p.status === 'Recebido' && <div className="mt-4 flex flex-wrap items-center justify-end gap-3"><p className="text-[15px] text-suave">Mudou de ideia?</p><Segurar fazer={cancelar} disabled={indo}>{indo ? 'Cancelando' : 'Segure para cancelar'}</Segurar></div>}
