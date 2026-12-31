@@ -2,9 +2,9 @@ import { Plus } from 'lucide-react'
 import { AnimatePresence } from 'motion/react'
 import * as m from 'motion/react-m'
 import { memo, useRef, type Ref } from 'react'
-import { useLoja, useQtd } from '../lib/loja'
+import { useEmCaixa, useLoja, useQtd } from '../lib/loja'
 import { elastica, inclinar, micro, mola, suave, voarParaCarrinho } from '../lib/movimento'
-import { maximo, selo } from '../lib/regras'
+import { deCaixaEmCaixa, maximo, selo } from '../lib/regras'
 import { ir } from '../lib/rota'
 import { Foto, foto } from '../pecas/Foto'
 import { Quantidade } from '../pecas/Quantidade'
@@ -17,11 +17,11 @@ export const Selo = ({ m: x, className = '' }: { m: Material; className?: string
 
 /** Um toque no + coloca 1. Depois ele se abre em − número +, sem sair do catálogo. */
 function Somar({ x, fotoRef }: { x: Material; fotoRef: React.RefObject<HTMLElement | null> }) {
-  const qtd = useQtd(x.codigo), definir = useLoja((e) => e.definir), passou = qtd > maximo(x)
+  const qtd = useQtd(x.codigo), emCaixa = useEmCaixa(x.codigo), definir = useLoja((e) => e.definir), passou = qtd > maximo(x)
   return (
     <AnimatePresence mode="popLayout" initial={false}>
       {qtd && !passou ? (
-        <m.div key="qtd" className="origin-right" initial={{ scaleX: 0.35, opacity: 0 }} animate={{ scaleX: 1, opacity: 1 }} exit={{ scaleX: 0.35, opacity: 0 }} transition={elastica}><Quantidade m={x} valor={qtd} minimo={0} noCard mudar={(q) => definir(x.codigo, q)} /></m.div>
+        <m.div key="qtd" className="origin-right" initial={{ scaleX: 0.35, opacity: 0 }} animate={{ scaleX: 1, opacity: 1 }} exit={{ scaleX: 0.35, opacity: 0 }} transition={elastica}><Quantidade m={deCaixaEmCaixa(x, emCaixa)} valor={qtd} minimo={0} noCard mudar={(q) => definir(x.codigo, q)} /></m.div>
       ) : (
         <m.button key="mais" type="button" className="grid h-12 w-12 place-items-center rounded-full bg-[#f4f7f1] text-[#0f3a1b] shadow-lg shadow-black/30" aria-label={`Adicionar ${x.nome}`} initial={{ scale: 0.5, opacity: 0 }} animate={{ scale: 1, opacity: 1 }} exit={{ scale: 0.5, opacity: 0 }} transition={micro}
           onClick={() => { definir(x.codigo, x.multiplo); voarParaCarrinho(fotoRef.current, foto(x)) }}><Plus size={24} /></m.button>

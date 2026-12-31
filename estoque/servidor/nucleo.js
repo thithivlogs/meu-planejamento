@@ -5,10 +5,10 @@
 export const ABAS = {
   Hierarquia: { setor: '', vendedor: '', mesa: '', pin: '', ativo: 'b' },
   Clientes: { codigo: '', fantasia: '', nome: '', canal: '', setor: '' },
-  Materiais: { codigo: '', nome: '', marca: '', categoria: '', dimensoes: '', observacoes: '', custo: 'n', minimo: 'n', multiplo: 'n', limite: 'n', novo: 'b', mostrar: 'b', ativo: 'b', foto: '', criado_em: '', medida: '', canais: '', pier: '', sap: '' },
+  Materiais: { codigo: '', nome: '', marca: '', categoria: '', dimensoes: '', observacoes: '', custo: 'n', minimo: 'n', multiplo: 'n', limite: 'n', novo: 'b', mostrar: 'b', ativo: 'b', foto: '', criado_em: '', medida: '', canais: '', pier: '', sap: '', caixa: 'n', embalagem: '' },
   Estoque: { codigo: '', campanha: '', total: 'n', reservado: 'n' },
   Pedidos: { numero: '', chave: '', criado_em: '', status: '', setor: '', vendedor: '', mesa: '', pdv: '', fantasia: '', cliente: '', canal: '', fora_da_base: 'b', repetido: '', precisa_em: '', saida_em: '', observacao: '', motivo: '', nota: '', carro: '', motorista: '', pier: 'b' },
-  Saidas: { id: '', pedido: '', situacao: '', data: '', setor: '', vendedor: '', mesa: '', pdv: '', fantasia: '', cliente: '', canal: '', codigo: '', material: '', quantidade: 'n', custo: 'n', valor: 'n', origem: '', criado_em: '', medida: '', nota: '', carro: '', motorista: '', pier: 'b' },
+  Saidas: { id: '', pedido: '', situacao: '', data: '', setor: '', vendedor: '', mesa: '', pdv: '', fantasia: '', cliente: '', canal: '', codigo: '', material: '', quantidade: 'n', custo: 'n', valor: 'n', origem: '', criado_em: '', medida: '', nota: '', carro: '', motorista: '', pier: 'b', por: 'n', embalagem: '' },
   Movimentos: { quando: '', tipo: '', codigo: '', campanha: '', quantidade: 'n', pedido: '', motivo: '' },
   Fotos: { codigo: '', p: '', g1: '', g2: '', g3: '', g4: '', g5: '' },
 }
@@ -39,6 +39,14 @@ const semSufixo = (nome) => String(nome || '').replace(/ \((caixa|pacote|unidade
 /** Unidade(s), Unidades e UN viram "Unidade". */
 export function medidaDe(v) { const t = chaveNome(v); return !t ? '' : /^(cx|caixa)/.test(t) ? 'Caixa' : /^(pc|pct|pacote)/.test(t) ? 'Pacote' : /^un/.test(t) ? 'Unidade' : texto(v, 20) }
 const mesmaMedida = (a, b) => (medidaDe(a) || 'Unidade') === (medidaDe(b) || 'Unidade')
+const contaPacote = (v) => (medidaDe(v) || 'Unidade') !== 'Unidade'
+/** Quantas unidades vale 1 na medida escrita: 12 para uma caixa com 12, 1 para a unidade. */
+const fatorDe = (m, medida) => (m.caixa && contaPacote(medida) && mesmaMedida(m.embalagem, medida) ? m.caixa : 1)
+const plural = (n, um) => `${n.toLocaleString('pt-BR')} ${n === 1 ? um : um + 's'}`
+/** Quantidade por extenso: "6 unidades", "2 caixas de 12 (24 unidades)". */
+export function porExtenso({ quantidade: q, medida, por, embalagem }) {
+  return por > 1 && q && q % por === 0 ? `${plural(q / por, (embalagem || 'Caixa').toLowerCase())} de ${por} (${plural(q, 'unidade')})` : plural(q, (medidaDe(medida) || 'Unidade').toLowerCase())
+}
 const lerCanais = (v) => { try { return JSON.parse(v || '{}') } catch (_e) { return {} } }
 /** Regra do material para um canal: undefined = livre, 0 = não pode, N = até N por pedido. */
 export function regraDoCanal(canais, canal) { const k = canal && Object.keys(canais || {}).find((c) => chaveNome(c) === chaveNome(canal)); return k ? canais[k] : undefined }
@@ -76,7 +84,7 @@ export function repartir(saldos, qtd) {
 
 const PUBLICAS = { ola, entrar, 'adm.entrar': admEntrar }
 const VENDEDOR = { catalogo, fotos, carteira, pdv, criarPedido, meusPedidos, cancelar }
-const ADMIN = { 'adm.pedidos': admPedidos, 'adm.fichas': (a) => fichas(a), 'adm.fotos': fotos, 'adm.saidas': (a) => a.banco.t('Saidas').map(saida), 'adm.base': admBase, 'adm.pedido': admPedido, 'adm.mudar': admMudar, 'adm.material': admMaterial, 'adm.importar': admImportar, 'adm.saida': admSaida, 'adm.pdv': admPdv }
+const ADMIN = { 'adm.pedidos': admPedidos, 'adm.fichas': (a) => fichas(a), 'adm.fotos': fotos, 'adm.saidas': (a) => a.banco.t('Saidas').map(saida), 'adm.base': admBase, 'adm.pedido': admPedido, 'adm.mudar': admMudar, 'adm.material': admMaterial, 'adm.importar': admImportar, 'adm.saida': admSaida, 'adm.pdv': admPdv, 'adm.aviso': admAviso }
 /** Ações que mexem em dados: o servidor só deixa rodar uma por vez. */
 export const ESCREVE = ['criarPedido', 'cancelar', 'adm.pedido', 'adm.mudar', 'adm.material', 'adm.importar', 'adm.saida']
 
@@ -98,7 +106,7 @@ export function atender(amb, req) {
   }
 }
 
-function ola() { return { app: 'estoque-trade', versao: 3 } }
+function ola() { return { app: 'estoque-trade', versao: 4 } }
 
 /* ---------- sessões ---------- */
 
@@ -155,7 +163,7 @@ function fichas(amb) {
     codigo: x.codigo, nome: x.nome, marca: x.marca, categoria: x.categoria, dimensoes: x.dimensoes, observacoes: x.observacoes || undefined,
     multiplo: Math.max(1, x.multiplo || 1), limite: x.limite || undefined, novo: x.novo === true, versaoFoto: x.foto || undefined,
     minimo: x.minimo || 0, criadoEm: x.criado_em, mostrarQuantidade: x.mostrar !== false, custo: x.custo || 0, ativo: x.ativo !== false,
-    medida: x.medida || undefined, pier: x.pier || undefined, sap: x.sap || undefined, canais: x.canais ? lerCanais(x.canais) : undefined,
+    medida: x.medida || undefined, pier: x.pier || undefined, sap: x.sap || undefined, caixa: x.caixa || undefined, embalagem: x.embalagem || undefined, canais: x.canais ? lerCanais(x.canais) : undefined,
     saldos: porCodigo[x.codigo] || [],
   }))
 }
@@ -188,7 +196,7 @@ function recebidos(amb, k) {
 const mesmo = (m) => (r) => (r.codigo ? r.codigo === m.codigo : chaveMaterial(r.material) === chaveMaterial(m.nome, m.marca))
 
 function pedido(amb, p, admin, saidas) {
-  const itens = (saidas || amb.banco.t('Saidas').filter((s) => s.pedido === p.numero)).map((s) => ({ id: s.id, codigo: s.codigo, nome: s.material, quantidade: s.quantidade, ...(admin && { custo: s.custo }) }))
+  const itens = (saidas || amb.banco.t('Saidas').filter((s) => s.pedido === p.numero)).map((s) => ({ id: s.id, codigo: s.codigo, nome: s.material, quantidade: s.quantidade, medida: s.medida || undefined, por: s.por || undefined, embalagem: s.embalagem || undefined, ...(admin && { custo: s.custo }) }))
   const r = { numero: p.numero, criadoEm: p.criado_em, status: p.status, pdv: { codigo: p.pdv, fantasia: p.fantasia, nome: p.cliente, canal: p.canal }, precisaEm: p.precisa_em || undefined, saidaEm: p.saida_em || undefined, observacao: p.observacao || undefined, motivo: p.motivo || undefined, itens }
   return admin ? { ...r, vendedor: { setor: p.setor, nome: p.vendedor, mesa: p.mesa }, foraDaBase: p.fora_da_base === true, repetido: p.repetido || undefined, nota: p.nota || undefined, carro: p.carro || undefined, motorista: p.motorista || undefined, pier: p.pier === true } : r
 }
@@ -223,13 +231,15 @@ function criarPedido(amb, d, v) {
     if (!m) throw falha(`O material ${codigo.slice(0, 20)} saiu do catálogo.`)
     if (tem(vistos, codigo)) throw falha(`${m.nome} está repetido no pedido.`)
     vistos[codigo] = true
+    // tela aberta desde antes de a caixa virar unidade: 2 podia ser 2 caixas
+    if ((i.por || 0) !== (m.caixa > 1 ? m.caixa : 0)) throw falha(`${m.nome} mudou no catálogo. Confira a quantidade e envie de novo.`)
     if (!Number.isInteger(quantidade) || quantidade <= 0 || quantidade % m.multiplo) throw falha(m.multiplo > 1 ? `${m.nome} só sai de ${m.multiplo} em ${m.multiplo}.` : `Confira a quantidade de ${m.nome}.`)
     if (m.limite && quantidade > m.limite) throw falha(`${m.nome}: limite de ${m.limite} por pedido.`)
     const regra = c && regraDoCanal(m.canais, c.canal)
     if (regra === 0) throw falha(`${m.nome} não pode ir para o canal ${c.canal}. Tire do pedido ou fale com o Trade.`)
     if (regra && quantidade > regra) throw falha(`${m.nome}: para o canal ${c.canal} vão no máximo ${regra}.`)
     const origem = repartir(m.saldos, quantidade)
-    if (origem) itens.push({ m, quantidade, origem })
+    if (origem) itens.push({ m, quantidade, origem, por: i.emCaixa === true && quantidade % m.caixa === 0 ? m.caixa : 0 })
     else faltas.push({ codigo, nome: m.nome, ...(m.mostrarQuantidade && { disponivel: livre(m) }) })
   }
   if (faltas.length) throw falha('Não há saldo para tudo o que você pediu.', { faltas })
@@ -243,9 +253,10 @@ function criarPedido(amb, d, v) {
   }
   b.incluir('Pedidos', p)
   itens.forEach((i, x) => {
-    b.incluir('Saidas', { ...comum, id: p.numero + '/' + (x + 1), pedido: p.numero, situacao: SITUACAO.Recebido, data: '', codigo: i.m.codigo, material: i.m.nome, quantidade: i.quantidade, custo: i.m.custo, valor: centavos(i.quantidade * i.m.custo), origem: JSON.stringify(i.origem), medida: i.m.medida || '', nota: '', carro: '', motorista: '', pier: false })
+    b.incluir('Saidas', { ...comum, id: p.numero + '/' + (x + 1), pedido: p.numero, situacao: SITUACAO.Recebido, data: '', codigo: i.m.codigo, material: i.m.nome, quantidade: i.quantidade, custo: i.m.custo, valor: centavos(i.quantidade * i.m.custo), origem: JSON.stringify(i.origem), medida: i.m.medida || '', por: i.por, embalagem: i.por ? i.m.embalagem : '', nota: '', carro: '', motorista: '', pier: false })
     reservar(amb, i.m.codigo, i.origem, 1)
   })
+  if (amb.avisar) amb.avisar(emailDoPedido(p, itens))
   return pedido(amb, p)
 }
 
@@ -258,6 +269,48 @@ function cancelar(amb, { numero }, v) {
   if (p.status !== 'Recebido') throw falha('Esse pedido já está em separação. Fale com o Trade.')
   trocarStatus(amb, p, 'Cancelado')
   return pedido(amb, p)
+}
+
+/* ---------- aviso por email ---------- */
+
+const html = (s) => String(s ?? '').replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
+const diaBr = (s) => String(s || '').slice(0, 10).split('-').reverse().join('/')
+/** O email que chega quando entra pedido novo. Tabelas e estilo na linha, que é o que o Outlook entende. */
+function emailDoPedido(p, itens) {
+  const linhas = itens.map((i) => ({ nome: i.m.nome, codigo: [i.m.marca, i.m.pier || i.m.sap || i.m.codigo].filter(Boolean).join(', '), qtd: porExtenso({ quantidade: i.quantidade, medida: i.m.medida, por: i.por, embalagem: i.m.embalagem }) }))
+  const dados = [['PDV', `${p.fantasia} (${p.pdv})`], ['Canal', p.canal || 'Não informado'], ['Vendedor', `${p.vendedor}, setor ${p.setor}${p.mesa ? ', ' + p.mesa : ''}`], ['Precisa até', p.precisa_em ? diaBr(p.precisa_em) : 'Não informou'], ...(p.observacao ? [['Observação', p.observacao]] : [])]
+  const alertas = [...(p.fora_da_base ? ['Esse PDV não está na base de clientes.'] : []), ...(p.repetido ? [`Esse PDV já tinha recebido ou pedido: ${p.repetido}.`] : [])]
+  const cel = 'padding:10px 0;border-bottom:1px solid #dfe6dd;font:15px Arial,sans-serif;color:#17231a;vertical-align:top'
+  return {
+    pedido: p.numero, rota: 'admin-p-' + p.numero,
+    assunto: `Pedido ${p.numero}: ${p.fantasia}, ${plural(itens.length, 'item').replace('items', 'itens')}`,
+    texto: [`Pedido novo: ${p.numero}`, '', ...dados.map(([a, b]) => `${a}: ${b}`), '', ...linhas.map((l) => `- ${l.nome} (${l.codigo}): ${l.qtd}`), ...(alertas.length ? ['', ...alertas] : [])].join('\n'),
+    html: `<h1 style="margin:0 0 16px;font:bold 26px Arial,sans-serif;color:#17231a">Pedido ${html(p.numero)}</h1>`
+      + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${dados.map(([a, b]) => `<tr><td width="110" style="padding:4px 12px 4px 0;font:15px Arial,sans-serif;color:#5b6a5e;vertical-align:top">${a}</td><td style="padding:4px 0;font:bold 15px Arial,sans-serif;color:#17231a">${html(b)}</td></tr>`).join('')}</table>`
+      + alertas.map((a) => `<p style="margin:16px 0 0;padding:12px;background:#ffd27a;font:15px Arial,sans-serif;color:#2e1f00">${html(a)}</p>`).join('')
+      + `<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="margin-top:18px;border-top:2px solid #205527">${linhas.map((l) => `<tr><td style="${cel}">${html(l.nome)}<br><span style="font-size:13px;color:#5b6a5e">${html(l.codigo)}</span></td><td align="right" style="${cel};font-weight:bold;padding-left:12px">${html(l.qtd)}</td></tr>`).join('')}</table>`,
+  }
+}
+const EMAIL = /^[^\s@<>,;"']+@[^\s@<>,;"']+\.[a-z]{2,}$/i
+/** Lê, muda ou testa o aviso. Os endereços ficam nos segredos do servidor, nunca na planilha nem no site. */
+function admAviso(amb, d) {
+  const c = amb.aviso.ler()
+  if (d.para !== undefined) {
+    const para = [...new Set((Array.isArray(d.para) ? d.para : []).map((e) => String(e).trim().toLowerCase()).filter(Boolean))]
+    const ruim = para.find((e) => e.length > 120 || !EMAIL.test(e))
+    if (ruim) throw falha(`Confira o email "${ruim.slice(0, 60)}".`)
+    if (para.length > 3) throw falha('Dá para avisar até 3 emails.')
+    c.para = para
+  }
+  if (d.ligado !== undefined) c.ligado = !!d.ligado
+  if (c.ligado && !c.para.length) { if (d.ligado) throw falha('Escreva para qual email o aviso deve ir.'); c.ligado = false }
+  if (d.para !== undefined || d.ligado !== undefined) amb.aviso.gravar({ para: c.para, ligado: c.ligado })
+  if (d.testar) {
+    if (!c.para.length) throw falha('Escreva para qual email o aviso deve ir.')
+    const erro = amb.aviso.enviar({ pedido: '', rota: 'admin', assunto: 'Teste do Estoque Trade', texto: 'Funcionou. É aqui que os pedidos novos vão chegar.', html: '<h1 style="margin:0 0 10px;font:bold 26px Arial,sans-serif;color:#17231a">Funcionou</h1><p style="margin:0;font:16px Arial,sans-serif;color:#17231a">É aqui que os pedidos novos vão chegar.</p>' })
+    if (erro) throw falha(erro)
+  }
+  return amb.aviso.ler()
 }
 
 /* ---------- estoque ---------- */
@@ -299,7 +352,7 @@ function trocarStatus(amb, p, novo, dados) {
 
 function admPedidos(amb) { return pedidos(amb, amb.banco.t('Pedidos'), true) }
 const saida = (s) => ({ id: s.id, pedido: s.pedido, situacao: s.situacao, data: s.data, setor: s.setor, vendedor: s.vendedor, mesa: s.mesa, pdv: s.pdv, fantasia: s.fantasia, cliente: s.cliente, canal: s.canal, codigo: s.codigo, material: s.material, quantidade: s.quantidade, valor: s.valor || 0, criadoEm: s.criado_em, medida: s.medida || undefined, nota: s.nota || undefined, carro: s.carro || undefined, motorista: s.motorista || undefined, pier: s.pier === true })
-function admBase(amb) { return { versao: 3, canais: [...new Set(amb.banco.t('Clientes').map((c) => c.canal).filter(Boolean))].sort(), setores: amb.banco.t('Hierarquia').filter((x) => x.setor).map((h) => ({ setor: h.setor, vendedor: h.vendedor, mesa: h.mesa, pin: !!h.pin, ativo: h.ativo !== false })), clientes: amb.banco.t('Clientes').length, historico: amb.banco.t('Saidas').filter((s) => !s.pedido).length } }
+function admBase(amb) { return { versao: 4, canais: [...new Set(amb.banco.t('Clientes').map((c) => c.canal).filter(Boolean))].sort(), setores: amb.banco.t('Hierarquia').filter((x) => x.setor).map((h) => ({ setor: h.setor, vendedor: h.vendedor, mesa: h.mesa, pin: !!h.pin, ativo: h.ativo !== false })), clientes: amb.banco.t('Clientes').length, historico: amb.banco.t('Saidas').filter((s) => !s.pedido).length } }
 
 function admPedido(amb, d) {
   const b = amb.banco, p = b.t('Pedidos').find((x) => x.numero === d.numero)
@@ -371,8 +424,9 @@ function admSaida(amb, d) {
     if (novo === 'Entregue' && !eraEntregue && d.baixar) {
       const m = fichas(amb).find((x) => x.codigo === s.codigo)
       if (!m) throw falha(`${s.material}: diga qual é o material do estoque ou desligue "Tirar do estoque".`)
-      if (!mesmaMedida(m.medida, s.medida)) throw falha(`${m.nome} está contado em ${(m.medida || 'unidade').toLowerCase()} e a saída está em ${(s.medida || 'unidade').toLowerCase()}. Desligue "Tirar do estoque" ou acerte a contagem.`)
-      const origem = repartir(m.saldos, s.quantidade)
+      const fator = fatorDe(m, s.medida)
+      if (fator === 1 && !mesmaMedida(m.medida, s.medida) && !(m.caixa && mesmaMedida(m.embalagem, s.medida))) throw falha(`${m.nome} está contado em ${(m.medida || 'unidade').toLowerCase()} e a saída está em ${(s.medida || 'unidade').toLowerCase()}. Desligue "Tirar do estoque" ou acerte a contagem.`)
+      const origem = repartir(m.saldos, s.quantidade * fator)
       if (!origem) throw falha(`${m.nome}: só há ${livre(m)} livres no estoque. Diminua ou desligue "Tirar do estoque".`)
       reservar(amb, m.codigo, origem, 1)
       b.alterar('Saidas', s, { origem: JSON.stringify(origem) })
@@ -424,19 +478,48 @@ function admMaterial(amb, d) {
   if (d.codigo && !m) throw falha('Material não encontrado.')
   const nome = texto(d.nome ?? (m && m.nome))
   if (!nome) throw falha('Escreva o nome do material.')
+  const novo = !m
   if (!m) m = b.incluir('Materiais', materialNovo(amb, codigoLivre(amb, nome), nome))
+  const n = d.caixa === undefined ? undefined : naoNegativo(d.caixa, 'unidades por caixa')
+  if (n !== undefined && (!Number.isInteger(n) || n > 5000)) throw falha('Confira quantas unidades vêm em cada caixa.')
+  // o que veio nesta tela estava em caixas: passa tudo para unidades junto com o que já estava gravado
+  const vira = n >= 1 && contaPacote(d.medida ?? m.medida) && (novo || contaPacote(m.medida)) ? n : 1
+  if (n !== undefined) embalar(amb, m, n, d.medida)
   const muda = { nome }
   for (const c of ['marca', 'categoria', 'dimensoes']) if (d[c] !== undefined) muda[c] = texto(d[c], 60)
-  if (d.medida !== undefined) muda.medida = medidaDe(d.medida)
+  if (d.medida !== undefined && !m.caixa) muda.medida = medidaDe(d.medida)
   for (const c of ['pier', 'sap']) if (d[c] !== undefined) muda[c] = texto(d[c], 30)
   if (d.observacoes !== undefined) muda.observacoes = texto(d.observacoes, 300)
-  if (d.custo !== undefined) muda.custo = centavos(naoNegativo(d.custo, 'custo'))
-  for (const c of ['minimo', 'limite']) if (d[c] !== undefined) muda[c] = Math.floor(naoNegativo(d[c], c === 'minimo' ? 'estoque mínimo' : 'limite por pedido'))
+  if (d.custo !== undefined) muda.custo = vira > 1 ? miudo(naoNegativo(d.custo, 'custo') / vira) : miudo(naoNegativo(d.custo, 'custo'))
+  for (const c of ['minimo', 'limite']) if (d[c] !== undefined) muda[c] = Math.floor(naoNegativo(d[c], c === 'minimo' ? 'estoque mínimo' : 'limite por pedido')) * vira
   if (d.multiplo !== undefined) muda.multiplo = Math.max(1, Math.floor(naoNegativo(d.multiplo, 'múltiplo')))
   if (d.ativo !== undefined) muda.ativo = !!d.ativo
   b.alterar('Materiais', m, muda)
-  for (const s of d.saldos || []) contar(amb, m.codigo, texto(s.campanha, 60) || 'Geral', s.total, texto(d.motivo, 200) || 'Ajuste no site')
+  for (const s of d.saldos || []) contar(amb, m.codigo, texto(s.campanha, 60) || 'Geral', naoNegativo(s.total, 'quantidade') * vira, texto(d.motivo, 200) || 'Ajuste no site')
   return fichas(amb)
+}
+const miudo = (n) => Math.round(n * 1e4) / 1e4
+/** Diz quantas unidades vêm na caixa. Se o material era contado em caixa, o estoque e os pedidos dele passam para unidades. */
+function embalar(amb, m, n, medida) {
+  const b = amb.banco, era = medidaDe(m.medida) || 'Unidade', embalagem = contaPacote(medida) ? medidaDe(medida) : contaPacote(era) ? era : m.embalagem || 'Caixa'
+  // apagar o número só deixa de oferecer a caixa: o que já virou unidade continua em unidade
+  if (!n) { if (m.caixa) b.alterar('Materiais', m, { caixa: 1 }); return }
+  const converte = contaPacote(era) && !(medida !== undefined && !contaPacote(medida))
+  if (converte && n > 1) {
+    const vezes = (s) => JSON.stringify(origemDe(s).map((o) => ({ ...o, quantidade: o.quantidade * n })))
+    for (const s of b.t('Estoque').filter((x) => x.codigo === m.codigo)) {
+      const total = (s.total || 0) * n
+      if (total) movimento(amb, 'Ajuste', m.codigo, s.campanha, total - s.total, '', `Passou de ${era.toLowerCase()} para unidade: ${n} em cada`)
+      b.alterar('Estoque', s, { total, reservado: (s.reservado || 0) * n })
+    }
+    for (const s of b.t('Saidas').filter((x) => x.codigo === m.codigo)) {
+      if (s.pedido && mesmaMedida(s.medida, era)) b.alterar('Saidas', s, { quantidade: s.quantidade * n, custo: miudo((s.custo || 0) / n), origem: vezes(s), medida: 'Unidade', por: n, embalagem })
+      else if (!s.pedido && origemDe(s).length) b.alterar('Saidas', s, { origem: vezes(s) })
+    }
+    const canais = lerCanais(m.canais)
+    b.alterar('Materiais', m, { custo: miudo((m.custo || 0) / n), minimo: (m.minimo || 0) * n, limite: (m.limite || 0) * n, multiplo: m.multiplo > 1 ? m.multiplo * n : 1, canais: m.canais ? JSON.stringify(Object.fromEntries(Object.keys(canais).map((c) => [c, canais[c] * n]))) : '' })
+  }
+  b.alterar('Materiais', m, { caixa: n, embalagem, medida: 'Unidade' })
 }
 function contar(amb, codigo, campanha, valor, motivo) {
   const b = amb.banco, total = naoNegativo(valor, 'quantidade'), s = b.t('Estoque').find((x) => x.codigo === codigo && x.campanha === campanha)
@@ -446,7 +529,7 @@ function contar(amb, codigo, campanha, valor, motivo) {
   if (s) b.alterar('Estoque', s, { total }); else b.incluir('Estoque', { codigo, campanha, total, reservado: 0 })
   if (total !== antes) movimento(amb, total > antes ? 'Entrada' : 'Ajuste', codigo, campanha, total - antes, '', motivo)
 }
-const materialNovo = (amb, codigo, nome) => ({ codigo, nome, marca: '', categoria: '', dimensoes: '', observacoes: '', custo: 0, minimo: 0, multiplo: 1, limite: 0, novo: false, mostrar: false, ativo: false, foto: '', criado_em: new Date(amb.agora()).toISOString(), medida: '', canais: '', pier: '', sap: '' })
+const materialNovo = (amb, codigo, nome) => ({ codigo, nome, marca: '', categoria: '', dimensoes: '', observacoes: '', custo: 0, minimo: 0, multiplo: 1, limite: 0, novo: false, mostrar: false, ativo: false, foto: '', criado_em: new Date(amb.agora()).toISOString(), medida: '', canais: '', pier: '', sap: '', caixa: 0, embalagem: '' })
 function codigoLivre(amb, nome) {
   const pre = (chaveNome(nome).replace(/[^a-z]/g, '').slice(0, 2) || 'mt').toUpperCase(), usados = new Set(amb.banco.t('Materiais').map((x) => x.codigo))
   let n = 1001
@@ -488,9 +571,11 @@ const IMPORTA = {
   materiais(amb, linhas) {
     // o mesmo material contado em caixa e em unidade vira dois, porque não dá para somar
     const porNome = new Map(), chave = (nome, marca, medida) => chaveMaterial(semSufixo(nome), marca) + '|' + (medidaDe(medida) || 'Unidade')
-    const indexar = (x) => porNome.set(chave(x.nome, x.marca, x.medida), x)
+    const indexar = (x) => porNome.set(chave(x.nome, x.marca, x.caixa ? x.embalagem : x.medida), x)
     const b = amb.banco, porCodigo = new Map(), nomes = new Set(b.t('Materiais').map((x) => chaveMaterial(x.nome, x.marca))), soma = new Map(), codigos = new Set(b.t('Materiais').map((x) => x.codigo))
     b.t('Materiais').forEach((x) => { porCodigo.set(chaveCodigo(x.codigo), x); if (x.pier) porCodigo.set(chaveCodigo(x.pier), x); indexar(x) })
+    // o que já virou unidade também atende pela unidade, se não houver outro com esse nome
+    b.t('Materiais').forEach((x) => { const c = chave(x.nome, x.marca, 'Unidade'); if (x.caixa && !porNome.has(c)) porNome.set(c, x) })
     let novos = 0
     for (const l of linhas) {
       const k = chaveCodigo(l.codigo), medida = medidaDe(l.medida)
@@ -503,7 +588,7 @@ const IMPORTA = {
       }
       // achado pelo nome, fica o nome que já está no site
       const muda = nome && (k || !m.nome) ? { nome } : {}
-      if (medida) muda.medida = medida
+      if (medida && !m.caixa) muda.medida = medida
       for (const c of ['marca', 'categoria', 'dimensoes']) if (texto(l[c])) muda[c] = texto(l[c], 60)
       for (const c of ['pier', 'sap']) if (texto(l[c])) muda[c] = texto(l[c], 30)
       if (l.custo !== undefined && l.custo !== '') muda.custo = centavos(naoNegativo(l.custo, `custo de ${nome}`))
@@ -511,7 +596,7 @@ const IMPORTA = {
       if (l.quantidade !== undefined && l.quantidade !== '') {
         // o mesmo material em duas linhas soma
         const camp = texto(l.campanha, 60) || (b.t('Estoque').find((s) => s.codigo === m.codigo) || { campanha: 'Geral' }).campanha, x = m.codigo + '|' + camp
-        soma.set(x, { m, camp, total: (soma.get(x) ? soma.get(x).total : 0) + naoNegativo(l.quantidade, `quantidade de ${m.nome}`) })
+        soma.set(x, { m, camp, total: (soma.get(x) ? soma.get(x).total : 0) + naoNegativo(l.quantidade, `quantidade de ${m.nome}`) * fatorDe(m, medida) })
       }
     }
     for (const s of soma.values()) { try { contar(amb, s.m.codigo, s.camp, s.total, 'Contagem importada') } catch (e) { throw e.publico ? falha(`${s.m.nome}: ${e.message}`) : e } }
@@ -526,7 +611,7 @@ const IMPORTA = {
       const nome = texto(l.nome), muda = {}
       for (const c of ['pier', 'sap']) if (texto(l[c])) muda[c] = texto(l[c], 30)
       if (!nome || !Object.keys(muda).length) continue
-      const l2 = porNome.get(chaveMaterial(nome, l.marca)) || [], m = l2.length > 1 ? l2.find((x) => mesmaMedida(x.medida, l.medida)) : l2[0]
+      const l2 = porNome.get(chaveMaterial(nome, l.marca)) || [], m = l2.length > 1 ? l2.find((x) => mesmaMedida(x.caixa ? x.embalagem : x.medida, l.medida)) || l2.find((x) => mesmaMedida(x.medida, l.medida)) : l2[0]
       if (m) { b.alterar('Materiais', m, muda); gravadas++ } else faltou.push(nome)
     }
     return { gravadas, faltou }

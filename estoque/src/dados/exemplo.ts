@@ -76,7 +76,7 @@ export function planilhaDeExemplo(): Record<string, Record<string, unknown>[]> {
   return {
     Hierarquia: SETORES.map(([setor, vendedor, mesa]) => ({ setor, vendedor, mesa, pin: '', ativo: true })),
     Clientes: CLIENTES.map(([codigo, fantasia, n, canal, setor]) => ({ codigo, fantasia, nome: n, canal, setor })),
-    Materiais: linhas.map(([codigo, n, marca, categoria, dimensoes, multiplo, minimo, , extra], i) => ({ codigo, nome: n, marca, categoria, dimensoes, observacoes: extra?.observacoes ?? '', custo: custo(codigo), minimo, multiplo, limite: extra?.limite ?? 0, novo: !!extra?.novo, mostrar: !OCULTOS.includes(codigo), ativo: true, foto: '', criado_em: new Date(Date.UTC(2026, 10, 28 - i)).toISOString(), medida: codigo === 'BC-5002' ? 'Pacote' : 'Unidade', canais: CANAIS[codigo] ? JSON.stringify(CANAIS[codigo]) : '' })),
+    Materiais: linhas.map(([codigo, n, marca, categoria, dimensoes, multiplo, minimo, , extra], i) => ({ codigo, nome: n, marca, categoria, dimensoes, observacoes: extra?.observacoes ?? '', custo: custo(codigo), minimo, multiplo, limite: extra?.limite ?? 0, novo: !!extra?.novo, mostrar: !OCULTOS.includes(codigo), ativo: true, foto: '', criado_em: new Date(Date.UTC(2026, 10, 28 - i)).toISOString(), medida: codigo === 'BC-5002' ? 'Pacote' : 'Unidade', caixa: codigo.startsWith('CP-') ? 24 : 0, embalagem: codigo.startsWith('CP-') ? 'Caixa' : '', canais: CANAIS[codigo] ? JSON.stringify(CANAIS[codigo]) : '' })),
     Estoque: linhas.flatMap(([codigo, , , , , , , saldos]) => saldos.map(([campanha, total, reservado], i) => ({ codigo, campanha, total, reservado: reservado + (i ? 0 : reserva.get(codigo) ?? 0) }))),
     Pedidos, Saidas, Movimentos: [], Fotos: [],
   }

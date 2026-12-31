@@ -1,16 +1,18 @@
-import { History, RefreshCw, TriangleAlert } from 'lucide-react'
+import { BellRing, History, RefreshCw, TriangleAlert } from 'lucide-react'
 import { AnimatePresence } from 'motion/react'
 import { useEffect, useState } from 'react'
 import type { ApiAdmin } from '../../lib/api'
 import { useLoja } from '../../lib/loja'
+import { porExtenso } from '../../lib/regras'
 import { ir, voltar } from '../../lib/rota'
 import { Abas } from '../../pecas/Abas'
 import { BotaoProgresso } from '../../pecas/BotaoProgresso'
 import { Painel } from '../../pecas/Camada'
 import { Miniatura } from '../../pecas/Foto'
-import type { Ficha as Materiais, MudancaPedido, PedidoAdmin, Saida, Status } from '../../tipos'
+import type { Aviso, Ficha as Materiais, MudancaPedido, PedidoAdmin, Saida, Status } from '../../tipos'
 import { ABERTAS } from '../../lib/excel'
 import { diaCurto } from '../Pdv'
+import { Avisos } from './Avisos'
 import { Controle, daPlanilha, PainelDaSaida } from './Controle'
 import { CampoData, Transporte } from './Transporte'
 
@@ -18,8 +20,10 @@ const FILAS: [string, string, Status[]][] = [['novos', 'Novos', ['Recebido']], [
 const reais = (n: number) => n.toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' })
 const quantos = (p: PedidoAdmin) => p.itens.reduce((s, i) => s + i.quantidade, 0)
 
-export function Pedidos({ rota, camada, api, lista, buscar, mudou, saidas, fichas, trocarSaidas }: { saidas: Saida[] | null; fichas: Materiais[] | null; trocarSaidas: (l: Saida[]) => void; rota: string; camada: boolean; api: ApiAdmin; lista: PedidoAdmin[] | null; buscar: () => Promise<void>; mudou: (p: PedidoAdmin) => void }) {
+export function Pedidos({ rota, camada, api, lista, buscar, mudou, saidas, fichas, trocarSaidas, temAviso }: { /** O servidor já sabe mandar email. */ temAviso: boolean; saidas: Saida[] | null; fichas: Materiais[] | null; trocarSaidas: (l: Saida[]) => void; rota: string; camada: boolean; api: ApiAdmin; lista: PedidoAdmin[] | null; buscar: () => Promise<void>; mudou: (p: PedidoAdmin) => void }) {
   const [fila, setFila] = useState(rota.startsWith('admin-s-') ? 'planilha' : 'novos'), [indo, setIndo] = useState(false)
+  const [aviso, setAviso] = useState<Aviso | null>(null)
+  useEffect(() => { if (temAviso) api.aviso().then(setAviso, () => {}) }, [api, temAviso, lista])
   const aqui = lista?.filter((p) => FILAS.find((f) => f[0] === fila)?.[2].includes(p.status)) ?? []
   if (fila === 'programados') aqui.sort((a, b) => (a.saidaEm || '9').localeCompare(b.saidaEm || '9'))
   const aberto = rota.startsWith('admin-p-') ? lista?.find((p) => p.numero === rota.slice(8)) : undefined
@@ -27,7 +31,9 @@ export function Pedidos({ rota, camada, api, lista, buscar, mudou, saidas, ficha
   return (
     <>
       <div inert={camada}>
-        <div className="mb-4 flex items-end justify-between gap-3"><h1 className="text-[38px] font-extrabold md:text-[56px]">Pedidos</h1><button type="button" className="btn btn-quieto" disabled={indo} onClick={async () => { setIndo(true); await buscar(); setIndo(false) }}><RefreshCw size={18} className={indo ? 'animate-spin' : ''} />Atualizar</button></div>
+        <div className="mb-4 flex items-end justify-between gap-3"><h1 className="text-[38px] font-extrabold md:text-[56px]">Pedidos</h1><div className="flex gap-2">{temAviso && <button type="button" className="btn btn-quieto max-md:!px-3.5" aria-label={aviso?.ligado ? 'Aviso por email, ligado' : 'Aviso por email'} onClick={() => ir('admin-avisos')}><BellRing size={18} /><span className="max-md:hidden">{aviso?.ligado ? 'Aviso ligado' : 'Avisar por email'}</span></button>}<button type="button" className="btn btn-quieto" disabled={indo} onClick={async () => { setIndo(true); await buscar(); setIndo(false) }}><RefreshCw size={18} className={indo ? 'animate-spin' : ''} />Atualizar</button></div></div>
+        {aviso?.ligado && aviso.ultimo.erro && <p role="alert" className="mb-4 rounded-xl bg-erro-fundo p-3.5 text-[15px]">O último aviso por email não saiu{aviso.ultimo.pedido && ` (${aviso.ultimo.pedido})`}. {aviso.ultimo.erro}</p>}
+        {aviso && !aviso.ligado && <p className="mb-4 text-[15px] text-suave">Quer saber na hora quando entrar pedido? <button type="button" className="link" onClick={() => ir('admin-avisos')}>Ligar aviso por email</button></p>}
         <Abas rotulo="Situação" opcoes={[...FILAS.map(([v, t, s]): [string, string] => { const n = lista?.filter((p) => s.includes(p.status)).length; return [v, n ? `${t} ${n}` : t] }), ['planilha', naPlanilha ? `Da planilha ${naPlanilha}` : 'Da planilha']]} valor={fila} mudar={setFila} className="-mx-4 mb-4 px-4 md:mx-0 md:px-0" />
         {fila === 'planilha' ? <Controle saidas={saidas} /> : !lista ? <div role="status" aria-label="Carregando pedidos" className="space-y-3">{[0, 1, 2].map((i) => <div key={i} className="esqueleto h-28 !rounded-[22px]" />)}</div>
           : !aqui.length ? <p className="py-16 text-center text-suave">{fila === 'novos' ? 'Nenhum pedido novo por aqui.' : 'Nada nesta lista ainda.'}</p>
@@ -43,6 +49,7 @@ export function Pedidos({ rota, camada, api, lista, buscar, mudou, saidas, ficha
             ))}</ul>}
       </div>
       <AnimatePresence>{aberto && <Ficha key={aberto.numero} p={aberto} api={api} mudou={mudou} buscar={buscar} saidas={saidas} />}</AnimatePresence>
+      <AnimatePresence>{rota === 'admin-avisos' && temAviso && <Avisos api={api} aviso={aviso} mudou={setAviso} />}</AnimatePresence>
       <PainelDaSaida rota={rota} saidas={saidas} fichas={fichas} api={api} trocar={trocarSaidas} />
     </>
   )
@@ -94,8 +101,8 @@ function Ficha({ p, api, mudou, buscar, saidas }: { saidas: Saida[] | null; p: P
           {p.observacao && <p className="break-words rounded-xl bg-alta p-3.5 text-[15px]">{p.observacao}</p>}
           {p.motivo && <p className="break-words rounded-xl bg-erro-fundo p-3.5 text-[15px]">{p.motivo}</p>}
           <ul className="border-t border-linha">
-            {p.itens.map((i) => <li key={i.id} className="flex items-center gap-3 border-b border-linha py-2"><Miniatura m={i} className="h-[60px] w-12" /><span className="min-w-0 flex-1 text-[15px] leading-snug">{i.nome}</span>
-              {aberto ? <input className="campo num !min-h-11 !w-[84px] !px-2 text-center font-bold" inputMode="numeric" aria-label={`Quantidade de ${i.nome}`} value={qtd[i.id] ?? i.quantidade} onChange={(e) => setQtd({ ...qtd, [i.id]: e.target.value.replace(/\D/g, '').slice(0, 5) })} /> : <strong className="num">{i.quantidade}</strong>}</li>)}
+            {p.itens.map((i) => <li key={i.id} className="flex items-center gap-3 border-b border-linha py-2"><Miniatura m={i} className="h-[60px] w-12" /><span className="min-w-0 flex-1 text-[15px] leading-snug">{i.nome}{((i.por ?? 0) > 1 || (i.medida && i.medida !== 'Unidade')) && <strong className="num block">{porExtenso({ ...i, quantidade: Number(qtd[i.id] ?? i.quantidade) || 0 })}</strong>}</span>
+              {aberto ? <input className="campo num !min-h-11 !w-[84px] !px-2 text-center font-bold" inputMode="numeric" aria-label={`Quantidade de ${i.nome}${(i.por ?? 0) > 1 ? ', em unidades' : ''}`} value={qtd[i.id] ?? i.quantidade} onChange={(e) => setQtd({ ...qtd, [i.id]: e.target.value.replace(/\D/g, '').slice(0, 5) })} /> : <strong className="num">{i.quantidade}</strong>}</li>)}
           </ul>
           {valor > 0 && <p className="num flex justify-between text-[15px]"><span className="text-suave">Valor do material</span><strong>{reais(valor)}</strong></p>}
           {(aberto || p.status === 'Entregue') && <><CampoData valor={saida} mudar={setSaida} /><Transporte valor={leva} mudar={(x) => setLeva({ ...leva, ...x })} saidas={saidas} /></>}

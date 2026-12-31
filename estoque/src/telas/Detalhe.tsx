@@ -2,14 +2,14 @@ import { ArrowLeft, Check, Maximize2, Minimize2, ShoppingBasket, X } from 'lucid
 import { AnimatePresence, useIsPresent } from 'motion/react'
 import * as m from 'motion/react-m'
 import { useEffect, useRef, useState } from 'react'
-import { useLoja, useQtd } from '../lib/loja'
+import { useEmCaixa, useLoja, useQtd } from '../lib/loja'
 import { micro, mola, tela, voarParaCarrinho } from '../lib/movimento'
-import { codigoDe, maximo, motivoDoLimite } from '../lib/regras'
+import { codigoDe, maximo, motivoDoLimite, nomeDaCaixa, porExtenso, temCaixa } from '../lib/regras'
 import { voltar } from '../lib/rota'
 import { BotaoCarrinho } from '../pecas/BotaoCarrinho'
 import { useLargo, Veu } from '../pecas/Camada'
 import { Foto, foto } from '../pecas/Foto'
-import { Quantidade } from '../pecas/Quantidade'
+import { Medida, QuantidadeNaMedida } from '../pecas/Medida'
 import type { Material } from '../tipos'
 import { Selo } from './Cartao'
 
@@ -40,18 +40,22 @@ function FotoGrande({ x }: { x: Material }) {
 export function Detalhe({ x }: { x: Material }) {
   const noCarrinho = useQtd(x.codigo), definir = useLoja((e) => e.definir)
   const tem = x.situacao !== 'acabou', d = x.disponivel, resta = maximo(x) - noCarrinho
-  const [qtd, setQtd] = useState(x.multiplo), [ok, setOk] = useState(false)
+  const jaEmCaixa = useEmCaixa(x.codigo), [quer, setQuer] = useState(jaEmCaixa), cabe = temCaixa(x) ? Math.floor(resta / x.caixa!) : 0, emCaixa = quer && cabe > 0, um = emCaixa ? x.caixa! : x.multiplo
+  const [qtd, setQtd] = useState(um), [ok, setOk] = useState(false)
   const largo = useLargo(), presente = useIsPresent(), ref = useRef<HTMLDivElement>(null), fotoRef = useRef<HTMLDivElement>(null), t = useRef(0)
   useEffect(() => { ref.current?.focus({ preventScroll: true }); return () => clearTimeout(t.current) }, [])
 
   const adicionar = () => {
-    definir(x.codigo, noCarrinho + qtd)
+    // 2 caixas mais 6 unidades vira tudo em unidades
+    const soma = noCarrinho + Math.min(qtd, resta)
+    definir(x.codigo, soma, emCaixa && soma % x.caixa! === 0)
     voarParaCarrinho(fotoRef.current, foto(x))
-    setQtd(x.multiplo); setOk(true); clearTimeout(t.current); t.current = window.setTimeout(() => setOk(false), 1100)
+    setQtd(um); setOk(true); clearTimeout(t.current); t.current = window.setTimeout(() => setOk(false), 1100)
   }
   const dados: [string, string][] = [
-    ['Código', codigoDe(x)], ...(x.pier && x.sap ? [['Código SAP', x.sap] as [string, string]] : []), ['Dimensões', x.dimensoes],
+    ['Código', codigoDe(x)], ...(x.pier && x.sap ? [['Código SAP', x.sap] as [string, string]] : []), ...(x.dimensoes ? [['Dimensões', x.dimensoes] as [string, string]] : []),
     ...(x.medida && x.medida !== 'Unidade' ? [['Vai em', `${x.medida}. Pedir 1 é pedir 1 ${x.medida.toLowerCase()}`] as [string, string]] : []),
+    ...(temCaixa(x) ? [['Vai em', `Unidade ou ${nomeDaCaixa(x)} com ${x.caixa}`] as [string, string]] : []),
     ...(x.multiplo > 1 ? [['Sai de', `${x.multiplo} em ${x.multiplo}`] as [string, string]] : []),
     ...(x.limite ? [['Limite por pedido', String(x.limite)] as [string, string]] : []),
   ]
@@ -60,9 +64,10 @@ export function Detalhe({ x }: { x: Material }) {
 
   const rodape = (
     <m.div {...entra} className="relative shrink-0 border-t border-linha px-4 pt-3 pb-[max(14px,env(safe-area-inset-bottom))] md:px-7 md:pb-6 md:pt-4">
-      {noCarrinho > 0 && <p className="num mb-2 text-[15px] text-suave">Já tem <strong className="text-tinta">{noCarrinho}</strong> no carrinho.{resta <= 0 && ` ${motivoDoLimite(x)}`}</p>}
+      {noCarrinho > 0 && <p className="num mb-2 text-[15px] text-suave">Já tem <strong className="text-tinta">{temCaixa(x) ? porExtenso({ quantidade: noCarrinho, por: jaEmCaixa ? x.caixa : 0, embalagem: x.embalagem }) : noCarrinho}</strong> no carrinho.{resta <= 0 && ` ${motivoDoLimite(x)}`}</p>}
+      {resta > 0 && temCaixa(x) && <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-1"><Medida m={x} emCaixa={emCaixa} cabe={cabe} mudar={(v) => { setQuer(v); setQtd(v ? x.caixa! : x.multiplo) }} />{emCaixa && <p role="status" className="num text-[15px] text-suave">São {Math.min(qtd, cabe * x.caixa!).toLocaleString('pt-BR')} unidades</p>}</div>}
       <div className="flex items-start justify-end gap-3">
-        {resta > 0 && <Quantidade m={x} valor={Math.min(qtd, resta)} mudar={setQtd} teto={resta} />}
+        {resta > 0 && <QuantidadeNaMedida m={x} emCaixa={emCaixa} valor={Math.min(qtd, emCaixa ? cabe * x.caixa! : resta)} mudar={setQtd} teto={resta} />}
         <button type="button" className="btn btn-acao !min-h-[52px] min-w-0 flex-1" disabled={resta <= 0 && !ok} onClick={adicionar}>
           <AnimatePresence mode="popLayout" initial={false}>
             <m.span key={String(ok)} className="num flex items-center gap-2" initial={{ y: 12, opacity: 0 }} animate={{ y: 0, opacity: 1 }} exit={{ y: -12, opacity: 0 }} transition={micro}>

@@ -230,8 +230,50 @@ describe('controle de saída no servidor do Google', () => {
     // o código da empresa também acha o material nas outras planilhas
     await adm.importar('materiais', [{ codigo: 'abc0001', nome: 'Balde', quantidade: 8 }]); expect((await adm.fichas()).map((f) => f.saldos[0].total)).toEqual([8, 100])
   })
+  it('caixa vira unidade: estoque, pedidos e regras acompanham, e o vendedor pede como quiser', async () => {
+    await adm.importar('materiais', [{ nome: 'Taça', marca: 'A', quantidade: 10, medida: 'Caixa(s)' }]); const c = (await adm.fichas()).find((f) => f.nome === 'Taça')!.codigo
+    await adm.material({ codigo: c, ativo: true, custo: 60, minimo: 1, limite: 5 }); await adm.mudar([c], { canais: { Bar: 4 }, mostrarQuantidade: true })
+    const antigo = await api.criarPedido(s, novo({ itens: [{ codigo: c, quantidade: 2 }] })); expect(antigo.itens[0]).toMatchObject({ quantidade: 2, medida: 'Caixa' })
+    await expect(adm.material({ codigo: c, caixa: 1.5 })).rejects.toThrow('Confira quantas')
+    await adm.material({ codigo: c, caixa: 12 })
+    const f = (await adm.fichas()).find((x) => x.codigo === c)!
+    expect(f).toMatchObject({ caixa: 12, embalagem: 'Caixa', medida: 'Unidade', custo: 5, minimo: 12, limite: 60, canais: { Bar: 48 } }); expect(await saldo(c)).toMatchObject({ total: 120, reservado: 24 })
+    expect((await adm.pedidos())[0].itens[0]).toMatchObject({ quantidade: 24, por: 12, custo: 5 })
+    // tela aberta de antes manda 2 querendo dizer 2 caixas
+    await expect(api.criarPedido(s, novo({ itens: [{ codigo: c, quantidade: 2 }] }))).rejects.toThrow('mudou no catálogo')
+    const p = await api.criarPedido(s, novo({ itens: [{ codigo: c, quantidade: 6, por: 12 }] })); expect(p.itens[0]).toMatchObject({ quantidade: 6, medida: 'Unidade' }); expect(p.itens[0].por).toBeUndefined()
+    const q = await api.criarPedido(s, novo({ itens: [{ codigo: c, quantidade: 24, por: 12, emCaixa: true }] })); expect(q.itens[0].por).toBe(12)
+    expect(await saldo(c)).toMatchObject({ total: 120, reservado: 54 }); await api.cancelar(s, antigo.numero); await api.cancelar(s, q.numero); expect(await saldo(c)).toMatchObject({ total: 120, reservado: 6 })
+    // salvar de novo não multiplica outra vez, e a planilha em caixas continua entrando certo
+    await adm.material({ codigo: c, caixa: 12, medida: 'Unidade' }); expect((await saldo(c)).total).toBe(120)
+    expect((await adm.importar('materiais', [{ nome: 'Taça', marca: 'A', quantidade: 8, medida: 'Caixa(s)' }])).novos).toBe(0); expect((await saldo(c)).total).toBe(96)
+    await adm.importar('saidas', [{ pdv: '500', material: 'Taça', marca: 'A', quantidade: 1, medida: 'Caixas', situacao: 'Programado' }])
+    const h = (await adm.saidas()).find((x) => !x.pedido)!; await adm.saida({ ids: [h.id], situacao: 'Entregue', baixar: true }); expect((await saldo(c)).total).toBe(84); await adm.saida({ ids: [h.id], situacao: 'Programado' }); expect((await saldo(c)).total).toBe(96)
+  })
+  it('caixa com uma peça só, material novo em caixa e apagar o número', async () => {
+    await adm.importar('materiais', [{ nome: 'Ombrelone', quantidade: 21, medida: 'Caixa' }]); const c = (await adm.fichas()).find((f) => f.nome === 'Ombrelone')!.codigo
+    await adm.material({ codigo: c, caixa: 1 }); expect(await saldo(c)).toMatchObject({ total: 21 }); expect((await adm.fichas()).find((f) => f.codigo === c)!.medida).toBe('Unidade')
+    expect((await adm.importar('materiais', [{ nome: 'Ombrelone', quantidade: 20, medida: 'Caixa' }])).novos).toBe(0); expect((await saldo(c)).total).toBe(20)
+    const l = await adm.material({ nome: 'Copo novo', medida: 'Pacote', caixa: 10, custo: 20, saldos: [{ campanha: 'Geral', total: 3 }] }), n = l.find((f) => f.nome === 'Copo novo')!
+    expect(n).toMatchObject({ caixa: 10, embalagem: 'Pacote', medida: 'Unidade', custo: 2 }); expect(n.saldos[0].total).toBe(30)
+    await adm.material({ codigo: n.codigo, caixa: 0, medida: 'Unidade' }); expect((await saldo(n.codigo)).total).toBe(30); expect((await adm.fichas()).find((f) => f.codigo === n.codigo)!.caixa).toBe(1)
+  })
+  it('avisa por email só pedido novo, uma vez, e o pedido não depende do email', async () => {
+    const mails = g.estado.emails as unknown as { to: string; subject: string; body: string; htmlBody: string }[]
+    await api.criarPedido(s, novo()); expect(mails).toHaveLength(0)
+    await expect(adm.aviso({ para: ['errado'], ligado: true })).rejects.toThrow('Confira o email'); await expect(adm.aviso({ ligado: true })).rejects.toThrow('para qual email'); await expect(adm.aviso({ para: ['a@a.co', 'b@a.co', 'c@a.co', 'd@a.co'] })).rejects.toThrow('até 3')
+    await expect(api.admin(s.token).aviso({ para: ['x@exemplo.com'] })).rejects.toThrow('venceu')
+    expect(await adm.aviso({ para: ['Trabalho@exemplo.com', 'casa@exemplo.com'], ligado: true })).toMatchObject({ para: ['trabalho@exemplo.com', 'casa@exemplo.com'], ligado: true })
+    await adm.aviso({ testar: true }); expect(mails[0].subject).toContain('Teste')
+    const x = novo({ itens: [{ codigo: 'BD-1', quantidade: 1 }], observacao: '<b>oi</b>' }), p = await api.criarPedido(s, x); await api.criarPedido(s, x)
+    expect(mails).toHaveLength(2); expect(mails[1]).toMatchObject({ to: 'trabalho@exemplo.com,casa@exemplo.com' }); expect(mails[1].subject).toContain(p.numero); expect(mails[1].subject).toContain('Bar Teste, 1 item'); expect(mails[1].body).toContain('Balde (BD-1): 1 unidade'); expect(mails[1].htmlBody).toContain('&lt;b&gt;oi'); expect(mails[1].htmlBody).not.toContain('<b>oi')
+    await expect(api.criarPedido(s, novo({ itens: [{ codigo: 'BD-1', quantidade: 99 }] }))).rejects.toThrow(); expect(mails).toHaveLength(2)
+    g.estado.semEmail = 'You do not have permission to call MailApp.sendEmail'; const y = await api.criarPedido(s, novo({ itens: [{ codigo: 'CT-1', quantidade: 1 }] })); expect(y.numero).toBeTruthy()
+    expect((await adm.aviso()).ultimo).toMatchObject({ pedido: y.numero, erro: expect.stringContaining('autorizarEmail') }); await expect(adm.aviso({ testar: true })).rejects.toThrow('autorizarEmail')
+    expect(JSON.stringify([...g.folhas.values()].map((f) => f.c))).not.toContain('exemplo.com')
+  })
   it('planilha antiga ganha as colunas novas sozinha', async () => {
-    const m = g.folhas.get('Materiais'); m.c = m.c.map((l: unknown[]) => l.slice(0, -4)); g.props.delete('ABAS')
-    await api.catalogo(s); expect(g.folhas.get('Materiais').c[0].slice(-4)).toEqual(['medida', 'canais', 'pier', 'sap'])
+    const m = g.folhas.get('Materiais'); m.c = m.c.map((l: unknown[]) => l.slice(0, -6)); g.props.delete('ABAS')
+    await api.catalogo(s); expect(g.folhas.get('Materiais').c[0].slice(-6)).toEqual(["medida", "canais", "pier", "sap", "caixa", "embalagem"])
   })
 })

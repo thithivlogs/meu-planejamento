@@ -1,6 +1,6 @@
 import { useSyncExternalStore } from 'react'
 
-/** Rotas simples no "#": inicio, m-CODIGO, carrinho, filtros, pessoa, finalizar, enviado-NUMERO, pedidos, admin, admin-materiais, admin-pdvs, admin-planilhas, admin-m-CODIGO, admin-p-NUMERO, admin-s-ID. */
+/** Rotas simples no "#": inicio, m-CODIGO, carrinho, filtros, pessoa, finalizar, enviado-NUMERO, pedidos, admin, admin-materiais, admin-pdvs, admin-planilhas, admin-m-CODIGO, admin-p-NUMERO, admin-s-ID, admin-avisos, admin-caixas. */
 const atual = () => decodeURIComponent(location.hash.slice(1)) || 'inicio'
 const pilha = [atual()]
 const ouvintes = new Set<() => void>()
@@ -22,4 +22,4 @@ export const voltar = (padrao = 'inicio') => (pilha.length > 1 ? history.back() 
 
 export const useRota = () => useSyncExternalStore((f) => { ouvintes.add(f); return () => ouvintes.delete(f) }, atual)
 /** Telas que abrem por cima do catálogo. */
-export const ehCamada = (r: string) => r.startsWith('m-') || r.startsWith('admin-m-') || r.startsWith('admin-p-') || r.startsWith('admin-s-') || ['carrinho', 'filtros', 'pessoa'].includes(r)
+export const ehCamada = (r: string) => r.startsWith('m-') || r.startsWith('admin-m-') || r.startsWith('admin-p-') || r.startsWith('admin-s-') || ['carrinho', 'filtros', 'pessoa', 'admin-avisos', 'admin-caixas'].includes(r)

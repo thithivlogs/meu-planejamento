@@ -75,7 +75,7 @@ export function App() {
   useEffect(() => { if (rotaAdmin && sessao) trocar('inicio') }, [rotaAdmin, sessao])
   const camada = (admin || !!sessao) && ehCamada(rota)
   // a tela de baixo continua montada enquanto uma camada está aberta
-  const paginaAdmin = rota.startsWith('admin-p-') || rota.startsWith('admin-s-') ? 'admin' : 'admin-materiais'
+  const paginaAdmin = rota.startsWith('admin-p-') || rota.startsWith('admin-s-') || rota === 'admin-avisos' ? 'admin' : 'admin-materiais'
   const [base, setBase] = useState(camada ? (admin ? paginaAdmin : 'inicio') : rota)
   const certa = !camada ? rota : admin ? (base.startsWith('admin') ? base : paginaAdmin) : base.startsWith('admin') ? 'inicio' : base
   if (certa !== base) setBase(certa)

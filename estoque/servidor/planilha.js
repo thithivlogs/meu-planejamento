@@ -2,7 +2,8 @@
 
 function doGet() { return saida_({ ok: true, app: 'estoque-trade', recado: 'O servidor do Estoque Trade está no ar.' }); }
 /** Sobe quando o código passa a usar uma coluna nova: as abas se ajustam sozinhas na primeira chamada. */
-const VERSAO_ABAS = '3';
+const VERSAO_ABAS = '4';
+const SITE = 'https://thithivlogs.github.io/meu-planejamento/trade/';
 function doPost(e) {
   let req = {};
   try { req = JSON.parse((e && e.postData && e.postData.contents) || '{}'); } catch (_e) { return saida_({ ok: false, erro: 'Pedido inválido.' }); }
@@ -11,8 +12,39 @@ function doPost(e) {
   const trava = LockService.getScriptLock();
   if (!trava.tryLock(20000)) return saida_({ ok: false, interno: true, erro: 'Muita gente pedindo ao mesmo tempo. Tente de novo em instantes.' });
   // o ambiente nasce depois da trava, para ler o estoque já com o pedido anterior
-  try { const r = atender(ambiente_(), req); SpreadsheetApp.flush(); return saida_(r); } finally { trava.releaseLock(); }
+  const fila = [];
+  let r;
+  try { r = atender(ambiente_(fila), req); SpreadsheetApp.flush(); } finally { trava.releaseLock(); }
+  // o email sai depois de o pedido estar gravado e a fila livre: se ele falhar, o pedido continua valendo
+  if (r.ok) fila.forEach((m) => { if (aviso_().ligado) entregar_(m); });
+  return saida_(r);
 }
+
+/* ---------- aviso por email ---------- */
+
+function aviso_() {
+  const props = PropertiesService.getScriptProperties(), ler = (k) => { try { return JSON.parse(props.getProperty(k) || '{}'); } catch (_e) { return {}; } }, c = ler('AVISO');
+  return { para: c.para || [], ligado: c.ligado === true, ultimo: ler('AVISO_ULTIMO') };
+}
+/** Manda e anota como foi. Devolve o erro já explicado, ou vazio. Nunca derruba quem chamou. */
+function entregar_(m) {
+  let erro = '';
+  try {
+    const link = SITE + '#' + m.rota, para = aviso_().para;
+    MailApp.sendEmail({
+      to: para.join(','), subject: m.assunto, name: 'Estoque Trade', body: m.texto + '\n\nAbrir no site: ' + link,
+      htmlBody: '<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center"><table role="presentation" width="560" cellpadding="0" cellspacing="0" style="max-width:560px;text-align:left"><tr><td bgcolor="#205527" style="padding:14px 24px;font:bold 16px Arial,sans-serif;color:#ffffff">Estoque Trade</td></tr><tr><td style="padding:24px">' + m.html + '<table role="presentation" cellpadding="0" cellspacing="0" style="margin-top:22px"><tr><td bgcolor="#205527" style="padding:13px 22px"><a href="' + link + '" style="font:bold 15px Arial,sans-serif;color:#ffffff;text-decoration:none">Abrir no site</a></td></tr></table></td></tr></table></td></tr></table>',
+    });
+  } catch (e) {
+    console.error(e && e.stack ? e.stack : String(e));
+    const t = String((e && e.message) || e);
+    erro = /permiss|autoriz|authoriz/i.test(t) ? 'O Google ainda não deixou o site mandar email. No Apps Script, escolha "autorizarEmail" e clique em Executar.' : /too many|limit|vezes|quota/i.test(t) ? 'O Gmail chegou no limite de avisos de hoje. Amanhã volta sozinho.' : 'O Google não conseguiu mandar o email. Confira os endereços e teste de novo.';
+  }
+  try { PropertiesService.getScriptProperties().setProperty('AVISO_ULTIMO', JSON.stringify({ quando: new Date().toISOString(), pedido: m.pedido, erro: erro })); } catch (_e) { /* só perde a anotação */ }
+  return erro;
+}
+/** Rode uma vez pelo editor, antes de implantar: é aqui que o Google pede a permissão para mandar email. */
+function autorizarEmail() { console.log('Email autorizado. Hoje ainda dá para mandar ' + MailApp.getRemainingDailyQuota() + ' avisos. Agora pode implantar.'); }
 function atualizarAbas_() {
   const props = PropertiesService.getScriptProperties();
   if (!props.getProperty('SEGREDO') || props.getProperty('ABAS') === VERSAO_ABAS) return;
@@ -22,7 +54,7 @@ function atualizarAbas_() {
 }
 function saida_(o) { return ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON); }
 
-function ambiente_() {
+function ambiente_(fila) {
   const props = PropertiesService.getScriptProperties(), cache = CacheService.getScriptCache(), segredo = props.getProperty('SEGREDO');
   if (!segredo) throw new Error('Rode "Preparar planilha" no menu Estoque Trade.');
   return {
@@ -34,6 +66,8 @@ function ambiente_() {
     senhaConfere: (s) => resumo_(s) === props.getProperty('SENHA'),
     tentativas: (k) => Number(cache.get('erro:' + k)) || 0,
     errou: (k, seg) => { cache.put('erro:' + k, String((Number(cache.get('erro:' + k)) || 0) + 1), seg); Utilities.sleep(500); },
+    avisar: (m) => { if (fila) fila.push(m); },
+    aviso: { ler: aviso_, gravar: (c) => props.setProperty('AVISO', JSON.stringify(c)), enviar: entregar_ },
     registrar: (e) => console.error(e && e.stack ? e.stack : String(e)),
   };
 }

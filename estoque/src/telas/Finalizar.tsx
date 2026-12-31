@@ -5,7 +5,7 @@ import { api, ErroApi } from '../lib/api'
 import { useLoja } from '../lib/loja'
 import { gravar, ler } from '../lib/memoria'
 import { poucoMovimento, tela } from '../lib/movimento'
-import { chaveCodigo, chaveMaterial, encaixar } from '../lib/regras'
+import { chaveCodigo, chaveMaterial, deCaixaEmCaixa, encaixar, porExtenso, temCaixa } from '../lib/regras'
 import { ir, trocar, voltar } from '../lib/rota'
 import { useContador } from '../pecas/BotaoCarrinho'
 import { BotaoProgresso } from '../pecas/BotaoProgresso'
@@ -47,22 +47,22 @@ export function Finalizar() {
     trava.current = true; setEstado('indo'); setErro(null)
     try {
       const limpo = Object.fromEntries(Object.entries(d).map(([k, v]) => [k, v.trim() || undefined]))
-      const p = await api.criarPedido(sessao, { chave: carrinho.chave, itens: carrinho.itens, ...limpo, pdvCodigo: d.pdvCodigo.trim() })
+      const p = await api.criarPedido(sessao, { chave: carrinho.chave, itens: carrinho.itens.map((i) => { const x = materiais?.find((y) => y.codigo === i.codigo); return x && temCaixa(x) ? { ...i, por: x.caixa } : { codigo: i.codigo, quantidade: i.quantidade } }), ...limpo, pdvCodigo: d.pdvCodigo.trim() })
       setEstado('pronto')
       await new Promise((r) => setTimeout(r, poucoMovimento() ? 0 : 420))
       trocar(`enviado-${p.numero}`)
       trocarItens([]); gravar('rascunho2', VAZIO); void carregar()
     } catch (x) {
       setErro({ texto: x instanceof ErroApi ? useLoja.getState().tratar(x) : 'O pedido não foi enviado. Confira a internet e toque em enviar de novo. Ele não vai duplicar.', faltas: x instanceof ErroApi ? x.faltas : [] })
-      if (x instanceof ErroApi && x.faltas.length) void carregar()
+      if (x instanceof ErroApi && !x.sessao) void carregar()
       trava.current = false; setEstado('livre')
     }
   }
 
   const ajustar = () => {
     trocarItens(carrinho.itens.flatMap((i) => {
-      const x = materiais?.find((y) => y.codigo === i.codigo), q = x ? encaixar(x, i.quantidade) : 0
-      return q ? [{ ...i, quantidade: q }] : []
+      const x = materiais?.find((y) => y.codigo === i.codigo), q = x ? encaixar(deCaixaEmCaixa(x, i.emCaixa), i.quantidade) || encaixar(x, i.quantidade) : 0
+      return q ? [{ ...i, quantidade: q, emCaixa: !!i.emCaixa && !!x?.caixa && q % x.caixa === 0 }] : []
     }))
     setErro(null)
   }
@@ -95,12 +95,12 @@ export function Finalizar() {
           <div className="mb-1 flex items-center justify-between"><h2 className="text-xl">Seu pedido</h2><button type="button" className="min-h-11 px-1 text-[15px] font-semibold text-marca underline underline-offset-4" onClick={() => ir('carrinho')}>Editar</button></div>
           <ul>
             {carrinho.itens.map((i) => { const x = materiais?.find((y) => y.codigo === i.codigo); return x && (
-              <li key={i.codigo} className="flex items-center gap-3 border-b border-linha py-2.5"><Miniatura m={x} className="h-[60px] w-12" /><div className="min-w-0 flex-1"><p className="font-semibold leading-snug">{x.nome}</p><p className="text-sm text-suave">{x.marca}{x.medida && x.medida !== 'Unidade' && `, em ${x.medida.toLowerCase()}`}</p>{fora.includes(i) && <p className="mt-0.5 flex items-start gap-1.5 text-sm font-semibold text-erro"><Ban aria-hidden size={16} className="mt-0.5 shrink-0" />{regra(i.codigo) ? `Para esse canal, vão até ${regra(i.codigo)}` : 'Não vai para esse canal'}</p>}{jaTem(x.codigo, x.nome, x.marca) && <p className="mt-0.5 flex items-start gap-1.5 text-sm font-semibold"><History aria-hidden size={16} className="mt-0.5 shrink-0" />Já recebeu: {quando(jaTem(x.codigo, x.nome, x.marca)!)}</p>}</div><strong className="num text-lg">{i.quantidade}</strong></li>
+              <li key={i.codigo} className="flex items-center gap-3 border-b border-linha py-2.5"><Miniatura m={x} className="h-[60px] w-12" /><div className="min-w-0 flex-1"><p className="font-semibold leading-snug">{x.nome}</p><p className="text-sm text-suave">{x.marca}</p>{fora.includes(i) && <p className="mt-0.5 flex items-start gap-1.5 text-sm font-semibold text-erro"><Ban aria-hidden size={16} className="mt-0.5 shrink-0" />{regra(i.codigo) ? `Para esse canal, vão até ${regra(i.codigo)}` : 'Não vai para esse canal'}</p>}{jaTem(x.codigo, x.nome, x.marca) && <p className="mt-0.5 flex items-start gap-1.5 text-sm font-semibold"><History aria-hidden size={16} className="mt-0.5 shrink-0" />Já recebeu: {quando(jaTem(x.codigo, x.nome, x.marca)!)}</p>}</div><strong className="num max-w-[42%] text-right leading-snug">{porExtenso({ quantidade: i.quantidade, medida: x.medida, por: i.emCaixa ? x.caixa : 0, embalagem: x.embalagem })}</strong></li>
             ) })}
           </ul>
           <p className="num flex justify-between pt-3 text-[15px] text-suave"><span>{n} {n === 1 ? 'material' : 'materiais'}</span><span>{un} {un === 1 ? 'unidade' : 'unidades'}</span></p>
           {repetidos > 0 && <p role="status" className="mt-3 rounded-xl bg-[#ffd27a] p-3.5 text-[15px] font-medium text-[#2e1f00]">{repetidos === 1 ? 'Um material deste pedido já foi' : `${repetidos} materiais deste pedido já foram`} para esse PDV. Se for para repor mesmo, conte o motivo na observação.</p>}
-          {fora.length > 0 && <div className="mt-3 rounded-xl bg-erro-fundo p-3.5 text-[15px]"><p>O canal {achado?.cliente?.canal} não aceita {fora.length === 1 ? 'um material' : `${fora.length} materiais`} nessa quantidade.</p><button type="button" className="mt-1 min-h-11 font-bold underline underline-offset-4" onClick={() => { setErro(null); trocarItens(carrinho.itens.flatMap((i) => { const x = materiais?.find((y) => y.codigo === i.codigo), q = fora.includes(i) && x ? Math.floor(regra(i.codigo)! / x.multiplo) * x.multiplo : i.quantidade; return q ? [{ ...i, quantidade: q }] : [] })) }}>Ajustar meu pedido</button></div>}
+          {fora.length > 0 && <div className="mt-3 rounded-xl bg-erro-fundo p-3.5 text-[15px]"><p>O canal {achado?.cliente?.canal} não aceita {fora.length === 1 ? 'um material' : `${fora.length} materiais`} nessa quantidade.</p><button type="button" className="mt-1 min-h-11 font-bold underline underline-offset-4" onClick={() => { setErro(null); trocarItens(carrinho.itens.flatMap((i) => { const x = materiais?.find((y) => y.codigo === i.codigo), q = fora.includes(i) && x ? Math.floor(regra(i.codigo)! / x.multiplo) * x.multiplo : i.quantidade; return q ? [{ ...i, quantidade: q, emCaixa: !!i.emCaixa && !!x?.caixa && q % x.caixa === 0 }] : [] })) }}>Ajustar meu pedido</button></div>}
           <div role="alert" ref={aviso}>
             {erro && <div className="mt-4 rounded-xl bg-erro-fundo p-3.5 text-[15px] text-tinta">
               <p className="font-semibold text-erro">{erro.texto}</p>

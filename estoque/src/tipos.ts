@@ -26,6 +26,10 @@ interface Dados {
   /** Códigos da empresa. O `codigo` é interno do site e só aparece quando estes faltam. */
   pier?: string
   sap?: string
+  /** Unidades em cada caixa. Acima de 1, o vendedor escolhe entre unidade e caixa. A quantidade é sempre em unidades. */
+  caixa?: number
+  /** Caixa ou Pacote. */
+  embalagem?: string
 }
 
 /** O que o vendedor recebe. Com a quantidade oculta, os números nem saem do servidor. */
@@ -59,14 +63,14 @@ export interface Recebido { codigo: string; material: string; quantidade: number
 export interface PedidoNovo {
   /** Chave de idempotência: a mesma chave nunca gera dois pedidos. */
   chave: string
-  itens: { codigo: string; quantidade: number }[]
+  itens: { codigo: string; quantidade: number; por?: number; emCaixa?: boolean }[]
   pdvCodigo: string
   pdvFantasia?: string
   precisaEm?: string
   observacao?: string
 }
 
-export interface PedidoItem { id: string; codigo: string; nome: string; quantidade: number; custo?: number }
+export interface PedidoItem { id: string; codigo: string; nome: string; quantidade: number; custo?: number; medida?: string; por?: number; embalagem?: string }
 export interface Pedido {
   numero: string
   criadoEm: string
@@ -86,6 +90,8 @@ export interface Saida { id: string; pedido: string; situacao: string; data: str
 /** Mudança em linhas que vieram da planilha de controle. */
 export interface MudancaSaida { ids: string[]; situacao?: string; quantidade?: number; saidaEm?: string; nota?: string; carro?: string; motorista?: string; pier?: boolean; codigo?: string; baixar?: boolean }
 export interface ClienteAdmin extends Cliente { setor: string; vendedor: string }
+/** Aviso de pedido novo por email. */
+export interface Aviso { para: string[]; ligado: boolean; ultimo: { quando?: string; pedido?: string; erro?: string } }
 /** `versao` só vem do servidor novo. */
 export interface Base { versao?: number; canais?: string[]; setores: { setor: string; vendedor: string; mesa: string; pin: boolean; ativo: boolean }[]; clientes: number; historico: number }
 

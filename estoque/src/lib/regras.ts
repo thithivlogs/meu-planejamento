@@ -7,7 +7,7 @@ export const codigoDe = (x: { codigo: string; pier?: string; sap?: string }) => 
 /** O vendedor só vê o que pode sair: liberado pelo administrador e com saldo. */
 export const podeSair = (x: Material) => x.situacao !== 'acabou'
 
-export { chaveCodigo, chaveMaterial, livre, paraVendedor, repartir, semAcento } from '../../servidor/nucleo.js'
+export { chaveCodigo, chaveMaterial, livre, paraVendedor, porExtenso, repartir, semAcento } from '../../servidor/nucleo.js'
 
 /** Teto de segurança quando não há limite nem quantidade visível. */
 export const TETO = 9990
@@ -23,6 +23,17 @@ export function encaixar(m: Material, qtd: number) {
   if (!Number.isFinite(qtd)) return 0
   return Math.max(0, Math.min(maximo(m), Math.ceil(qtd / m.multiplo) * m.multiplo))
 }
+
+/** Dá para escolher entre unidade e caixa? */
+export const temCaixa = (m: Material) => (m.caixa ?? 0) > 1
+/** Nome da embalagem em minúsculas: caixa ou pacote. */
+export const nomeDaCaixa = (m: Material, n = 1) => (m.embalagem ?? 'Caixa').toLowerCase() + (n === 1 ? '' : 's')
+/** O material como ele anda na conta: de caixa em caixa ou no múltiplo de sempre. A quantidade continua em unidades. */
+export const deCaixaEmCaixa = (m: Material, emCaixa?: boolean): Material => (emCaixa && temCaixa(m) ? { ...m, multiplo: m.caixa! } : m)
+/** O mesmo material contado em caixas fechadas, para o vendedor ver e digitar caixas. */
+export const emCaixas = (m: Material): Material => ({ ...m, multiplo: 1, disponivel: m.disponivel === undefined ? undefined : Math.floor(m.disponivel / m.caixa!), limite: m.limite ? Math.floor(m.limite / m.caixa!) || 1 : undefined })
+/** Quantas caixas fechadas cabem no pedido. */
+export const caixasQueCabem = (m: Material) => (temCaixa(m) ? Math.floor(maximo(deCaixaEmCaixa(m, true)) / m.caixa!) : 0)
 
 /** Explica por que não dá para pedir mais, sem revelar quantidade oculta. */
 export function motivoDoLimite(m: Material) {

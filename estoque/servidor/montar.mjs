@@ -14,6 +14,7 @@ export const montar = () => `/**
  *    Executar como: Eu. Quem pode acessar: Qualquer pessoa. Implantar.
  * 5. Copie o "URL do app da Web", que termina em /exec.
  *
+ * Email: escolha a função autorizarEmail no editor e clique em Executar ANTES de implantar. É ali que o Google pede a permissão.
  * Atualizou o código? Implantar > Gerenciar implantações > lápis > Versão: Nova versão. O endereço continua o mesmo.
  */
 ${ler('nucleo.js').replace(/^export /gm, '')}
